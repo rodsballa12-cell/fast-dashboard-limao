@@ -58,13 +58,27 @@ Word (`kit.js`) fica só para o que precisa ser editado por outra pessoa.
 | Grafite | `#2B3133` | "fast" do logo do Spa, texto e cabeçalho do consolidado |
 | Cinza | `#5B6568` | legendas e rótulos |
 
-> `identidade-visual.md` trazia `#FFD50C` e `#3FB1AF`. Os arquivos de logo dizem `#FBD300` e `#00A6A4`.
-> **Vale o arquivo de logo.**
+> **Atenção (conferido no PC em 29/10/2026):** os valores acima são os que o kit usa hoje, mas **divergem
+> dos arquivos oficiais** de `OneDrive\Franquia - FAST\Claude\Marketing\Marca\`. Os logos de `marca/`
+> (760 px) são versões refeitas, não os originais (6.900 a 7.100 px). Vale o arquivo oficial.
+>
+> | | Kit (este documento) | Oficial | Onde se vê |
+> |---|---|---|---|
+> | Amarelo da Escova | `#FBD300` | `#FFD50C` (PNG oficial ≈ `#FCD40C`) | vault 14/15 e logo oficial |
+> | Verde-água do Spa | `#00A6A4` | `#3FB1AF` | símbolo vetorial oficial (SVG) e vault 14 |
+> | "fast" do Spa em fundo claro | grafite `#2B3133` | petróleo `#0E5A5F` (PNG oficial ≈ `#0C585C`) | logo oficial positivo e vault 14 |
+> | Creme e oliva (materiais do Spa) | não consta | `#F7E6D5` e `#7FA845` | vault 14 |
+>
+> Os arquivos de logo do kit e o `fast.css` ainda usam os valores da coluna "Kit". **Trocar exige
+> decisão do Rodrigo**, porque muda o visual de tudo que o kit gera (inclusive o contrato da gerente).
 
 ## Tipografia
 
-Montserrat em todo o documento (regra do vault). As peças da abertura usavam fonte do sistema e
-Georgia, porque foram feitas sem a fonte instalada. **A conferir no PC.**
+O kit usa Montserrat em todo o documento. **Conferido em 29/10: não há regra de Montserrat no vault**
+(`69_Padrao_Visual.md` não cita). A pasta oficial `Marca\Fontes\` traz **Nueva Std** (serifada, para
+palavra de destaque) e **Poppins** (sem serifa), e o `LEIA-ME` dos modelos do Spa diz que a fonte oficial
+"não é Montserrat". As peças da abertura usavam fonte do sistema e Georgia. **Decisão pendente do
+Rodrigo:** manter Montserrat nos documentos ou trocar pela família oficial.
 
 | Uso | Tamanho | Peso | Detalhe |
 |---|---|---|---|
@@ -102,7 +116,7 @@ Nunca redesenhar nem recolorir logo.
 
 ## Pendências para o Marketing no PC
 
-1. Conferir com o vault `14_Marca_Logos_Oficiais.md` e `15_Sistema_Combo_Duas_Marcas.md`, e corrigir esta ficha.
-2. Confirmar a tipografia oficial (Montserrat?) e os tamanhos.
-3. Copiar os SVG da folha do `OneDrive\...\Marketing\Marca\` para `marca/`.
-4. Confirmar o número do endereço.
+1. ~~Conferir com o vault `14_` e `15_`~~ **Feito em 29/10**: divergências de cor na tabela acima.
+2. **Rodrigo decidir** cores e fonte (trocar o kit para o oficial ou manter), e então trocar os logos de `marca/` pelos originais reduzidos sem alterar a cor.
+3. ~~Copiar o SVG da folha~~ **Feito**: `marca/fastspa-simbolo-folha.svg`.
+4. Endereço: o contrato social registrado da Siibello usa **"Av. Deputado Emílio Carlos, 358, Anexo 362, Limão, CEP 02.720-000"**. Nos documentos da gerente foi esse. Para peças de mídia segue valendo "sem endereço até o número ser confirmado" (358, 362 e 382 aparecem).
