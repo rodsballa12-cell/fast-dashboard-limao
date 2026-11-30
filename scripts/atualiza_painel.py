@@ -95,6 +95,15 @@ CSV_STONE = RAIZ / "data" / "stone_extrato.csv"
 UNIDADES = [("escova", RAIZ / "data"), ("spa", RAIZ / "data" / "spa")]
 MESES_PT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 TOL = 0.01
+# Tolerancia do aviso de DIVERGENCIA em mes ja fechado (30/11/2026, pedido do
+# Rodrigo). "Fontes hoje" nao e um numero fixo: os dias dentro da janela do
+# historico (~58 dias) valem pelo fechamento do dia, os mais velhos pela lista
+# de transacoes, e as duas diferem em poucos reais por dia (03/10: R$ 4.925 x
+# R$ 4.921). Quando um dia sai da janela, o total do mes "muda" sozinho: em
+# 30/11 out/26 Escova foi de R$ 60.476 para R$ 60.465 sem venda nenhuma mudar.
+# Com tolerancia de R$ 1 o aviso disparava toda noite por isso (ago/26, -R$ 24)
+# e ensinava a ignorar a linha. Abaixo de R$ 50 nao e divergencia, e metodo.
+TOL_FECHADO = 50.0
 
 PS_GRAVAR = r"""
 $ErrorActionPreference = 'Stop'
@@ -545,7 +554,7 @@ def main():
         if str(val["pl_status"].get(ym) or "").upper().startswith("REAL"):
             for rot, atual, novo in (("Escova", val["pl_escova"].get(ym), v_esc),
                                      ("Spa", val["pl_spa"].get(ym), v_spa)):
-                if isinstance(atual, (int, float)) and abs(atual - novo) > 1:
+                if isinstance(atual, (int, float)) and abs(atual - novo) > TOL_FECHADO:
                     avisos.append(f"DIVERGENCIA em {_mes_pt(ym)} {rot}: painel {_fmt(atual)} x "
                                   f"fontes hoje {_fmt(novo)} - mes ja fechado, nao mexi")
             continue
