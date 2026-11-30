@@ -3,7 +3,7 @@
 **Data:** 2026-11-29 · **Hora do Conselho:** 00:56
 **Origem:** Conselho noturno · Sincronizada automaticamente pelo
 workflow `conselho_sync.yml`
-**Status inicial:** pendente (aguarda o Rodrigo aprovar)
+**Status inicial:** pendente · **respondida:** sim em 30/11
 
 ## Em jogo
 
@@ -29,4 +29,5 @@ Sem prazo automático. Volte a esta decisão no próximo Conselho.
 
 ## Resultado
 
-_(em branco até a revisão)_
+
+**APROVADA** pelo Rodrigo em 30/11/2026 às 13:00. Executar agora é com quem está em `## Executor`.

@@ -62,7 +62,16 @@ VAZIAS = {"a","o","as","os","de","da","do","das","dos","e","em","no","na","nos",
 
 # Marcadores de ciclo fechado. SUPERADA conta como fechada: a decisao foi
 # absorvida por outra, nao abandonada.
-FECHADA = re.compile(r"\*\*(?:SUPERADA|EXECUTADA|RECUSADA|APROVADA e EXECUTADA)\b", re.I)
+FECHADA = re.compile(r"\*\*(?:SUPERADA|EXECUTADA|RECUSADA|APROVADA)\b", re.I)
+
+# Prazo de resposta (30/11/2026, pedido do Rodrigo). Decisao do Conselho que
+# ficou sem "sim" nem "nao" por mais que isso sai da fila: ela NAO e apagada
+# nem marcada no arquivo, so deixa de ser lida em voz alta toda noite.
+# O motivo: de 22/10 a 30/11 nenhuma decisao fechou, a fila chegou a 106 e o
+# mesmo pedido (extrato da Stone) voltou 7 vezes. Fila que so cresce ensina a
+# nao ler. Se o assunto ainda importa, o Conselho traz de novo, com dono e hora.
+# A resposta e registrada por scripts/responder_conselho.py.
+PRAZO_RESPOSTA_DIAS = 2
 PLACEHOLDER = re.compile(r"^_?\(?em branco", re.I)
 
 
@@ -205,7 +214,7 @@ def _titulo(texto: str) -> str:
 
 def coletar() -> dict:
     hoje = datetime.now(BRT).date()
-    abertas, fechadas = [], 0
+    abertas, fechadas, expiradas = [], 0, 0
     for f in sorted(PASTA.glob("*.md")) if PASTA.exists() else []:
         t = f.read_text(encoding="utf-8", errors="replace")
         resultado = _secao(t, "Resultado")
@@ -221,6 +230,13 @@ def coletar() -> dict:
             quando = hoje
         fm = t.split("---")[1] if t.startswith("---") and t.count("---") >= 2 else ""
         revisao = _revisao(t, fm)
+        # So as do Conselho expiram: sao as que pedem "sim/nao" ao Rodrigo.
+        # Decisao com revisao marcada no futuro esta agendada, nao esquecida.
+        agendada = bool(revisao and revisao >= hoje.isoformat())
+        if ("-conselho-" in f.name and not agendada
+                and (hoje - quando).days > PRAZO_RESPOSTA_DIAS):
+            expiradas += 1
+            continue
         em_jogo = _secao(t, "Em jogo") or ""
         em_jogo = "" if em_jogo.startswith("(não capturado") else em_jogo.split("\n")[0]
         # Primeira oracao, sem markdown. O campo costuma trazer o acordo
@@ -251,6 +267,9 @@ def coletar() -> dict:
         "gerado_em": datetime.now(BRT).replace(microsecond=0).isoformat(),
         "n_abertas": len(abertas),
         "n_fechadas": fechadas,
+        # do Conselho, sem resposta ha mais de PRAZO_RESPOSTA_DIAS: fora da fila
+        "n_expiradas": expiradas,
+        "prazo_resposta_dias": PRAZO_RESPOSTA_DIAS,
         # Decisao com revisao marcada no futuro nao esta esquecida: esta agendada.
         # So uma assim (meta patrimonial, 04/07, revisao em 01/01/2027) mantinha
         # o aviso de "ha 111 dias" aceso sozinha.
@@ -280,6 +299,10 @@ def imprimir_conselho(d: dict) -> None:
     todas = d.get("todas") or []
     print(f"\n🕰️  DECISOES SEM DESFECHO · {d['n_abertas']} abertas · "
           f"{d['n_fechadas']} fechadas na historia · mais antiga ha {d['mais_antiga_dias']} dias")
+    if d.get("n_expiradas"):
+        print(f"   ({d['n_expiradas']} do Conselho ficaram sem resposta por mais de "
+              f"{d.get('prazo_resposta_dias', PRAZO_RESPOSTA_DIAS)} dias e sairam da fila. "
+              f"Se o assunto ainda importa, traga de novo com dono e hora.)")
 
     venc = [x for x in todas if x.get("revisao_vencida")]
     if venc:

@@ -202,11 +202,28 @@ SITUAÇÃO DA MESA
 
 📌 MEMÓRIA
 <já tentamos algo parecido? deu o quê?>
+
+✍️ RESPONDA: "1 sim, 2 não, 3 sim" — sem resposta em 2 dias, a decisão sai da fila
 ```
 
-Depois que o Rodrigo decidir, chame a **Memória** para registrar em
-`docs/decisoes/` com data de revisão. Decisão que não vira nota é decisão que
-vai ser retomada do zero daqui a dois meses.
+## A resposta do Rodrigo fecha a decisão (30/11/2026)
+
+De 22/10 a 30/11 nenhuma decisão fechou: toda decisão nascia "pendente, aguarda
+o Rodrigo" e não havia jeito simples de responder. A fila chegou a 106 e o
+extrato da Stone foi pedido 7 vezes. Agora:
+
+- Quando ele responder no formato curto ("1 sim, 2 não"), em qualquer sessão,
+  rode `python scripts/responder_conselho.py "<a resposta dele>"`. O sim vira
+  **APROVADA** e o não vira **RECUSADA** no arquivo da decisão. Se ele comentou
+  algo, vai em `--nota`. Se ele se refere a um Conselho que não é o último, use `--data`.
+- Decisão do Conselho **sem resposta por mais de 2 dias sai da fila sozinha**
+  (`PRAZO_RESPOSTA_DIAS` em `decisoes_abertas.py`). O arquivo continua lá.
+- **Não ressuscite uma expirada por inércia.** Só traga de novo se o dia de hoje
+  mostrar que ela ainda custa dinheiro, e aí com dono nomeado e hora marcada.
+  Pedido repetido sem dono novo é o defeito que esta regra existe para cortar.
+
+Depois da resposta, a **Memória** registra o desfecho real quando ele acontecer.
+Decisão que não vira nota é decisão que vai ser retomada do zero daqui a dois meses.
 
 ## Passo 6 — salvar o briefing no repo (dispara sync automática)
 
