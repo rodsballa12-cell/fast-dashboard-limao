@@ -100,6 +100,11 @@ def devido_trinks():
     taxa = {k.lower().strip(): v for k, v in (regras.get("por_categoria") or {}).items()}
     padrao = regras.get("regra_padrao_pct", 0.30)
     over = (ler_json(RAIZ / "data" / "prof_overrides.json", {}) or {}).get("profs", {}) or {}
+    # Nome de cadastro excluido tambem pode vir do arquivo de apelidos do OneDrive
+    # (privado), e esse vence: o repositorio e publico e nao deve ligar ID a
+    # pessoa. Rodrigo, 01/12/2026: a 'Desligada' de um cadastro antigo era uma
+    # profissional que segue na casa com cadastro novo.
+    over = {**over, **((ler_json(ALIASES, {}) or {}).get("desligadas_trinks") or {})}
     dev = collections.defaultdict(lambda: collections.defaultdict(float))
     nomes: dict[str, str] = {}
     ate = INICIO

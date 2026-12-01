@@ -8128,14 +8128,14 @@ function renderMidiasPlacarNegocio(){
     // Comissao (01/12/2026): o valor do mes pela tabela oficial de cada categoria
     // e, embaixo, quanto ela pesa no faturamento — o que diz se a loja esta
     // vendendo mais do que paga mais caro (unhas a 50%, escova a 30%).
-    { rot:'Comissões',        a:A.comissao,       b:B?B.comissao:null,       f:brl0, fd:brl0, por_dia:true,
+    { rot:'Comissões (estimada pela tabela)', a:A.comissao,       b:B?B.comissao:null,       f:brl0, fd:brl0, por_dia:true,
       sub:(M,v) => (fat(M) ? (v/fat(M)*100).toFixed(1).replace('.',',') + '% do fat.' : ''),
-      fonte:'Trinks · produção de cada profissional × taxa oficial da categoria' },
+      fonte:'Conta nossa: produção no Trinks × taxa da categoria. Não é o valor pago (o Trinks não tem regra de comissão)' },
   ];
   const CAMPO = { 'Faturamento': fat, 'Ticket médio': tkt, 'Atendimentos com pagamento': atp,
                   'Clientes no mês': m => m.clientes_unicos, 'Clientes novos': m => m.clientes_novos,
                   'Pacotes vendidos': pac, 'Clientes recorrentes': m => m.clientes_recorrentes,
-                  'Comissões': m => m.comissao };
+                  'Comissões (estimada pela tabela)': m => m.comissao };
   const linhas = linhasBase.map(L => Object.assign({}, L, {
     c: C ? CAMPO[L.rot](C) : null, d: D ? CAMPO[L.rot](D) : null }));
   // Variacao discreta de um mes fechado contra o mes anterior a ele (pedido
