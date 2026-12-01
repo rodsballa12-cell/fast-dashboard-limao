@@ -608,6 +608,15 @@ def analisar(agend, transac, ini: date, fim: date):
         hora_c[dt.hour] += 1
         hora_v[dt.hour] += float(t.get("totalPagar") or 0)
 
+    # UMA CONTA SO (01/12/2026). Ate aqui `caixa` somava as formas de pagamento
+    # sem voucher/credito/vale, e o ticket e o placar tinham cada um a sua
+    # formula: o mesmo mes aparecia com tres faturamentos diferentes conforme a
+    # aba. Duas extracoes reais do Trinks (Escova out ate 26/10 e Escova nov
+    # fechado) bateram EXATAS com a soma do totalPagar e com 'vendas com
+    # totalPagar > 0' — e nenhuma das contas antigas bateu nas duas. Entao o
+    # faturamento de todas as abas passa a ser este; a soma por forma de
+    # pagamento continua so nos meios de pagamento.
+    caixa = faturamento_trinks
     # Formatar parcelas pro payload
     parcelas_list = sorted(
         [{"meio": meio, "parcelas": p, "n": v["n"], "v": brl_round(v["v"])}
@@ -942,6 +951,8 @@ def analisar(agend, transac, ini: date, fim: date):
     # Cliente tem totalPagar=0, causando divergencia entre por_dia_mes/por_dow
     # e o caixa agregado. Agora as tres metricas usam a mesma logica.
     def _caixa_tx(_tx):
+        # mesma conta do faturamento (01/12/2026): valor a pagar da venda
+        return float(_tx.get('totalPagar') or 0)
         _tot = 0.0
         for _fp in (_tx.get("formasPagamentos") or []):
             _v = float(_fp.get("valor") or 0)
@@ -992,12 +1003,15 @@ def analisar(agend, transac, ini: date, fim: date):
             "atend_total": len(ag),
             "n_trans": len(tr),
             "ticket_trans": brl_round(caixa / max(len(tr), 1)),
-            "n_trans_com_pagto": n_pagantes,
+            "n_trans_com_pagto": atend_com_pagto,
             "faturamento_trinks": brl_round(faturamento_trinks),
             "atend_com_pagto": atend_com_pagto,
             "pacotes_vendas": pacotes_vendas,
             "ticket_trinks": brl_round(ticket_trinks),
-            "total_recebido_trinks": brl_round(total_recebido),
+            # 01/12/2026: igual ao faturamento (regra do relatorio do Trinks);
+            # a formula por componentes ficou em total_recebido_componentes.
+            "total_recebido_trinks": brl_round(faturamento_trinks),
+            "total_recebido_componentes": brl_round(total_recebido),
             # TICKET MEDIO OFICIAL (bate EXATO com Relatorio Movimentacoes
             # Financeiras do Trinks). Formula validada 27/10/2026:
             #   total_recebido = servicos + produtos + pacotes + clube
@@ -1006,10 +1020,10 @@ def analisar(agend, transac, ini: date, fim: date):
             #   atend_pagantes = tx com total_recebido > 0
             #   ticket_medio = total_recebido / atend_pagantes
             # Escova out/26: 48.589 / 359 = R$ 135,35 ✓
-            "ticket_medio": brl_round(ticket_medio_trinks),
+            "ticket_medio": brl_round(ticket_trinks),
             # Legados preservados para auditoria (nao expostos na UI).
             "ticket_medio_interno": brl_round(caixa / max(n_cliente_dia, 1)),
-            "ticket_venda_trinks": brl_round(ticket_medio_trinks),
+            "ticket_venda_trinks": brl_round(ticket_trinks),
             "cliente_dia": n_cliente_dia,
             "taxa_canc": round(len(canc) / max(len(ag), 1) * 100, 1),
             "dias_op": dias_com_op,
@@ -1026,7 +1040,7 @@ def analisar(agend, transac, ini: date, fim: date):
         # de pacote/serviço/produto, então dividir por `caixa` líquido inflava a soma
         # acima de 100%). Agora `pct` soma exatamente 100% entre pac+serv+prod.
         "categorias": {
-            "pacotes":   {"v": brl_round(pac_v),  "n": pac_n,  "pct": round(pac_v  / max(pac_v + serv_v + prod_v, 1) * 100, 1)},
+            "pacotes":   {"v": brl_round(pac_v),  "n": pacotes_vendas, "itens": pac_n,  "pct": round(pac_v  / max(pac_v + serv_v + prod_v, 1) * 100, 1)},
             "servicos":  {"v": brl_round(serv_v), "n": serv_n, "pct": round(serv_v / max(pac_v + serv_v + prod_v, 1) * 100, 1)},
             "produtos":  {"v": brl_round(prod_v), "n": prod_n, "pct": round(prod_v / max(pac_v + serv_v + prod_v, 1) * 100, 1)},
             "fast_retoque":    {"v": brl_round(fast_retoque_v), "n": fast_retoque_n,
@@ -2496,6 +2510,16 @@ def main():
                 if ym not in meses:
                     continue
                 m = meses[ym]
+                # Export tirado no meio do mes nao vale para o mes inteiro: em
+                # 01/12/2026 o Spa de outubro mostrava o numero de um export de 29/10
+                # no placar e o mes cheio no DRE. Parcial so vale se cobre o mes.
+                _parc = str(ref.get("_parcial_ate") or "")
+                if _parc:
+                    _y, _mm = int(ym[:4]), int(ym[5:7])
+                    _ult = (date(_y + (_mm == 12), (_mm % 12) + 1, 1) - timedelta(days=1)).isoformat()
+                    if _parc < _ult:
+                        print(f"[trinks-overlay] {UNIT} {ym}: export parcial ate {_parc}, ignorado")
+                        continue
                 # Marcacao de que o mes foi reconciliado com o export
                 m["_trinks_overlay"] = {
                     "fonte": ref.get("_fonte"),

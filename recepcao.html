@@ -4364,7 +4364,7 @@ function renderComparacaoSemana(container_id, atual, anterior){
     <div class="categ-grid" style="grid-template-columns:repeat(4,1fr)">
       ${tile('','Faturamento esta semana', brl0(atual.caixa), `<span class="${cor_c}">${sinal_c}${brl0(delta_caixa)}</span> vs anterior`)}
       ${tile('c2','Média/dia atual', brl0(media_atu), `<span class="${cor_c}">${sinal_c}${delta_media_pct.toFixed(0)}%</span> vs anterior (${brl0(media_ant)}/dia)`)}
-      ${tile('c3','Atendimentos', atual.atend_fin+'', `${anterior.atend_fin} sem passada · <span class="${atual.atend_fin>=anterior.atend_fin?'up':'dn'}">${atual.atend_fin-anterior.atend_fin>=0?'+':''}${atual.atend_fin-anterior.atend_fin}</span>`)}
+      ${tile('c3','Serviços feitos', atual.atend_fin+'', `${anterior.atend_fin} sem passada · <span class="${atual.atend_fin>=anterior.atend_fin?'up':'dn'}">${atual.atend_fin-anterior.atend_fin>=0?'+':''}${atual.atend_fin-anterior.atend_fin}</span>`)}
       ${tile('','Ticket / visita', brl(atual.ticket_medio||0), `${brl(anterior.ticket_medio||0)} sem passada`)}
     </div>
   </div>`;
@@ -4482,7 +4482,7 @@ function renderAnual(data){
   renderRecordes('per-recordes', data, 'anual');
   renderKPIs('per-kpis',[
     {label:'Faturamento · 2026',value:brl0(k.caixa),foot:`${k.dias_op} dias oper. · ${k.n_trans} trans`,accent:'accent'},
-    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} atend · ${k.clientes_unicos} únicos`},
+    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} únicos`},
     {label:'Ticket médio',value:brl(k.ticket_medio||0),foot:`total recebido ÷ comandas · bate com Trinks`},
     {label:'Clientes únicos',value:k.clientes_unicos+'',foot:`${((k.cliente_dia||0)/Math.max(k.clientes_unicos,1)).toFixed(1)} visitas/cliente médio`}
   ]);
@@ -4500,21 +4500,26 @@ function renderAnual(data){
   // Trajetória mensal · enxuta (4 colunas: Mês, Caixa, Atend, Ticket) + linha de subtotal.
   const meses=Object.entries(a.meses||{}).sort();
   const nomesMes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const _v = (m,a,b) => (m[a] !== null && m[a] !== undefined) ? m[a] : m[b];
+  const _fatM = m => _v(m,'faturamento_trinks','caixa');
+  const _atpM = m => _v(m,'atend_com_pagto','n_trans_com_pagto');
+  const _tktM = m => _v(m,'ticket_trinks','ticket_medio');
   const mrows=meses.map(([ym,m])=>{
     const [y,mm] = ym.split('-');
     const nomeMes = nomesMes[parseInt(mm)-1] + '/' + y.slice(2);
-    return [nomeMes, brl0(m.caixa), m.atend_fin, brl(m.ticket_trans)];
+    // 01/12/2026: mesmos numeros do placar e do relatorio do Trinks — faturamento,
+    // atendimentos COM PAGAMENTO e ticket = faturamento ÷ esses atendimentos.
+    // Antes: agendamentos finalizados e ticket por venda, que divergiam do placar.
+    return [nomeMes, brl0(_fatM(m)), _atpM(m), brl(_tktM(m))];
   });
-  // Subtotal · ticket = caixa / n_trans (mesmo denominador do ticket_trans de cada mês).
-  const sub_caixa = meses.reduce((s,[,m])=>s+(m.caixa||0), 0);
-  const sub_atend = meses.reduce((s,[,m])=>s+(m.atend_fin||0), 0);
-  const sub_trans = meses.reduce((s,[,m])=>s+(m.n_trans||0), 0);
-  const sub_ticket = sub_trans > 0 ? sub_caixa / sub_trans : 0;
+  const sub_caixa = meses.reduce((s,[,m])=>s+(_fatM(m)||0), 0);
+  const sub_atend = meses.reduce((s,[,m])=>s+(_atpM(m)||0), 0);
+  const sub_ticket = sub_atend > 0 ? sub_caixa / sub_atend : 0;
   const subtotal_row = `<tr style="background:var(--surface-2);color:var(--accent-ink);font-weight:700"><td>SUBTOTAL</td><td>${brl0(sub_caixa)}</td><td>${sub_atend}</td><td>${brl(sub_ticket)}</td></tr>`;
   const tabela_html = `<div class="card">
     <h2>📅 Trajetória do ano · mês a mês</h2>
     <div class="cap">Fechados + mês corrente. Acompanhe se está acelerando.</div>
-    <table class="simple"><thead><tr><th>Mês</th><th>Faturamento</th><th>Atend</th><th>Ticket</th></tr></thead>
+    <table class="simple"><thead><tr><th>Mês</th><th>Faturamento</th><th>Atend. c/ pagto</th><th>Ticket médio</th></tr></thead>
     <tbody>${mrows.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')}${subtotal_row}</tbody></table>
   </div>`;
   document.getElementById('per-meses').innerHTML = tabela_html;
@@ -4588,7 +4593,7 @@ function renderMensal(data){
   renderKPIs('per-kpis',[
     {label:'Faturamento · mês',value:brl0(k.caixa),foot:`${k.n_trans} trans · ritmo ${brl0(m.meta.ritmo_dia)}/dia`,accent:'accent', delta_pct:k.caixa_delta_pct, delta_label:`vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
     {label:'Comissão apurada · mês',value:brl0(_comMTD),foot:`${_comPct.toFixed(1)}% do faturamento · base ranking prof executor × taxa oficial da categoria`},
-    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} atend · ${k.clientes_unicos} únicos`, delta_pct:k.cliente_dia_delta_pct, delta_label:`vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
+    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} únicos`, delta_pct:k.cliente_dia_delta_pct, delta_label:`vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
     {label:'Ticket médio',value:brl(k.ticket_medio||0),foot:`total recebido ÷ comandas · bate com Trinks${(k.periodo_ant_ref||{}).ticket_medio ? ' · mês passado '+brl(k.periodo_ant_ref.ticket_medio) : ''}`, delta_pct:k.ticket_delta_pct, delta_label:`vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
     {label:'R$/hora salão',value:brl(k.rs_hora_salao||0),foot:`${k.horas_operacao_periodo||0}h operação · ${k.dias_op}d de ${data.dias_op_mes}`}
   ]);
@@ -4623,7 +4628,7 @@ function renderSemanal(data){
   const auditEl = document.getElementById('per-audit'); if(auditEl) auditEl.innerHTML = PER_AUDIT_TXT.semanal;
   renderKPIs('per-kpis',[
     {label:'Faturamento · semana',value:brl0(k.caixa),foot:`${k.n_trans} trans · ${brl0(s.meta.ritmo_dia)}/dia`,accent:'accent', delta_pct:k.caixa_delta_pct, delta_label:`vs mesmos ${(k.periodo_ant_ref||{}).janela_dias||''}d sem passada`},
-    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} atend · ${k.clientes_unicos} únicos`, delta_pct:k.cliente_dia_delta_pct, delta_label:`vs mesmos ${(k.periodo_ant_ref||{}).janela_dias||''}d sem passada`},
+    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} únicos`, delta_pct:k.cliente_dia_delta_pct, delta_label:`vs mesmos ${(k.periodo_ant_ref||{}).janela_dias||''}d sem passada`},
     {label:'Ticket médio',value:brl(k.ticket_medio||0),foot:`total recebido ÷ comandas · bate com Trinks${(k.periodo_ant_ref||{}).ticket_medio ? ' · sem passada '+brl(k.periodo_ant_ref.ticket_medio) : ''}`, delta_pct:k.ticket_delta_pct, delta_label:`vs mesmos ${(k.periodo_ant_ref||{}).janela_dias||''}d sem passada`},
     {label:'Dias operados',value:k.dias_op+'',foot:`de ${s.meta.dias_total} da semana`}
   ]);
@@ -4657,7 +4662,7 @@ function renderDiario(data){
   const auditEl = document.getElementById('per-audit'); if(auditEl) auditEl.innerHTML = PER_AUDIT_TXT.diario;
   renderKPIs('per-kpis',[
     {label:'Faturamento · hoje',value:brl0(k.caixa),foot:`${k.n_trans} trans fechadas`,accent:'accent', delta_pct:k.caixa_delta_pct, delta_label:'vs '+(k.dia_semana||'')+' passado até mesma hora'},
-    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} atend · +${k.em_atendimento} em curso`, delta_pct:k.cliente_dia_delta_pct, delta_label:'vs '+(k.dia_semana||'')+' passado até mesma hora'},
+    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · +${k.em_atendimento} em curso`, delta_pct:k.cliente_dia_delta_pct, delta_label:'vs '+(k.dia_semana||'')+' passado até mesma hora'},
     {label:'Ticket médio',value:(k.n_trans||0)>0?brl(k.ticket_medio||0):'—',foot:`total recebido ÷ comandas · bate com Trinks${(k.periodo_ant_ref||{}).ticket_medio ? ' · '+(k.dia_semana||'')+' passado '+brl(k.periodo_ant_ref.ticket_medio) : ''}`, delta_pct:k.ticket_delta_pct, delta_label:'vs '+(k.dia_semana||'')+' passado até mesma hora'},
     {label:'Meta do dia',value:pct(d.meta.pct),foot:`falta ${brl0(d.meta.falta)}`}
   ]);
@@ -4864,7 +4869,7 @@ function mostrarCardHistorico(per, id){
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;font-size:12px">
       <div><div style="color:var(--ink-3);font-size:10.5px">Faturamento</div><div style="font-weight:700;font-size:18px">${brl0(k.caixa||0)}</div></div>
-      <div><div style="color:var(--ink-3);font-size:10.5px">Atendimentos</div><div style="font-weight:700;font-size:18px">${k.atend_fin||0}</div><div style="color:var(--ink-3);font-size:10px">${k.atend_canc||0} cancelados</div></div>
+      <div><div style="color:var(--ink-3);font-size:10.5px">Serviços feitos</div><div style="font-weight:700;font-size:18px">${k.atend_fin||0}</div><div style="color:var(--ink-3);font-size:10px">${k.atend_canc||0} cancelados</div></div>
       <div><div style="color:var(--ink-3);font-size:10.5px">Clientes únicos</div><div style="font-weight:700;font-size:18px">${k.clientes_unicos||0}</div></div>
       <div><div style="color:var(--ink-3);font-size:10.5px">Ticket médio</div><div style="font-weight:700;font-size:18px">${brl(k.ticket_medio||0)}</div></div>
       <div><div style="color:var(--ink-3);font-size:10.5px">Transações</div><div style="font-weight:700;font-size:18px">${k.n_trans||0}</div></div>
@@ -10829,7 +10834,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
        '<div class="rs-num"><div class="l">Seguidores Instagram</div><div class="v">'+N(ig&&ig.followers)+'</div><div class="n">'+(ig&&ig.organico_30d&&ig.organico_30d.novos_seguidores!=null?'+'+N(ig.organico_30d.novos_seguidores)+' em 30 dias':'')+'</div></div>'+
        '</div></div>';
     h+='<div class="rs-box"><h3>Quem mais vendeu · mês <a href="#" '+irPara('painel')+'>equipe →</a></h3><p class="rs-sub">Faturamento por pessoa do time</p>'+rank(m.ranking_prof,'nome','v',6,curto)+'</div>';
-    h+='<div class="rs-box"><h3>Serviços que mais faturam <a href="#" '+irPara('painel')+'>detalhe →</a></h3><p class="rs-sub">'+N(k.atend_fin)+' atendimentos no mês</p>'+rank(m.ranking_serv,'nome','v',6,titulo)+'</div>';
+    h+='<div class="rs-box"><h3>Serviços que mais faturam <a href="#" '+irPara('painel')+'>detalhe →</a></h3><p class="rs-sub">'+N(k.atend_fin)+' serviços feitos no mês</p>'+rank(m.ranking_serv,'nome','v',6,titulo)+'</div>';
     h+='<div class="rs-box"><h3>De onde vem a receita</h3><p class="rs-sub">Serviço avulso, pacote e produto</p>'+
        (ctot?'<div class="rs-stack" style="height:14px;margin:4px 0 14px"><span style="width:'+(cs/ctot*100).toFixed(1)+'%;background:var(--accent)"></span><span style="width:'+(cp/ctot*100).toFixed(1)+'%;background:var(--ink-2)"></span><span style="width:'+(cpr/ctot*100).toFixed(1)+'%;background:var(--ink-3)"></span></div>'+
        '<div class="rs-linhas" style="border-top:0">'+
@@ -10875,9 +10880,9 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   function painel(T){
     var m=T.abas.mensal||{}, k=m.kpis||{}, meta=m.meta||{}, cat=m.categorias||{}, mf=T.metas_franqueadora||{}, uc=T.unidade_config||{};
     var esp=meta.meta?meta.meta_ate_hoje/meta.meta*100:null;
-    var h=topo('Este mês · quem e o que está puxando','Faturou <span class="ac">'+R$(k.caixa)+'</span> em '+N(k.dias_op)+' dias, com '+N(k.atend_fin)+' atendimentos.',
+    var h=topo('Este mês · quem e o que está puxando','Faturou <span class="ac">'+R$(k.caixa)+'</span> em '+N(k.dias_op)+' dias, com '+N(k.atend_fin)+' serviços feitos.',
       'Ticket médio de '+R$(k.ticket_medio,2)+' e '+R$(k.rs_hora_salao,2)+' por hora de salão aberto. A ocupação das cadeiras está em '+P(k.utilizacao_agregada_pct,0)+' — há espaço físico sobrando.');
-    h+='<div class="ab-nums">'+num('Faturamento',R$(k.caixa),'meta '+R$(meta.meta))+num('Atendimentos',N(k.atend_fin),P(k.taxa_canc)+' cancelados')+num('R$ por hora de salão',R$(k.rs_hora_salao,2),N(k.horas_operacao_periodo)+' h abertas')+num('Ocupação',P(k.utilizacao_agregada_pct,0),N(k.n_prof_ativos)+' profissionais ativos',k.utilizacao_agregada_pct<30?'mau':'')+'</div>';
+    h+='<div class="ab-nums">'+num('Faturamento',R$(k.caixa),'meta '+R$(meta.meta))+num('Serviços feitos',N(k.atend_fin),P(k.taxa_canc)+' cancelados')+num('R$ por hora de salão',R$(k.rs_hora_salao,2),N(k.horas_operacao_periodo)+' h abertas')+num('Ocupação',P(k.utilizacao_agregada_pct,0),N(k.n_prof_ativos)+' profissionais ativos',k.utilizacao_agregada_pct<30?'mau':'')+'</div>';
     var blocoCat='';
     if(uc.usa_metas_franqueadora && mf.categorias_mensal){
       var nomes={servicos_gerais:'Serviços gerais',pacotes:'Pacotes',fast_retoque:'Fast Retoque',produtos:'Produtos'};
