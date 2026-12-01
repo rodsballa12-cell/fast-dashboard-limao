@@ -115,7 +115,7 @@
   // Entrega o recorte de clientes de cada uma. Dado financeiro vira 404.
   var UNIDADE = { 'data/dashboard_data.json': 'escova', 'data/spa/dashboard_data.json': 'spa' };
 
-  window.fetch = function (entrada, init) {
+  var buscaCofre = function (entrada, init) {
     var url = typeof entrada === 'string' ? entrada : (entrada && entrada.url) || '';
     var u;
     try { u = new URL(url, location.href); } catch (e) { return origFetch(entrada, init); }
@@ -133,4 +133,9 @@
     }
     return origFetch(entrada, init);
   };
+  // O index.html busca sempre por window.fastFetchDados (e nao por window.fetch): uma extensao do
+  // navegador (antivirus) troca window.fetch depois que a pagina abre, e ao trocar de loja o
+  // pedido deixava de passar pelo cofre -> "Erro ao carregar dados: HTTP 404" no Spa.
+  window.fetch = buscaCofre;
+  window.fastFetchDados = buscaCofre;
 })();
