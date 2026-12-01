@@ -2786,6 +2786,24 @@ def main():
     total_cap = sum(capacidade_por_data.values())
     scale_factor = (META_MENSAL / total_cap) if total_cap > 0 else 1.0
     meta_por_data = {dt: round(cap * scale_factor, 2) for dt, cap in capacidade_por_data.items()}
+    meta_por_data_fonte = "rateio automatico (caixa medio por dia da semana x peso da semana do mes)"
+
+    # Meta diaria FIXADA no config: unidades.<U>.meta_diaria_por_mes[YYYY-MM] =
+    # {"YYYY-MM-DD": valor}. Vence o rateio acima (decisao Rodrigo 01/12/2026:
+    # dezembro quebrado pelo peso de cada dia da semana em novembro). Se a soma
+    # nao bater com META_MENSAL (meta mudou depois), reescala para fechar.
+    _md_cfg = ((_unit_cfg.get("meta_diaria_por_mes") or {})
+               .get(f"{hoje.year:04d}-{hoje.month:02d}") or {})
+    _md_vals = {}
+    for _k, _v in _md_cfg.items():
+        if _k.startswith("_"): continue
+        try: _md_vals[date.fromisoformat(_k)] = float(_v)
+        except (TypeError, ValueError): pass
+    if _md_vals:
+        _md_fat = META_MENSAL / (sum(_md_vals.values()) or 1.0)
+        meta_por_data = {dt: round(_md_vals.get(dt, 0.0) * _md_fat, 2)
+                         for dt in capacidade_por_data}
+        meta_por_data_fonte = "fixada no config (meta_diaria_por_mes) · " + str(_md_cfg.get("_fonte") or "")
 
     # Meta média por DOW (pra card sazonalidade / retrocompat)
     dow_meta_soma = {i: 0.0 for i in range(7)}
@@ -3435,6 +3453,7 @@ def main():
             "peso_mes_ano": {m: round(peso_mes_ano.get(m, 0)*100, 1) for m in range(1, 13)},
             "fonte_mes_ano": fonte_mes_ano,
             "meta_por_data": {dt.isoformat(): m for dt, m in meta_por_data.items() if m > 0},
+            "meta_por_data_fonte": meta_por_data_fonte,
         },
         "cota_api": cota_final,
         # metas_franqueadora só aplica a unidades que seguem o plano de recepção
