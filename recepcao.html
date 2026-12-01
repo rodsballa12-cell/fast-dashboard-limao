@@ -7969,9 +7969,16 @@ function renderMidiasPlacarNegocio(){
   const ym = y => y[0] + '-' + String(y[1]).padStart(2,'0');
   const atual_k = ym([ano, mesN]);
   const ant_k   = mesN === 1 ? ym([ano-1, 12]) : ym([ano, mesN-1]);
-  const A = meses[atual_k] || null;   // este mes (parcial)
+  // Dia 1º (e qualquer dia antes da primeira venda do mes) o Trinks ainda
+  // nao tem o mes corrente em abas.anual.meses. Ate 01/12/2026 o bloco
+  // inteiro sumia nesses dias — e sumia justamente quando a agencia pede o
+  // fechamento do mes passado. Agora o mes passado aparece fechado e o mes
+  // novo diz em voz alta que ainda nao tem venda.
+  let A = meses[atual_k] || null;     // este mes (parcial)
   const B = meses[ant_k]   || null;   // mes passado (fechado)
-  if(!A){ alvo.innerHTML = ''; return; }
+  const semMovimento = !A;
+  if(!A && !B){ alvo.innerHTML = ''; return; }
+  if(!A) A = { dias_op: 0 };
 
   const NOMES = ['janeiro','fevereiro','março','abril','maio','junho','julho',
                  'agosto','setembro','outubro','novembro','dezembro'];
@@ -7992,6 +7999,7 @@ function renderMidiasPlacarNegocio(){
   const nf1 = n => (n === null || n === undefined)
       ? null : Number(n).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
   const NV = '<span style="color:var(--warn);font-weight:700">NÃO VEJO</span>';
+  const SEM = '<span style="color:var(--ink-3);font-weight:600;font-size:12px">sem venda ainda</span>';
 
   const dopA = A.dias_op || 0, dopB = (B && B.dias_op) || 0;
 
@@ -8090,7 +8098,7 @@ function renderMidiasPlacarNegocio(){
     const d_secundario = !L.por_dia ? null : (comparaveis ? d_tot : d_dia);
     const rotulo_d = !L.por_dia ? '' : (comparaveis ? 'por dia' : 'no total');
     const rotulo_s = !L.por_dia ? '' : (comparaveis ? 'no total' : 'por dia');
-    const va = (L.a === null || L.a === undefined) ? NV : L.f(L.a);
+    const va = semMovimento ? SEM : ((L.a === null || L.a === undefined) ? NV : L.f(L.a));
     const vb = (!B || L.b === null || L.b === undefined) ? NV : L.f(L.b);
     const fd = L.fd || L.f;
     const media = (L.por_dia && dopA && L.a !== null && L.a !== undefined)
@@ -8120,7 +8128,7 @@ function renderMidiasPlacarNegocio(){
   // que o backend ja calcula em abas.mensal.meta.pct_ate_hoje.
   const meta_a = A.meta || metaMensal.meta || 0;
   const meta_b = B ? (B.meta || 0) : 0;
-  const pct_a = meta_a ? (A.caixa/meta_a*100) : null;
+  const pct_a = (meta_a && A.caixa !== null && A.caixa !== undefined) ? (A.caixa/meta_a*100) : null;
   const pct_b = (B && meta_b) ? (B.caixa/meta_b*100) : null;
   const pct_ate_hoje = metaMensal.pct_ate_hoje;
   const projecao = metaMensal.projecao;
@@ -8172,7 +8180,11 @@ function renderMidiasPlacarNegocio(){
   const dias_txt = Mai(nome_atual) + ' tem ' + dopA + ' dia' + (dopA === 1 ? '' : 's')
       + ' de operação até hoje (' + diaN + ' de ' + dias_mes_atual + '); '
       + nome_ant + ' fechou com ' + dopB + '. ';
-  const explicacao = comparaveis
+  const explicacao = semMovimento
+    ? Mai(nome_atual) + ' ainda não tem venda registrada no Trinks (dia ' + diaN + ' de ' + dias_mes_atual + '). '
+      + 'A coluna de ' + nome_ant + ' é o mês fechado — é ela que vai para a reunião; a de ' + nome_atual
+      + ' começa a encher com a primeira venda.'
+    : comparaveis
     ? dias_txt + 'Como os dois meses têm tamanhos parecidos, a variação compara a '
       + '<strong>média por dia de operação</strong> — mês pela metade contra mês fechado '
       + 'inventa queda. O total vem logo abaixo, em cinza.'
