@@ -30,7 +30,7 @@ NAO_SOMAR = {
     "caixa_delta_bruto_pct", "pct_recorrentes", "pareto20_pct",
     "pct_faturamento", "estrelas_media", "rating",
     "ticket_medio", "ticket_medio_serv", "ticket_medio_visita",
-    "ticket_trans", "ticket_venda_trinks",
+    "ticket_trans", "ticket_venda_trinks", "ticket_trinks",
     "ltv_medio", "freq_media_visitas", "rs_hora", "rs_hora_salao",
     "media_dia",
     # Taxas do bloco Stone — somar duas taxas da 1,286 em vez de 0,643.
@@ -668,6 +668,9 @@ def corrigir_meses_consolidado(c, esc, spa):
         recebido = m.get("total_recebido_trinks") or 0
         if n_pagto > 0 and recebido:
             m["ticket_medio"] = round(recebido / n_pagto, 2)
+        # ticket na regra do relatorio do Trinks (01/12/2026)
+        if (m.get("atend_com_pagto") or 0) > 0 and m.get("faturamento_trinks") is not None:
+            m["ticket_trinks"] = round(m["faturamento_trinks"] / m["atend_com_pagto"], 2)
         n_trans = m.get("n_trans") or 0
         if n_trans > 0:
             m["ticket_trans"] = round((m.get("caixa") or 0) / n_trans, 2)

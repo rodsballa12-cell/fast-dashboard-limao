@@ -7976,7 +7976,10 @@ function renderMidiasPlacarNegocio(){
   // novo diz em voz alta que ainda nao tem venda.
   let A = meses[atual_k] || null;     // este mes (parcial)
   const B = meses[ant_k]   || null;   // mes passado (fechado)
-  const semMovimento = !A;
+  // Mes que ja existe nos dados mas ainda sem dinheiro (madrugada do dia 1º)
+  // tambem e 'sem venda': senao a variacao marca -100% em tudo.
+  const _fat0 = m => m && ((m.faturamento_trinks !== undefined && m.faturamento_trinks !== null) ? m.faturamento_trinks : m.caixa);
+  const semMovimento = !A || !_fat0(A);
   // Os tres ultimos meses fechados (pedido do Rodrigo em 01/12/2026): a
   // agencia quer ver a tendencia, nao so o mes contra o anterior.
   const mesAntes = (y, m, n) => { let mm = m - n, yy = y; while(mm < 1){ mm += 12; yy--; } return [yy, mm]; };
@@ -8021,14 +8024,20 @@ function renderMidiasPlacarNegocio(){
   // fez setembro — mes FECHADO — mudar de valor na tela, e foi assim que o
   // erro apareceu. Consistencia interna nao vale romper a conta com a
   // fonte: a agencia tem o relatorio do Trinks na mao.
+  // Regra do relatorio do Trinks (01/12/2026): faturamento = soma do valor a
+  // pagar de cada venda. Mes antigo sem o campo cai no caixa, como antes.
   const fat = m => {
     if(!m) return null;
+    if(m.faturamento_trinks !== null && m.faturamento_trinks !== undefined) return m.faturamento_trinks;
     if(m.caixa !== null && m.caixa !== undefined) return m.caixa;
     return (m.total_recebido_trinks !== null && m.total_recebido_trinks !== undefined)
       ? m.total_recebido_trinks : null;
   };
   // E se os dois divergirem, o painel diz — em vez de escolher em silencio.
-  const divergeA = (A.total_recebido_trinks !== null && A.total_recebido_trinks !== undefined
+  // Com o ticket na regra do Trinks (faturamento ÷ atendimentos com
+  // pagamento, 01/12/2026) a divisao passou a bater; o aviso so vale
+  // para mes antigo, sem os campos novos.
+  const divergeA = (A.ticket_trinks === null || A.ticket_trinks === undefined) && (A.total_recebido_trinks !== null && A.total_recebido_trinks !== undefined
                     && A.caixa !== null && A.caixa !== undefined)
                    ? (A.total_recebido_trinks - A.caixa) : null;
 
@@ -8082,23 +8091,27 @@ function renderMidiasPlacarNegocio(){
   // --- as sete linhas ---------------------------------------------------
   // por_dia=true  → numero que acumula (faturamento, atendimentos, pacotes…)
   // por_dia=false → media, compara direto (ticket medio)
+  const _ou = (m, novo, velho) => !m ? null : ((m[novo] !== null && m[novo] !== undefined) ? m[novo] : (m[velho] === undefined ? null : m[velho]));
+  const tkt = m => _ou(m, 'ticket_trinks', 'ticket_medio');
+  const atp = m => _ou(m, 'atend_com_pagto', 'n_trans_com_pagto');
+  const pac = m => _ou(m, 'pacotes_vendas', 'pacotes_n');
   const linhasBase = [
     { rot:'Faturamento',      a:fat(A),           b:fat(B),                  f:brl0, fd:brl0, por_dia:true,
       fonte:'Trinks · soma do que foi pago nas transações (bate com o faturamento do relatório)' },
-    { rot:'Ticket médio',     a:A.ticket_medio,   b:B?B.ticket_medio:null,   f:v=>brl(v,2), fd:null, por_dia:false,
-      fonte:'Trinks · recebido ÷ atendimentos com pagamento (fórmula corrigida em 27/10)' },
-    { rot:'Atendimentos',     a:A.atend_fin,      b:B?B.atend_fin:null,      f:nf, fd:nf1, por_dia:true,
-      fonte:'Trinks · agendamentos com status Finalizado' },
+    { rot:'Ticket médio',     a:tkt(A),           b:tkt(B),                  f:v=>brl(v,2), fd:null, por_dia:false,
+      fonte:'Trinks · faturamento ÷ atendimentos com pagamento' },
+    { rot:'Atendimentos com pagamento', a:atp(A), b:atp(B),                  f:nf, fd:nf1, por_dia:true,
+      fonte:'Trinks · vendas com valor a pagar (paga só com crédito ou vale não conta)' },
     { rot:'Clientes no mês',  a:A.clientes_unicos,b:B?B.clientes_unicos:null,f:nf, fd:nf1, por_dia:true,
       fonte:'Trinks · pessoas distintas atendidas (quem veio 3× conta 1)' },
     { rot:'Clientes novos',   a:A.clientes_novos, b:B?B.clientes_novos:null, f:nf, fd:nf1, por_dia:true,
       fonte:'Trinks · cadastro criado dentro do próprio mês' },
-    { rot:'Pacotes vendidos', a:A.pacotes_n,      b:B?B.pacotes_n:null,      f:nf, fd:nf1, por_dia:true,
-      fonte:'Trinks · itens de pacote nas transações do mês' },
+    { rot:'Pacotes vendidos', a:pac(A),           b:pac(B),                  f:nf, fd:nf1, por_dia:true,
+      fonte:'Trinks · vendas com pacote (dois no mesmo cupom contam 1)' },
   ];
-  const CAMPO = { 'Faturamento': fat, 'Ticket médio': m => m.ticket_medio, 'Atendimentos': m => m.atend_fin,
+  const CAMPO = { 'Faturamento': fat, 'Ticket médio': tkt, 'Atendimentos com pagamento': atp,
                   'Clientes no mês': m => m.clientes_unicos, 'Clientes novos': m => m.clientes_novos,
-                  'Pacotes vendidos': m => m.pacotes_n };
+                  'Pacotes vendidos': pac };
   const linhas = linhasBase.map(L => Object.assign({}, L, {
     c: C ? CAMPO[L.rot](C) : null, d: D ? CAMPO[L.rot](D) : null }));
   // celula de um mes fechado antigo: valor + media por dia, ou NAO VEJO
@@ -8115,14 +8128,14 @@ function renderMidiasPlacarNegocio(){
     const d_dia = cmp(L.a, L.b, L.por_dia);
     const d_tot = cmpTotal(L.a, L.b);
     // Numero que e media (ticket) nao tem "total" separado.
-    const d = !L.por_dia ? d_dia : (comparaveis ? d_dia : d_tot);
-    const d_secundario = !L.por_dia ? null : (comparaveis ? d_tot : d_dia);
+    const d = semMovimento ? null : (!L.por_dia ? d_dia : (comparaveis ? d_dia : d_tot));
+    const d_secundario = (semMovimento || !L.por_dia) ? null : (comparaveis ? d_tot : d_dia);
     const rotulo_d = !L.por_dia ? '' : (comparaveis ? 'por dia' : 'no total');
     const rotulo_s = !L.por_dia ? '' : (comparaveis ? 'no total' : 'por dia');
     const va = semMovimento ? SEM : ((L.a === null || L.a === undefined) ? NV : L.f(L.a));
     const vb = (!B || L.b === null || L.b === undefined) ? NV : L.f(L.b);
     const fd = L.fd || L.f;
-    const media = (L.por_dia && dopA && L.a !== null && L.a !== undefined)
+    const media = (!semMovimento && L.por_dia && dopA && L.a !== null && L.a !== undefined)
         ? '<div class="placar-dia" style="font-size:10.5px;color:var(--ink-3);margin-top:1px">'
           + fd(L.a/dopA) + '/dia</div>' : '';
     const media_b = (L.por_dia && dopB && B && L.b !== null && L.b !== undefined)
@@ -8150,8 +8163,8 @@ function renderMidiasPlacarNegocio(){
   // que o backend ja calcula em abas.mensal.meta.pct_ate_hoje.
   const meta_a = A.meta || metaMensal.meta || 0;
   const meta_b = B ? (B.meta || 0) : 0;
-  const pct_a = (meta_a && A.caixa !== null && A.caixa !== undefined) ? (A.caixa/meta_a*100) : null;
-  const pct_b = (B && meta_b) ? (B.caixa/meta_b*100) : null;
+  const pct_a = (meta_a && fat(A) !== null) ? (fat(A)/meta_a*100) : null;
+  const pct_b = (B && meta_b && fat(B) !== null) ? (fat(B)/meta_b*100) : null;
   const pct_ate_hoje = metaMensal.pct_ate_hoje;
   const projecao = metaMensal.projecao;
   const proj_pct = metaMensal.projecao_pct;
@@ -8274,8 +8287,8 @@ function renderMidiasPlacarNegocio(){
     + aviso_consol
     + '<div style="margin-top:12px;padding:9px 12px;background:var(--surface-2);border-radius:4px;font-size:11px;color:var(--ink-3);line-height:1.5">'
     +   '<strong style="color:var(--ink-2)">Para conferir no Trinks:</strong> faturamento e ticket médio saem do '
-    +   'relatório de <em>Movimentações Financeiras</em> do mês; atendimentos, do relatório de <em>Agendamentos</em> '
-    +   'com status Finalizado. <strong style="color:var(--ink-2)">Clientes novos</strong> aqui é quem teve o cadastro '
+    +   'relatório de <em>Movimentações Financeiras</em> do mês, assim como os atendimentos com pagamento '
+    +   '(ticket = faturamento ÷ atendimentos com pagamento; pacotes contados por venda). <strong style="color:var(--ink-2)">Clientes novos</strong> aqui é quem teve o cadastro '
     +   'criado dentro do mês — se o Trinks contar por primeira visita, os dois números divergem para quem se '
     +   'cadastrou num mês e só apareceu no seguinte.</div>'
     + '</div></section>';

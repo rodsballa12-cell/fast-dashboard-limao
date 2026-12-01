@@ -433,6 +433,20 @@ def analisar(agend, transac, ini: date, fim: date):
                    for _fp in (_t.get("formasPagamentos") or []))
     tr_pagantes = [t for t in tr if _tem_pagto(t)]
     n_pagantes = len(tr_pagantes)
+
+    # REGRA DO RELATORIO DO TRINKS (conferida em 01/12/2026 contra um mes
+    # fechado da Escova extraido a mao do Trinks; os quatro numeros bateram):
+    #   faturamento        = soma do totalPagar de cada venda
+    #   atend. com pagto   = vendas com totalPagar > 0 (a venda paga so com
+    #                        credito de cliente ou vale ja foi paga antes)
+    #   pacotes            = VENDAS que tem pacote (duas no mesmo cupom = 1)
+    #   ticket medio       = faturamento / atendimentos com pagamento
+    # O `caixa` continua sendo o fluxo de dinheiro (sem voucher/credito/vale)
+    # e segue alimentando meta e ritmo; estes quatro sao os do relatorio.
+    faturamento_trinks = sum(float(t.get('totalPagar') or 0) for t in tr)
+    atend_com_pagto = sum(1 for t in tr if float(t.get('totalPagar') or 0) > 0)
+    pacotes_vendas = sum(1 for t in tr if t.get('pacotes'))
+    ticket_trinks = (faturamento_trinks / atend_com_pagto) if atend_com_pagto else 0
     ticket_medio_trinks = (total_recebido / n_pagantes) if n_pagantes > 0 else 0
 
     # KPIs base
@@ -979,6 +993,10 @@ def analisar(agend, transac, ini: date, fim: date):
             "n_trans": len(tr),
             "ticket_trans": brl_round(caixa / max(len(tr), 1)),
             "n_trans_com_pagto": n_pagantes,
+            "faturamento_trinks": brl_round(faturamento_trinks),
+            "atend_com_pagto": atend_com_pagto,
+            "pacotes_vendas": pacotes_vendas,
+            "ticket_trinks": brl_round(ticket_trinks),
             "total_recebido_trinks": brl_round(total_recebido),
             # TICKET MEDIO OFICIAL (bate EXATO com Relatorio Movimentacoes
             # Financeiras do Trinks). Formula validada 27/10/2026:
@@ -2435,6 +2453,11 @@ def main():
                 "clientes_recorrentes": recorr_m,
                 "pacotes_n": am["categorias"]["pacotes"]["n"],
                 "pacotes_v": am["categorias"]["pacotes"]["v"],
+                # os quatro numeros na regra do relatorio do Trinks (01/12)
+                "faturamento_trinks": am["kpis"].get("faturamento_trinks"),
+                "atend_com_pagto": am["kpis"].get("atend_com_pagto"),
+                "pacotes_vendas": am["kpis"].get("pacotes_vendas"),
+                "ticket_trinks": am["kpis"].get("ticket_trinks"),
             }
 
     # === OVERLAY TRINKS: numeros extraidos a mao do export sobrescrevem o calculado ===
@@ -2481,12 +2504,16 @@ def main():
                 if ref.get("faturamento") is not None:
                     m["total_recebido_trinks"] = ref["faturamento"]
                     m["caixa"] = ref["faturamento"]
+                    m["faturamento_trinks"] = ref["faturamento"]
                 if ref.get("atendimentos") is not None:
                     m["atend_fin"] = ref["atendimentos"]
+                    m["atend_com_pagto"] = ref["atendimentos"]
                 if ref.get("ticket_medio") is not None:
                     m["ticket_medio"] = ref["ticket_medio"]
+                    m["ticket_trinks"] = ref["ticket_medio"]
                 if ref.get("pacotes_n") is not None:
                     m["pacotes_n"] = ref["pacotes_n"]
+                    m["pacotes_vendas"] = ref["pacotes_n"]
                 if ref.get("pacotes_v") is not None:
                     m["pacotes_v"] = ref["pacotes_v"]
                 if ref.get("clientes_novos") is not None:
