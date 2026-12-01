@@ -193,6 +193,17 @@ jobs:
         # profissionais nunca chegava na aba Comissoes).
         run: pip install requests python-dotenv
 
+      # Metas diarias do mes (decisao Rodrigo 01/12/2026): no primeiro refresh de
+      # cada mes, a regressao multipla escolhida por backtest programa o mes
+      # inteiro em config.json -> meta_diaria_por_mes. Mes ja programado = nada
+      # muda (--se-faltar). Falha aqui nao derruba o refresh: o painel cai no
+      # rateio automatico e o log diz por que.
+      - name: Metas diarias do mes (regressao)
+        if: steps.recency.outputs.skip != 'true'
+        run: |
+          pip install -q numpy && python scripts/metas_diarias.py --se-faltar \
+            || echo "::warning::metas_diarias falhou - painel segue no rateio automatico"
+
       - name: Fetch Trinks + build dashboard (Escova)
         if: steps.recency.outputs.skip != 'true'
         env:
@@ -313,7 +324,7 @@ jobs:
           # apesar do dashboard ter dados novos.
           # Fix: adicionar cada arquivo individualmente (o `|| true` só cobre o
           # próprio git add, não os outros).
-          for f in recepcao.html data/recepcao_clientes.json.enc data/dashboard_data.json.enc \
+          for f in recepcao.html data/config.json data/recepcao_clientes.json.enc data/dashboard_data.json.enc \
                    data/clientes_detalhes.json.enc \
                    data/recepcao_ontem.json.enc \
                    data/recepcao_resgate.json.enc \
