@@ -382,7 +382,9 @@ def analisar(agend, transac, ini: date, fim: date):
     canc = [a for a in ag if (a.get("status") or {}).get("nome") == "Cancelado"]
     em_at = [a for a in ag if (a.get("status") or {}).get("nome") == "Em atendimento"]
 
-    tr = [t for t in transac if t.get("dataHora") and ini <= parse_trinks_dt(t["dataHora"]).date() <= fim]
+    # venda conta na data de REFERENCIA, como no relatorio do Trinks (01/12/2026)
+    tr = [t for t in transac if (t.get("dataReferencia") or t.get("dataHora"))
+          and ini <= data_da_venda(t).date() <= fim]
 
     # TOTAL RECEBIDO TRINKS (bate EXATO com Relatorio Movimentacoes Financeiras).
     # Formula validada 27/10/2026 com screenshot detalhado:
@@ -1027,7 +1029,11 @@ def analisar(agend, transac, ini: date, fim: date):
             "cliente_dia": n_cliente_dia,
             "taxa_canc": round(len(canc) / max(len(ag), 1) * 100, 1),
             "dias_op": dias_com_op,
-            "clientes_unicos": unicos,
+            # clientes do periodo = pessoas com VENDA no periodo, como o Trinks
+            # conta (01/12/2026). A contagem pela agenda ficou em clientes_agenda.
+            "clientes_unicos": len({(t.get("cliente") or {}).get("id") for t in tr
+                                    if (t.get("cliente") or {}).get("id") is not None}),
+            "clientes_agenda": unicos,
             "em_atendimento": len(em_at),
             "n_prof_ativos": n_prof_ativos,
             "rs_hora_salao": brl_round(rs_hora_salao),
@@ -1288,13 +1294,41 @@ def calc_meta(caixa, meta, dias_real, dias_total, peso_realizado=None, peso_rest
     }
 
 
+def data_da_venda(t):
+    """Data em que a venda CONTA, igual ao relatorio do Trinks (01/12/2026).
+
+    O Trinks atribui a venda a `dataReferencia`, nao a hora em que foi
+    lancada: cinco vendas do Spa lancadas em 01-05/11 com referencia de
+    outubro estavam em novembro no painel, e novembro do Spa ficava acima do
+    Trinks. Por referencia bate exato nas duas lojas.
+    """
+    return parse_trinks_dt(t.get("dataReferencia") or t.get("dataHora"))
+
+
+def vendas_como_atendimentos(transac, ini: date, fim: date):
+    """Clientes do periodo como o Trinks conta: quem teve VENDA no periodo.
+
+    Devolve no formato que novos_vs_recorr espera (lista com 'cliente').
+    Antes a conta saia da agenda (agendamentos finalizados), e o Spa de nov/26
+    mostrava menos clientes e menos novos do que o Trinks.
+    """
+    out = []
+    for t in transac:
+        if not (t.get("dataReferencia") or t.get("dataHora")):
+            continue
+        d = data_da_venda(t).date()
+        if ini <= d <= fim and (t.get("cliente") or {}).get("id") is not None:
+            out.append({"cliente": t.get("cliente"), "valor": float(t.get("totalPagar") or 0)})
+    return out
+
+
 def _cli_totalpagar_no_periodo(transac, ini: date, fim: date):
     """B4 helper · dict cid → sum(totalPagar) para transações no período.
     Usado por top_ltv e novos_vs_recorr para atribuir CAIXA (serv+prod+pac)
     ao cliente, em vez de só receita_serv."""
     out = defaultdict(float)
     for t in transac:
-        dh = t.get("dataHora")
+        dh = t.get("dataReferencia") or t.get("dataHora")
         if not dh: continue
         dt = parse_trinks_dt(dh).date()
         if not (ini <= dt <= fim): continue
@@ -1968,13 +2002,13 @@ def main():
     fin_mes = [a for a in agend if (a.get("status") or {}).get("nome") == "Finalizado"
                and a.get("dataHoraInicio")
                and ini_mes <= parse_trinks_dt(a["dataHoraInicio"]).date() <= fim_mes]
-    nvr_mes = novos_vs_recorr(fin_mes, cad_map, ini_mes,
+    nvr_mes = novos_vs_recorr(vendas_como_atendimentos(transac, ini_mes, fim_mes), cad_map, ini_mes,
                               transac_periodo=transac, ini_periodo=ini_mes, fim_periodo=fim_mes)
 
     # novos_vs_recorr também pra semanal e anual (B5 · usa totalPagar por cliente)
     fin_sem = [a for a in agend if (a.get("status") or {}).get("nome") == "Finalizado"
                and a.get("dataHoraInicio") and seg <= parse_trinks_dt(a["dataHoraInicio"]).date() <= dom]
-    nvr_sem = novos_vs_recorr(fin_sem, cad_map, seg,
+    nvr_sem = novos_vs_recorr(vendas_como_atendimentos(transac, seg, dom), cad_map, seg,
                               transac_periodo=transac, ini_periodo=seg, fim_periodo=dom)
     fin_ano = [a for a in agend if (a.get("status") or {}).get("nome") == "Finalizado"
                and a.get("dataHoraInicio") and ini_ano <= parse_trinks_dt(a["dataHoraInicio"]).date() <= fim_ano]
@@ -2441,7 +2475,7 @@ def main():
                      and a.get("dataHoraInicio")
                      and mi <= parse_trinks_dt(a["dataHoraInicio"]).date() <= mf]
             try:
-                nvr_m = novos_vs_recorr(fin_m, cad_map, mi, transac_periodo=transac,
+                nvr_m = novos_vs_recorr(vendas_como_atendimentos(transac, mi, mf), cad_map, mi, transac_periodo=transac,
                                         ini_periodo=mi, fim_periodo=mf)
                 novos_m = nvr_m["novos"]["clientes"]
                 recorr_m = nvr_m["recorrentes"]["clientes"]
