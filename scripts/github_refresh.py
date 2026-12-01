@@ -2472,6 +2472,11 @@ def main():
                 "atend_com_pagto": am["kpis"].get("atend_com_pagto"),
                 "pacotes_vendas": am["kpis"].get("pacotes_vendas"),
                 "ticket_trinks": am["kpis"].get("ticket_trinks"),
+                # comissao do mes pela tabela oficial do Trinks (data/comissoes.json,
+                # taxa por categoria x producao executada) — a mesma do card de
+                # comissoes e da DRE. Placar do negocio, 01/12/2026.
+                "comissao": brl_round(sum(float(_p.get("comissao") or 0)
+                                          for _p in (am.get("ranking_prof_executor") or []))),
             }
 
     # === OVERLAY TRINKS: numeros extraidos a mao do export sobrescrevem o calculado ===

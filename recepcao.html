@@ -7954,6 +7954,14 @@ function renderSaude(){
 //     sem procedencia vira discussao sobre o numero em vez de sobre o
 //     negocio.
 //  3. Campo que nao foi lido aparece como "NAO VEJO", nunca como zero.
+function placarAlternaFat(btn){
+  const alvo = document.getElementById('midias-placar');
+  if(!alvo) return;
+  const sem = !alvo.classList.contains('sem-fat');
+  alvo.classList.toggle('sem-fat', sem);
+  try { localStorage.setItem('placar_sem_fat', sem ? '1' : '0'); } catch(e){}
+  if(btn) btn.textContent = sem ? '👁 Mostrar faturamento' : '🙈 Ocultar faturamento';
+}
 function renderMidiasPlacarNegocio(){
   const alvo = document.getElementById('midias-placar');
   if(!alvo) return;
@@ -8113,12 +8121,22 @@ function renderMidiasPlacarNegocio(){
       fonte:'Trinks · pessoas distintas atendidas (quem veio 3× conta 1)' },
     { rot:'Clientes novos',   a:A.clientes_novos, b:B?B.clientes_novos:null, f:nf, fd:nf1, por_dia:true,
       fonte:'Trinks · cadastro criado dentro do próprio mês' },
+    { rot:'Clientes recorrentes', a:A.clientes_recorrentes, b:B?B.clientes_recorrentes:null, f:nf, fd:nf1, por_dia:true,
+      sub:(M,v) => (M.clientes_unicos ? Math.round(v/M.clientes_unicos*100) + '% dos clientes' : ''),
+      fonte:'Trinks · já eram clientes antes do mês e voltaram' },
     { rot:'Pacotes vendidos', a:pac(A),           b:pac(B),                  f:nf, fd:nf1, por_dia:true,
       fonte:'Trinks · vendas com pacote (dois no mesmo cupom contam 1)' },
+    // Comissao (01/12/2026): o valor do mes pela tabela oficial de cada categoria
+    // e, embaixo, quanto ela pesa no faturamento — o que diz se a loja esta
+    // vendendo mais do que paga mais caro (unhas a 50%, escova a 30%).
+    { rot:'Comissões',        a:A.comissao,       b:B?B.comissao:null,       f:brl0, fd:brl0, por_dia:true,
+      sub:(M,v) => (fat(M) ? (v/fat(M)*100).toFixed(1).replace('.',',') + '% do fat.' : ''),
+      fonte:'Trinks · produção de cada profissional × taxa oficial da categoria' },
   ];
   const CAMPO = { 'Faturamento': fat, 'Ticket médio': tkt, 'Atendimentos com pagamento': atp,
                   'Clientes no mês': m => m.clientes_unicos, 'Clientes novos': m => m.clientes_novos,
-                  'Pacotes vendidos': pac };
+                  'Pacotes vendidos': pac, 'Clientes recorrentes': m => m.clientes_recorrentes,
+                  'Comissões': m => m.comissao };
   const linhas = linhasBase.map(L => Object.assign({}, L, {
     c: C ? CAMPO[L.rot](C) : null, d: D ? CAMPO[L.rot](D) : null }));
   // Variacao discreta de um mes fechado contra o mes anterior a ele (pedido
@@ -8131,6 +8149,8 @@ function renderMidiasPlacarNegocio(){
     if(pv === null || pv === undefined || !pv) return '';
     const dm = M.dias_op || 0, dp = P.dias_op || 0;
     const porDia = L.por_dia && dm && dp && (Math.min(dm, dp) / Math.max(dm, dp) >= 0.6);
+    // contra mes de abertura (poucos dias) a variacao inventa salto: nao mostra
+    if(L.por_dia && !porDia) return '';
     const x = porDia ? ((v/dm) / (pv/dp) - 1) * 100 : (v/pv - 1) * 100;
     const cor = Math.abs(x) < 1 ? 'var(--ink-3)' : (x > 0 ? 'var(--good)' : 'var(--crit)');
     const seta = Math.abs(x) < 1 ? '●' : (x > 0 ? '▲' : '▼');
@@ -8146,7 +8166,7 @@ function renderMidiasPlacarNegocio(){
     if(!M) return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><span style="color:var(--ink-3)">—</span></td>';
     const vv = (v === null || v === undefined) ? NV : L.f(v);
     const dop = M.dias_op || 0, fd = L.fd || L.f;
-    const md = linha2((L.por_dia && dop && v !== null && v !== undefined) ? fd(v/dop) + '/dia' : '', varMes(L, M, v, P, nomeP));
+    const md = linha2((v === null || v === undefined) ? '' : (L.sub ? L.sub(M, v) : ((L.por_dia && dop) ? fd(v/dop) + '/dia' : '')), varMes(L, M, v, P, nomeP));
     return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:600;font-size:13.5px;color:var(--ink-2)">' + vv + '</div>' + md + '</td>';
   };
 
@@ -8161,12 +8181,11 @@ function renderMidiasPlacarNegocio(){
     const va = semMovimento ? SEM : ((L.a === null || L.a === undefined) ? NV : L.f(L.a));
     const vb = (!B || L.b === null || L.b === undefined) ? NV : L.f(L.b);
     const fd = L.fd || L.f;
-    const media = (!semMovimento && L.por_dia && dopA && L.a !== null && L.a !== undefined)
-        ? '<div class="placar-dia" style="font-size:10.5px;color:var(--ink-3);margin-top:1px">'
-          + fd(L.a/dopA) + '/dia</div>' : '';
-    const media_b = linha2((L.por_dia && dopB && B && L.b !== null && L.b !== undefined) ? fd(L.b/dopB) + '/dia' : '',
-                           varMes(L, B, L.b, C, nome_m2));
-    return '<tr style="border-top:1px solid var(--border)">'
+    const media = (semMovimento || L.a === null || L.a === undefined) ? ''
+        : linha2(L.sub ? L.sub(A, L.a) : ((L.por_dia && dopA) ? fd(L.a/dopA) + '/dia' : ''), '');
+    const media_b = (!B || L.b === null || L.b === undefined) ? ''
+        : linha2(L.sub ? L.sub(B, L.b) : ((L.por_dia && dopB) ? fd(L.b/dopB) + '/dia' : ''), varMes(L, B, L.b, C, nome_m2));
+    return '<tr' + (L.rot === 'Faturamento' ? ' class="placar-fat"' : '') + ' style="border-top:1px solid var(--border)">'
       + '<td style="padding:9px 10px"><div style="font-weight:700;font-size:13px">' + L.rot + '</div>'
       +   '<div class="placar-fonte" style="font-size:10.5px;color:var(--ink-3);margin-top:2px">' + L.fonte + '</div></td>'
       + celAntiga(L, D, L.d, E, nome_m4) + celAntiga(L, C, L.c, D, nome_m3)
@@ -8197,7 +8216,7 @@ function renderMidiasPlacarNegocio(){
   const corPct = v => v === null ? 'var(--ink-3)' : (v >= 100 ? 'var(--good)' : (v >= 85 ? 'var(--warn)' : 'var(--crit)'));
 
   const meta_html =
-    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">'
+    '<div class="placar-fat" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">'
     + '<div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border)">'
     +   '<div style="font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;font-weight:700">Meta de ' + nome_ant + '</div>'
     +   '<div style="font-size:19px;font-weight:800;margin-top:3px">' + (meta_b ? brl0(meta_b) : NV) + '</div>'
@@ -8282,18 +8301,27 @@ function renderMidiasPlacarNegocio(){
       + '), que neste mês difere em ' + brl0(Math.abs(divergeA)) + '.</div>'
     : '';
 
+  let semFat = false;
+  try { semFat = localStorage.getItem('placar_sem_fat') === '1'; } catch(e){}
+  alvo.classList.toggle('sem-fat', semFat);
   alvo.innerHTML =
     '<style>@media (max-width:640px){#midias-placar .placar-fonte{display:none}'
     + '#midias-placar table{min-width:300px!important}'
     + '#midias-placar th,#midias-placar td{padding:8px 4px!important}'
     + '#midias-placar .placar-v{font-size:13px!important}'
     + '#midias-placar .placar-dia{font-size:9.5px!important}'
-    + '#midias-placar .placar-var{font-size:11px!important}}</style>'
+    + '#midias-placar .placar-var{font-size:11px!important}}'
+    + '#midias-placar.sem-fat .placar-fat{display:none!important}</style>'
     + '<div style="margin:22px 0 10px 0;padding:14px 18px;background:linear-gradient(90deg,rgba(4,120,87,.12),transparent);border-left:4px solid var(--good);border-radius:6px">'
     + '<div style="font-size:10.5px;color:var(--good);font-weight:800;text-transform:uppercase;letter-spacing:.08em">Placar do negócio · para a reunião com a agência</div>'
     + '<div style="font-size:18px;font-weight:800;color:var(--ink);margin-top:2px">' + nome_atual.charAt(0).toUpperCase() + nome_atual.slice(1)
     +   ' contra ' + nome_ant + (rotulo_unid ? ' · ' + rotulo_unid : '') + '</div>'
     + '<div style="font-size:11.5px;color:var(--ink-3);margin-top:2px">' + explicacao + '</div>'
+    // Botao para a reuniao com o time (01/12/2026): esconde faturamento e metas
+    // em R$; o resto do placar (clientes, atendimentos, pacotes) fica.
+    + '<button type="button" onclick="placarAlternaFat(this)" style="margin-top:8px;font:600 11.5px inherit;'
+    +   'padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);cursor:pointer;min-height:0">'
+    +   (semFat ? '👁 Mostrar faturamento' : '🙈 Ocultar faturamento') + '</button>'
     + '</div>'
     + meta_html
     + '<section class="card" style="min-width:0;max-width:100%">'
