@@ -8185,8 +8185,15 @@ function renderMidiasPlacarNegocio(){
     const va = semMovimento ? SEM : ((L.a === null || L.a === undefined) ? NV : L.f(L.a));
     const vb = (!B || L.b === null || L.b === undefined) ? NV : L.f(L.b);
     const fd = L.fd || L.f;
+    // 01/12/2026: a coluna Variacao saiu; o mes corrente mostra a variacao
+    // na mesma linha, como os outros. Mes pela metade so compara POR DIA
+    // (ticket compara direto) — total de 1 dia contra 30 inventa queda.
+    const dA = cmp(L.a, L.b, L.por_dia);
+    const varA = (dA === null) ? '' : '<span style="opacity:.85" title="contra ' + nome_ant + (L.por_dia ? ', por dia' : '') + '"> · <span style="color:'
+        + (Math.abs(dA) < 1 ? 'var(--ink-3)' : (dA > 0 ? 'var(--good)' : 'var(--crit)')) + '">'
+        + (Math.abs(dA) < 1 ? '●' : (dA > 0 ? '▲' : '▼')) + '</span> ' + (dA > 0 ? '+' : '') + dA.toFixed(0) + '%</span>';
     const media = (semMovimento || L.a === null || L.a === undefined) ? ''
-        : linha2(L.sub ? L.sub(A, L.a) : ((L.por_dia && dopA) ? fd(L.a/dopA) + '/dia' : ''), '');
+        : linha2(L.sub ? L.sub(A, L.a) : ((L.por_dia && dopA) ? fd(L.a/dopA) + '/dia' : ''), varA);
     const media_b = (!B || L.b === null || L.b === undefined) ? ''
         : linha2(L.sub ? L.sub(B, L.b) : ((L.por_dia && dopB) ? fd(L.b/dopB) + '/dia' : ''), varMes(L, B, L.b, C, nome_m2));
     return '<tr' + (L.rot === 'Faturamento' ? ' class="placar-fat"' : '') + ' style="border-top:1px solid var(--border)">'
@@ -8195,13 +8202,6 @@ function renderMidiasPlacarNegocio(){
       + celAntiga(L, D, L.d, E, nome_m4) + celAntiga(L, C, L.c, D, nome_m3)
       + '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:700;font-size:14px">' + vb + '</div>' + media_b + '</td>'
       + '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:800;font-size:15px">' + va + '</div>' + media + '</td>'
-      + '<td style="padding:9px 10px;text-align:right;white-space:nowrap">' + chip(d)
-      +   (rotulo_d ? '<div style="font-size:10px;color:var(--ink-3)">' + rotulo_d + '</div>' : '')
-      +   (d_secundario !== null
-            ? '<div class="placar-fonte" style="font-size:10px;color:var(--ink-3);margin-top:3px">'
-              + (d_secundario > 0 ? '+' : '') + d_secundario.toFixed(0) + '% ' + rotulo_s + '</div>'
-            : '')
-      + '</td>'
       + '</tr>';
   }).join('');
 
@@ -8331,14 +8331,13 @@ function renderMidiasPlacarNegocio(){
     + '<section class="card" style="min-width:0;max-width:100%">'
     + '<div class="card-b" style="min-width:0;max-width:100%">'
     + '<div style="overflow-x:auto;min-width:0;max-width:100%;-webkit-overflow-scrolling:touch">'
-    + '<table style="width:100%;border-collapse:collapse;min-width:640px">'
+    + '<table style="width:100%;border-collapse:collapse;min-width:560px">'
     + '<thead><tr style="font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em">'
     +   '<th style="text-align:left;padding:6px 10px;font-weight:700">O quê · e de onde vem</th>'
     +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_m3 + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
     +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_m2 + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
     +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_ant + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
     +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_atual + '<div style="font-weight:500;text-transform:none;letter-spacing:0">até dia ' + diaN + '</div></th>'
-    +   '<th style="text-align:right;padding:6px 10px;font-weight:700">Variação<div style="font-weight:500;text-transform:none;letter-spacing:0">' + nome_atual + ' × ' + nome_ant + '</div></th>'
     + '</tr></thead><tbody>' + tr + '</tbody></table></div>'
     + aviso_receita
     + aviso_consol
