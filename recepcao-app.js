@@ -259,8 +259,18 @@
     var quem = (d.decisor || d.fone) ? '<div class="rp-d">' + esc(d.decisor || '') + (d.cargo ? ' (' + esc(d.cargo) + ')' : '') + (d.fone ? ' · ' + esc(d.fone) : '') + '</div>' : '';
     var obs = (b.obs && !d.obs) ? '<div class="rp-d pc-nota">' + esc(b.obs) + '</div>' : '';
     var log = (d.log || []).slice(-3).reverse().map(function (x) { return '<div class="rp-d">· ' + esc(dataBR(x.d)) + ' ' + esc(x.c || '') + (x.r ? ' → ' + esc(x.r) : '') + (x.n ? ': ' + esc(x.n) : '') + '</div>'; }).join('');
-    var tel = String((d.fone || '')).replace(/\D/g, '');
-    var wa = tel.length >= 10 ? '<a class="rp-b rp-ok" target="_blank" rel="noopener" href="https://wa.me/' + (tel.length <= 11 ? '55' + tel : tel) + '">Abrir WhatsApp</a>' : '';
+    var tel = String((d.fone || b.tel || '')).replace(/\D/g, '');
+    var celular = tel.length >= 11 && tel.charAt(tel.length - 9) === '9';
+    var wa = celular ? '<a class="rp-b rp-ok" target="_blank" rel="noopener" href="https://wa.me/' + (tel.length <= 11 ? '55' + tel : tel) + '">Abrir WhatsApp</a>' : '';
+    // contatos pesquisados em fontes publicas (so o que foi lido em pagina; vazio = NAO VEJO)
+    var ig = String(b.ig || '').replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
+    var site = /^https:\/\//.test(b.site || '') ? b.site : '';
+    var cont = [];
+    if (b.tel) cont.push('📞 ' + esc(b.tel));
+    if (ig) cont.push('<a href="https://instagram.com/' + esc(ig) + '" target="_blank" rel="noopener">📷 @' + esc(ig) + '</a>');
+    if (site) cont.push('<a href="' + esc(site) + '" target="_blank" rel="noopener">🌐 site</a>');
+    if (b.email) cont.push('✉️ ' + esc(b.email));
+    var pesq = b.pesq ? '<div class="rp-d pc-nota">' + (cont.length ? cont.join(' · ') : 'Sem contato achado (NÃO VEJO)') + '<br>Pesquisado em ' + esc(dataBR(b.pesq)) + (b.fonte ? ' · fonte: ' + esc(b.fonte) : '') + (b.conf ? '<br><strong>Conferir:</strong> ' + esc(b.conf) : '') + '</div>' : '';
     var form = '<details class="pc-ed"><summary>Editar ou registrar contato</summary><div class="pc-form" data-id="' + esc(b.id) + '">' +
       '<label class="rp-f1"><span>Etapa</span><select data-pf="etapa">' + opts(ETAPAS, et) + '</select></label>' +
       campoP('resp', 'Quem da equipe cuida', d.resp) + campoP('decisor', 'Decisor (nome)', d.decisor) + campoP('cargo', 'Cargo', d.cargo) +
@@ -274,7 +284,7 @@
       '<div class="rp-a"><button type="button" class="rp-b rp-wa pc-save">Salvar</button></div></div></details>';
     return '<div class="rp-l pc-l' + (atr ? ' pc-atr-l' : '') + '"><div class="rp-av" style="--h:' + hue(b.nome) + '">' + esc(iniciais(b.nome)) + '</div>' +
       '<div class="rp-t"><div class="rp-nm">' + esc(b.nome) + ' <span class="pc-et pc-et-' + ETAPAS.indexOf(et) + '">' + esc(et) + '</span></div>' +
-      '<div class="rp-d">' + meta + '</div>' + quem + prox + obs + log + form + '</div><div class="rp-a">' + wa + '</div></div>';
+      '<div class="rp-d">' + meta + '</div>' + pesq + quem + prox + obs + log + form + '</div><div class="rp-a">' + wa + '</div></div>';
   }
   function desenharParc(alvo) {
     var c = cfg(unidade());
