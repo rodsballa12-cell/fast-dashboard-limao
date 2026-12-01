@@ -7990,6 +7990,8 @@ function renderMidiasPlacarNegocio(){
   const k2 = mesAntes(ano, mesN, 2), k3 = mesAntes(ano, mesN, 3);
   const C = meses[ym(k2)] || null;   // dois meses atras (fechado)
   const D = meses[ym(k3)] || null;   // tres meses atras (fechado)
+  const k4 = mesAntes(ano, mesN, 4);
+  const E = meses[ym(k4)] || null;   // so serve de base para a variacao de D
   if(!A && !B){ alvo.innerHTML = ''; return; }
   if(!A) A = { dias_op: 0 };
 
@@ -7997,7 +7999,7 @@ function renderMidiasPlacarNegocio(){
                  'agosto','setembro','outubro','novembro','dezembro'];
   const nome_atual = NOMES[mesN-1];
   const nome_ant   = NOMES[(mesN === 1 ? 12 : mesN-1) - 1];
-  const nome_m2 = NOMES[k2[1]-1], nome_m3 = NOMES[k3[1]-1];
+  const nome_m2 = NOMES[k2[1]-1], nome_m3 = NOMES[k3[1]-1], nome_m4 = NOMES[k4[1]-1];
   const dias_mes_atual = new Date(ano, mesN, 0).getDate();
 
   // meta do mes corrente: usa o bloco de meta da aba mensal, que e o mesmo
@@ -8118,14 +8120,31 @@ function renderMidiasPlacarNegocio(){
                   'Pacotes vendidos': pac };
   const linhas = linhasBase.map(L => Object.assign({}, L, {
     c: C ? CAMPO[L.rot](C) : null, d: D ? CAMPO[L.rot](D) : null }));
+  // Variacao discreta de um mes fechado contra o mes anterior a ele (pedido
+  // do Rodrigo em 01/12/2026). Mesma regua da coluna principal: media por dia
+  // quando os dois meses tem tamanho parecido; total quando um deles e curto
+  // (mes de inauguracao). Ticket compara direto.
+  const varMes = (L, M, v, P, nomeP) => {
+    if(!M || !P || v === null || v === undefined) return '';
+    const pv = CAMPO[L.rot](P);
+    if(pv === null || pv === undefined || !pv) return '';
+    const dm = M.dias_op || 0, dp = P.dias_op || 0;
+    const porDia = L.por_dia && dm && dp && (Math.min(dm, dp) / Math.max(dm, dp) >= 0.6);
+    const x = porDia ? ((v/dm) / (pv/dp) - 1) * 100 : (v/pv - 1) * 100;
+    const cor = Math.abs(x) < 1 ? 'var(--ink-3)' : (x > 0 ? 'var(--good)' : 'var(--crit)');
+    const seta = Math.abs(x) < 1 ? '●' : (x > 0 ? '▲' : '▼');
+    return '<div class="placar-dia" style="font-size:10px;color:var(--ink-3);margin-top:2px;opacity:.85">'
+      + '<span style="color:' + cor + '">' + seta + '</span> ' + (x > 0 ? '+' : '') + x.toFixed(0) + '% vs '
+      + nomeP.slice(0,3) + '</div>';
+  };
   // celula de um mes fechado antigo: valor + media por dia, ou NAO VEJO
-  const celAntiga = (L, M, v) => {
+  const celAntiga = (L, M, v, P, nomeP) => {
     if(!M) return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><span style="color:var(--ink-3)">—</span></td>';
     const vv = (v === null || v === undefined) ? NV : L.f(v);
     const dop = M.dias_op || 0, fd = L.fd || L.f;
     const md = (L.por_dia && dop && v !== null && v !== undefined)
       ? '<div class="placar-dia" style="font-size:10.5px;color:var(--ink-3);margin-top:1px">' + fd(v/dop) + '/dia</div>' : '';
-    return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:600;font-size:13.5px;color:var(--ink-2)">' + vv + '</div>' + md + '</td>';
+    return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:600;font-size:13.5px;color:var(--ink-2)">' + vv + '</div>' + md + varMes(L, M, v, P, nomeP) + '</td>';
   };
 
   const tr = linhas.map(L => {
@@ -8148,8 +8167,8 @@ function renderMidiasPlacarNegocio(){
     return '<tr style="border-top:1px solid var(--border)">'
       + '<td style="padding:9px 10px"><div style="font-weight:700;font-size:13px">' + L.rot + '</div>'
       +   '<div class="placar-fonte" style="font-size:10.5px;color:var(--ink-3);margin-top:2px">' + L.fonte + '</div></td>'
-      + celAntiga(L, D, L.d) + celAntiga(L, C, L.c)
-      + '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:700;font-size:14px">' + vb + '</div>' + media_b + '</td>'
+      + celAntiga(L, D, L.d, E, nome_m4) + celAntiga(L, C, L.c, D, nome_m3)
+      + '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:700;font-size:14px">' + vb + '</div>' + media_b + varMes(L, B, L.b, C, nome_m2) + '</td>'
       + '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:800;font-size:15px">' + va + '</div>' + media + '</td>'
       + '<td style="padding:9px 10px;text-align:right;white-space:nowrap">' + chip(d)
       +   (rotulo_d ? '<div style="font-size:10px;color:var(--ink-3)">' + rotulo_d + '</div>' : '')
