@@ -2355,6 +2355,18 @@ def main():
         "etiquetas_distintas": len(etiquetas_ctr),
     }
 
+    # Resumo anonimo por cliente (so id, datas e numeros) para a consolidacao contar cada PESSOA
+    # uma vez so: quem frequenta as duas lojas tem um registro em cada uma, e o consolidado
+    # somava os dois (1.043 "clientes" quando eram ~1.000 pessoas).
+    try:
+        (DATA_UNIT / "pessoas_resumo.json").write_text(json.dumps([
+            {"id": cid, "ult": ultima_visita_por_id[cid].isoformat(),
+             "dias": len(set(cli_visitas[cid])), "lin": len(cli_visitas[cid]),
+             "novo": cid in novos_30d_ids, "ltv": round(float(ltv_por_id.get(cid, 0)), 2)}
+            for cid in ativos_ids if cid in ultima_visita_por_id], ensure_ascii=False), encoding="utf-8")
+    except Exception as _e:
+        print(f"  [warn] pessoas_resumo nao gravado: {_e}")
+
     # === Observações por agendamento (finalizados) — VIP notes agregadas ===
     # Cliente com obs de estabelecimento em ≥1 atendimento vira alerta de contexto.
     obs_por_cliente_agend = defaultdict(list)  # {cid: [obs_est/obs_cli, ...]}

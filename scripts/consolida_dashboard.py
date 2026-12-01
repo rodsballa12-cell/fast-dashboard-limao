@@ -1076,6 +1076,95 @@ def corrigir_comparacoes_consolidado(c, esc, spa):
                 if campo in be: bc[campo] = copy.deepcopy(be[campo])
 
 
+# ---------------------------------------------------------------------------
+# PESSOAS UNICAS no consolidado (01/12/2026). Quem frequenta Escova e Spa tem um registro em
+# cada uma (ids diferentes por unidade), e o merge somava os dois: total_base 1.043 = 817 + 226
+# quando ~40 a 60 pessoas estavam nas duas. Aqui as contagens de PESSOAS sao recalculadas
+# juntando os registros da mesma pessoa. Chave: CPF; sem CPF, nome completo + telefone iguais;
+# senao fica separado (nunca junta so por telefone: mae e filha dividem numero).
+# Sem os arquivos de resumo (primeira rodada depois da mudanca), mantem a soma e avisa.
+# ---------------------------------------------------------------------------
+def _carregar_json(caminho):
+    if not os.path.exists(caminho):
+        return None
+    with open(caminho, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _chave_pessoa(unidade, cid, ficha):
+    ficha = ficha or {}
+    cpf = "".join(ch for ch in str(ficha.get("cpf") or "") if ch.isdigit())
+    if len(cpf) == 11:
+        return "cpf:" + cpf
+    nome = " ".join(str(ficha.get("nome") or "").lower().split())
+    tel = ficha.get("telefone")
+    tel = tel[0] if isinstance(tel, list) and tel else (tel or "")
+    tel = "".join(ch for ch in str(tel) if ch.isdigit())[-9:]
+    if nome and len(tel) >= 8:
+        return "np:" + nome + "|" + tel
+    return unidade + ":" + str(cid)
+
+
+def corrigir_pessoas_unicas(c, esc, spa):
+    base = os.path.dirname(os.path.abspath(ESC))
+    pasta_spa = os.path.dirname(os.path.abspath(SPA))
+    res = {"escova": _carregar_json(os.path.join(base, "pessoas_resumo.json")),
+           "spa": _carregar_json(os.path.join(pasta_spa, "pessoas_resumo.json"))}
+    if res["escova"] is None or res["spa"] is None:
+        print("[pessoas] resumo por cliente ausente: consolidado segue com a SOMA das lojas")
+        return
+    det = {"escova": _carregar_json(os.path.join(base, "clientes_detalhes.json")) or {},
+           "spa": _carregar_json(os.path.join(pasta_spa, "clientes_detalhes.json")) or {}}
+    for u in det:
+        det[u] = det[u].get("payload", det[u]) if isinstance(det[u], dict) else {}
+    try:
+        hoje = date.fromisoformat(str(c.get("hoje"))[:10])
+    except Exception:
+        hoje = date.today()
+    pessoas = {}
+    for u in ("escova", "spa"):
+        for r in res[u]:
+            k = _chave_pessoa(u, r["id"], det[u].get(str(r["id"])))
+            p = pessoas.setdefault(k, {"unid": set(), "ult": "", "dias": 0, "lin": 0, "novo": True, "ltv": 0.0})
+            p["unid"].add(u)
+            p["ult"] = max(p["ult"], r["ult"])
+            p["dias"] += r["dias"]
+            p["lin"] += r["lin"]
+            p["novo"] = p["novo"] and bool(r["novo"])
+            p["ltv"] += r["ltv"]
+    n = len(pessoas)
+    if n <= 0:
+        return
+    soma = len(res["escova"]) + len(res["spa"])
+    ambas = sum(1 for p in pessoas.values() if len(p["unid"]) > 1)
+
+    def janela(dias):
+        lim = (hoje - timedelta(days=dias)).isoformat()
+        return sum(1 for p in pessoas.values() if p["ult"] >= lim)
+    a30, a60, a90 = janela(30), janela(60), janela(90)
+    uma_vez = sum(1 for p in pessoas.values() if p["lin"] == 1)
+    visitas = sum(p["dias"] for p in pessoas.values())
+    ltv_total = sum(p["ltv"] for p in pessoas.values())
+    anual = c.setdefault("abas", {}).setdefault("anual", {})
+    s = anual.setdefault("clientes_snapshot", {})
+    s.update({
+        "total_base": n, "ativos_30d": a30, "ativos_60d": a60, "ativos_90d": a90,
+        "dormentes_60d": n - a60,
+        "novos_30d": sum(1 for p in pessoas.values() if p["novo"]),
+        "n_uma_vez": uma_vez, "n_recorrentes": n - uma_vez,
+        "pct_recorrentes": round((n - uma_vez) / n * 100, 1),
+        "ltv_medio": round(ltv_total / n, 2),
+        "freq_media_visitas": round(visitas / n, 2),
+        "soma_das_lojas": soma, "pessoas_nas_duas_lojas": ambas,
+    })
+    tl = anual.get("top_ltv")
+    if isinstance(tl, dict):
+        tl["total_clientes"] = n
+        tl["uma_vez"] = uma_vez
+        tl["duas_mais"] = n - uma_vez
+    print(f"[pessoas] consolidado: {n} pessoas unicas (soma das lojas {soma}; {ambas} nas duas)")
+
+
 def main():
     if not os.path.exists(ESC):
         raise SystemExit("Escova payload não existe.")
@@ -1094,6 +1183,7 @@ def main():
     anexar_lado_a_lado(consolidado, escova, spa)
     anexar_cadastro_consolidado(consolidado, escova, spa)
     anexar_migracao_cruzada(consolidado, escova, spa)
+    corrigir_pessoas_unicas(consolidado, escova, spa)
 
     consolidado["_consolidado"] = True
     consolidado["_fontes"] = ["escova", "spa"]
