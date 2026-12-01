@@ -7977,6 +7977,12 @@ function renderMidiasPlacarNegocio(){
   let A = meses[atual_k] || null;     // este mes (parcial)
   const B = meses[ant_k]   || null;   // mes passado (fechado)
   const semMovimento = !A;
+  // Os tres ultimos meses fechados (pedido do Rodrigo em 01/12/2026): a
+  // agencia quer ver a tendencia, nao so o mes contra o anterior.
+  const mesAntes = (y, m, n) => { let mm = m - n, yy = y; while(mm < 1){ mm += 12; yy--; } return [yy, mm]; };
+  const k2 = mesAntes(ano, mesN, 2), k3 = mesAntes(ano, mesN, 3);
+  const C = meses[ym(k2)] || null;   // dois meses atras (fechado)
+  const D = meses[ym(k3)] || null;   // tres meses atras (fechado)
   if(!A && !B){ alvo.innerHTML = ''; return; }
   if(!A) A = { dias_op: 0 };
 
@@ -7984,6 +7990,7 @@ function renderMidiasPlacarNegocio(){
                  'agosto','setembro','outubro','novembro','dezembro'];
   const nome_atual = NOMES[mesN-1];
   const nome_ant   = NOMES[(mesN === 1 ? 12 : mesN-1) - 1];
+  const nome_m2 = NOMES[k2[1]-1], nome_m3 = NOMES[k3[1]-1];
   const dias_mes_atual = new Date(ano, mesN, 0).getDate();
 
   // meta do mes corrente: usa o bloco de meta da aba mensal, que e o mesmo
@@ -8075,7 +8082,7 @@ function renderMidiasPlacarNegocio(){
   // --- as sete linhas ---------------------------------------------------
   // por_dia=true  → numero que acumula (faturamento, atendimentos, pacotes…)
   // por_dia=false → media, compara direto (ticket medio)
-  const linhas = [
+  const linhasBase = [
     { rot:'Faturamento',      a:fat(A),           b:fat(B),                  f:brl0, fd:brl0, por_dia:true,
       fonte:'Trinks · soma do que foi pago nas transações (bate com o faturamento do relatório)' },
     { rot:'Ticket médio',     a:A.ticket_medio,   b:B?B.ticket_medio:null,   f:v=>brl(v,2), fd:null, por_dia:false,
@@ -8089,6 +8096,20 @@ function renderMidiasPlacarNegocio(){
     { rot:'Pacotes vendidos', a:A.pacotes_n,      b:B?B.pacotes_n:null,      f:nf, fd:nf1, por_dia:true,
       fonte:'Trinks · itens de pacote nas transações do mês' },
   ];
+  const CAMPO = { 'Faturamento': fat, 'Ticket médio': m => m.ticket_medio, 'Atendimentos': m => m.atend_fin,
+                  'Clientes no mês': m => m.clientes_unicos, 'Clientes novos': m => m.clientes_novos,
+                  'Pacotes vendidos': m => m.pacotes_n };
+  const linhas = linhasBase.map(L => Object.assign({}, L, {
+    c: C ? CAMPO[L.rot](C) : null, d: D ? CAMPO[L.rot](D) : null }));
+  // celula de um mes fechado antigo: valor + media por dia, ou NAO VEJO
+  const celAntiga = (L, M, v) => {
+    if(!M) return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><span style="color:var(--ink-3)">—</span></td>';
+    const vv = (v === null || v === undefined) ? NV : L.f(v);
+    const dop = M.dias_op || 0, fd = L.fd || L.f;
+    const md = (L.por_dia && dop && v !== null && v !== undefined)
+      ? '<div class="placar-dia" style="font-size:10.5px;color:var(--ink-3);margin-top:1px">' + fd(v/dop) + '/dia</div>' : '';
+    return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:600;font-size:13.5px;color:var(--ink-2)">' + vv + '</div>' + md + '</td>';
+  };
 
   const tr = linhas.map(L => {
     const d_dia = cmp(L.a, L.b, L.por_dia);
@@ -8110,6 +8131,7 @@ function renderMidiasPlacarNegocio(){
     return '<tr style="border-top:1px solid var(--border)">'
       + '<td style="padding:9px 10px"><div style="font-weight:700;font-size:13px">' + L.rot + '</div>'
       +   '<div class="placar-fonte" style="font-size:10.5px;color:var(--ink-3);margin-top:2px">' + L.fonte + '</div></td>'
+      + celAntiga(L, D, L.d) + celAntiga(L, C, L.c)
       + '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:700;font-size:14px">' + vb + '</div>' + media_b + '</td>'
       + '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:800;font-size:15px">' + va + '</div>' + media + '</td>'
       + '<td style="padding:9px 10px;text-align:right;white-space:nowrap">' + chip(d)
@@ -8239,12 +8261,14 @@ function renderMidiasPlacarNegocio(){
     + '<section class="card" style="min-width:0;max-width:100%">'
     + '<div class="card-b" style="min-width:0;max-width:100%">'
     + '<div style="overflow-x:auto;min-width:0;max-width:100%;-webkit-overflow-scrolling:touch">'
-    + '<table style="width:100%;border-collapse:collapse;min-width:460px">'
+    + '<table style="width:100%;border-collapse:collapse;min-width:640px">'
     + '<thead><tr style="font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em">'
     +   '<th style="text-align:left;padding:6px 10px;font-weight:700">O quê · e de onde vem</th>'
+    +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_m3 + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
+    +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_m2 + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
     +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_ant + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
     +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_atual + '<div style="font-weight:500;text-transform:none;letter-spacing:0">até dia ' + diaN + '</div></th>'
-    +   '<th style="text-align:right;padding:6px 10px;font-weight:700">Variação</th>'
+    +   '<th style="text-align:right;padding:6px 10px;font-weight:700">Variação<div style="font-weight:500;text-transform:none;letter-spacing:0">' + nome_atual + ' × ' + nome_ant + '</div></th>'
     + '</tr></thead><tbody>' + tr + '</tbody></table></div>'
     + aviso_receita
     + aviso_consol
