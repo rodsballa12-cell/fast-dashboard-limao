@@ -166,6 +166,14 @@ def merge_dict(a, b, path=""):
     for k in set(a.keys()) | set(b.keys()):
         new_path = f"{path}.{k}" if path else k
         va, vb = a.get(k), b.get(k)
+        # `historico.dias` e o mapa data -> KPIs do dia e precisa SOMAR as
+        # duas lojas. "dias" esta em IDENTIDADE por causa dos aniversarios
+        # (29/10/2026) e, por tabela, o historico diario inteiro do
+        # consolidado virava copia da Escova: o Conselho comparava o dia
+        # com metade do faturamento (auditoria de 02/12/2026).
+        if new_path == "historico.dias":
+            out[k] = merge(va, vb, new_path)
+            continue
         if k in IDENTIDADE:
             out[k] = copy.deepcopy(va if va is not None else vb)
         elif k in NAO_SOMAR:
