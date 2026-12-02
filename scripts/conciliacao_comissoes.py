@@ -95,6 +95,34 @@ def ler_json(p: Path, padrao=None):
 
 
 # ---------------------------------------------------------------- devido (Trinks)
+def _nomes_pela_agenda(pasta):
+    """Nome de cada cadastro de VENDA pelo agendamento correspondente (02/12/2026).
+
+    A venda (transacao) e a agenda usam numeros de cadastro diferentes para a
+    mesma profissional, e a lista de profissionais do painel so tem os da
+    agenda. Sem isto, a producao de quem esta na casa (varias profissionais
+    ativas) aparecia como "Desligada #ID" e o Pix dela nao casava com
+    nada: sumia do relatorio do Lucas. Cruza venda e agendamento pela mesma
+    cliente, no mesmo dia, no mesmo servico, e fica com o nome mais votado.
+    Nome calculado na hora, a partir do cache: nada de nome no repositorio.
+    """
+    idx = collections.defaultdict(list)
+    for a in ((ler_json(pasta / "agendamentos_ano_cache.json", {}) or {}).get("payload") or []):
+        if (a.get("status") or {}).get("nome") != "Finalizado" or not a.get("dataHoraInicio"):
+            continue
+        nome = ((a.get("profissional") or {}).get("nome") or "").strip()
+        if nome:
+            idx[((a.get("cliente") or {}).get("id"), a["dataHoraInicio"][:10], (a.get("servico") or {}).get("id"))].append(nome)
+    votos = collections.defaultdict(collections.Counter)
+    for tx in ((ler_json(pasta / "transacoes_ano_cache.json", {}) or {}).get("payload") or []):
+        cid, dia = (tx.get("cliente") or {}).get("id"), (tx.get("dataHora") or "")[:10]
+        for s in tx.get("servicos") or []:
+            pid = s.get("idProfissionalQueRealizouServico")
+            for n in idx.get((cid, dia, s.get("id")), []):
+                votos[str(pid)][n.title()] += 1
+    return {pid: c.most_common(1)[0][0] for pid, c in votos.items() if c}
+
+
 def devido_trinks():
     regras = ler_json(RAIZ / "data" / "comissoes.json", {})
     taxa = {k.lower().strip(): v for k, v in (regras.get("por_categoria") or {}).items()}
@@ -112,6 +140,7 @@ def devido_trinks():
         pm = ((ler_json(pasta / "profissionais_cache.json", {}) or {}).get("payload") or {}).get("prof_map", {})
         cat_preco = {s.get("id"): float(s.get("preco") or 0)
                      for s in ((ler_json(pasta / "servicos_cache.json", {}) or {}).get("payload") or [])}
+        agenda_nome = _nomes_pela_agenda(pasta)
         for tx in ((ler_json(pasta / "transacoes_ano_cache.json", {}) or {}).get("payload") or []):
             d = dt.datetime.fromisoformat(tx["dataReferencia"]).date()
             ate = max(ate, d)
@@ -119,7 +148,7 @@ def devido_trinks():
                 pid = s.get("idProfissionalQueRealizouServico")
                 if not pid:
                     continue
-                nome = pm.get(str(pid)) or over.get(str(pid)) or f"Desligada #{pid}"
+                nome = pm.get(str(pid)) or over.get(str(pid)) or agenda_nome.get(str(pid)) or f"Desligada #{pid}"
                 v = float(s.get("preco") or 0) or cat_preco.get(s.get("id"), 0)
                 t = 0.25 if spa else taxa.get((s.get("categoria") or "").lower().strip(), padrao)
                 k = norm(nome)
@@ -141,6 +170,11 @@ def pagos_razao():
             FONTES_ATE["razao_xp"] = max(FONTES_ATE.get("razao_xp", a.date()), a.date())
         if isinstance(a, dt.datetime) and isinstance(v, (int, float)) and v < 0 and str(g).startswith("OPEX (Comiss"):
             pagos[norm(b)].append((a.date(), round(-v, 2)))
+        # Pix ainda 'A classificar' para quem tem producao no Trinks e, quase
+        # sempre, comissao lancada sem natureza (visto em 16/11). So conta se o
+        # nome casar com uma profissional — senao e descartado (02/12/2026).
+        elif isinstance(a, dt.datetime) and isinstance(v, (int, float)) and v < 0 and str(g).strip().lower() == "a classificar":
+            pagos["aclass:" + norm(b)].append((a.date(), round(-v, 2)))
     # O Spa também paga comissão DIRETO da conta Stone (visto em 20/10/2026). Entram os
     # Pix de saída da Stone do Spa para pessoas — só contam para quem tem produção no
     # Trinks (o casamento por nome descarta salários e transferências para a própria empresa).
@@ -165,8 +199,8 @@ def pagos_razao():
 
 
 def casar(nome_pix: str, devidos, aliases) -> str | None:
-    stone = nome_pix.startswith("stone:")
-    nome_pix = nome_pix.removeprefix("stone:")
+    stone = nome_pix.startswith(("stone:", "aclass:"))   # so vale se casar com quem produziu
+    nome_pix = nome_pix.removeprefix("stone:").removeprefix("aclass:")
     if nome_pix in aliases:
         return norm(aliases[nome_pix])
     tp = nome_pix.split()
@@ -227,6 +261,26 @@ def conciliar():
             sit, perg = ("Pago acima do Trinks" if dif > 0 else "Pago abaixo do Trinks"), "Explicar (garantia minima, vale, adiantamento, desconto, cancelamento?)"
         pix = [f"{d:%d/%m} {v:.2f}" for d, v in sorted(por.get(k, [])) if d <= fim_t]
         linhas.append(dict(nome=nomes.get(k, k), devido=du_t, pago=pa_t, dif=dif, situacao=sit, pergunta=perg, quinzenas=porq, pix=pix))
+    # EX-FUNCIONARIOS NUMA LINHA SO (Rodrigo, 01/12/2026: "deixe todos na mesma
+    # linha, nao precisamos desse retrabalho"). Cadastro excluido no Trinks e Pix
+    # para quem nao tem producao sao, quase sempre, a mesma gente vista dos dois
+    # lados: somados, o devido de um paga o Pix do outro e sobra so a diferenca
+    # real. Identificar pessoa por pessoa nao muda o total.
+    EX = ("Cadastro excluido no Trinks", "Pix sem producao no Trinks")
+    ex = [r for r in linhas if r["situacao"] in EX]
+    if ex:
+        linhas = [r for r in linhas if r["situacao"] not in EX]
+        qz = {}
+        for r in ex:
+            for q in r["quinzenas"]:
+                acc = qz.setdefault(q["q"], dict(q=q["q"], devido=0.0, pago=0.0))
+                acc["devido"] = round(acc["devido"] + q["devido"], 2)
+                acc["pago"] = round(acc["pago"] + q["pago"], 2)
+        du = round(sum(r["devido"] for r in ex), 2); pa = round(sum(r["pago"] for r in ex), 2)
+        linhas.append(dict(nome=f"Ex-funcionarios ({len(ex)} cadastros/Pix agrupados)", devido=du, pago=pa,
+                           dif=round(pa - du, 2), situacao="Ex-funcionarios (agrupados)",
+                           pergunta="", quinzenas=list(qz.values()),
+                           pix=[x for r in ex for x in r["pix"]]))
     linhas.sort(key=lambda r: (r["situacao"] == "OK", -abs(r["dif"])))
     equipe = [r for r in linhas if r["situacao"] != "Sem base no Trinks"]
     tot = dict(devido=round(sum(r["devido"] for r in equipe), 2), pago=round(sum(r["pago"] for r in equipe), 2),
