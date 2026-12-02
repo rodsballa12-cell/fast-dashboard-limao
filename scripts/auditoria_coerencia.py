@@ -932,6 +932,32 @@ def conferir_custo_fixo_sumido(achados, fin, nome):
                     "assim que o aluguel de novembro sumiu e o mês pareceu lucrativo."))
 
 
+
+def conferir_historico_dias_consolidado(achados, esc, spa, cons, ultimos=7):
+    """O dia do consolidado tem que ser Escova + Spa.
+
+    Em 30/11/2026 a Operação viu o histórico diário do consolidado com só a
+    Escova (R$ 653, quando o Spa tinha feito R$ 2.160). A soma das abas
+    mensal e anual já era conferida; o histórico por dia, que o Conselho usa
+    para comparar com o mesmo dia da semana, não era.
+    """
+    def dias(d):
+        return (((d or {}).get("historico") or {}).get("dias") or {}) if isinstance(d, dict) else {}
+    de, ds, dc = dias(esc), dias(spa), dias(cons)
+    if not dc:
+        return
+    def cx(bloco):
+        return ((bloco or {}).get("kpis") or {}).get("caixa") or 0
+    for dia in sorted(set(de) | set(ds))[-ultimos:]:
+        esperado = cx(de.get(dia)) + cx(ds.get(dia))
+        atual = cx(dc.get(dia))
+        if abs(esperado - atual) > 1:
+            achados.append(("erro",
+                f"Consolidado {dia}: histórico do dia mostra {brl(atual)}, mas Escova + Spa "
+                f"dão {brl(esperado)} (Escova {brl(cx(de.get(dia)))}, Spa {brl(cx(ds.get(dia)))}). "
+                "O Conselho compara o dia com o mesmo dia da semana por esse histórico."))
+
+
 def main() -> int:
     achados: list[tuple[str, str]] = []
 
@@ -955,6 +981,7 @@ def main() -> int:
                       "Financeiro", lambda d: (d or {}).get("kpis") or {})
 
     conferir_calendario_e_metas(achados, dash["escova"], dash["spa"], dash["consolidado"])
+    conferir_historico_dias_consolidado(achados, dash["escova"], dash["spa"], dash["consolidado"])
     for u, d in dash.items():
         if d:
             conferir_periodos(achados, d, f"Operação {u}")
