@@ -323,6 +323,21 @@ if ($pyAta -and (Test-Path $ataNuvem)) {
 }
 $ErrorActionPreference = $eaNuvem
 
+# Login do claude: usa o token de 1 ano do cofre (claude setup-token), so neste
+# processo, para a rodada nao depender do login normal do PC, que vence a cada
+# ~4 semanas (em 13/10/2026 isso derrubou os pareceres por dias). Sem o token,
+# segue com o login normal. Guardar/renovar: scripts\agenda\guardar_token_claude.ps1
+$chavesEnv = Join-Path $Projeto ".cofre\chaves.env"
+if (Test-Path $chavesEnv) {
+  $linhaTok = Get-Content $chavesEnv -Encoding UTF8 | Where-Object { $_ -match '^CLAUDE_CODE_OAUTH_TOKEN=' } | Select-Object -First 1
+  if ($linhaTok) {
+    $env:CLAUDE_CODE_OAUTH_TOKEN = ($linhaTok -split '=', 2)[1].Trim()
+    Registrar "Login do claude: token de 1 ano do cofre."
+  } else {
+    Registrar "Login do claude: login normal do PC (sem token no cofre)."
+  }
+}
+
 # 'claude' pode nao estar no PATH de uma tarefa agendada.
 $claude = (Get-Command claude -ErrorAction SilentlyContinue).Source
 if (-not $claude) {
