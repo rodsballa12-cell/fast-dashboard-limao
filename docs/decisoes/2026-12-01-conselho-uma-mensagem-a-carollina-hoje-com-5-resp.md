@@ -3,7 +3,7 @@
 **Data:** 2026-12-01 · **Hora do Conselho:** 00:59
 **Origem:** Conselho noturno · Sincronizada automaticamente pelo
 workflow `conselho_sync.yml`
-**Status inicial:** pendente (aguarda o Rodrigo aprovar)
+**Status inicial:** pendente · **respondida:** sim em 02/12
 
 ## Em jogo
 
@@ -29,4 +29,5 @@ Sem prazo automático. Volte a esta decisão no próximo Conselho.
 
 ## Resultado
 
-_(em branco até a revisão)_
+
+**APROVADA** pelo Rodrigo em 02/12/2026 às 10:57. Executar agora é com quem está em `## Executor`. Nota dele: Rodrigo 02/12: 1 aluguel de novembro pago (valor a confirmar no lançamento); 2 sim, priorizar o Natal; 3 já resolvido com a Carollina.
