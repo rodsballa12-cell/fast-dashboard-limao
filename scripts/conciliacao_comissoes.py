@@ -195,6 +195,12 @@ def pagos_razao():
                 v = float(lin["Valor"].replace(".", "").replace(",", "."))
                 d = dt.datetime.strptime(lin["Data"][:10], "%d/%m/%Y").date()
                 pagos["stone:" + norm(lin.get("Destino"))].append((d, round(-v, 2)))
+    # O mesmo Pix pode estar no extrato da Stone do Spa E no razao da XP como
+    # 'A classificar' (visto em 16/11/2026: mesmo valor, mesmo dia, mesma
+    # pessoa). Conta uma vez so: o da Stone fica, o 'A classificar' sai.
+    for k in [k for k in pagos if k.startswith("aclass:")]:
+        st = set(pagos.get("stone:" + k[7:], []))
+        pagos[k] = [x for x in pagos[k] if x not in st]
     return pagos
 
 
