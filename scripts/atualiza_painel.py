@@ -370,8 +370,16 @@ def mapa_painel() -> dict:
     return {"dre": dre, "fluxo": flx, "valores": valores, "corrente": corrente}
 
 
-def formulas_mes_corrente(c, blk, pl_rec):
-    """Despesas do mes corrente no P&L: competencia estimada (ver bloco 1b)."""
+def formulas_mes_corrente(c, blk, pl_rec, g=None, grid_rec=None, dias=None):
+    """Despesas do mes corrente no P&L: competencia estimada (ver bloco 1b).
+
+    Regra do Rodrigo (02/12/2026) para o mes em curso ("DRE ate hoje"):
+      - variaveis proporcionais ao faturado: Simples, comissao e royalty pelo %;
+        CMV = CMV do mes na projecao x (faturado / receita projetada);
+      - fixos (aluguel, sistemas, pessoal, Beleza Boost, midia) = valor do mes
+        na projecao rateado por dia: x dias com dado / dias do mes.
+    Assim o resultado parcial anda linear, sem o royalty minimo e o CMV cheios
+    no dia 1. Sem grade/dias, cai na regra antiga (caixa do mes)."""
     b = {k: f"{c}{v}" for k, v in blk.items()}
     P = "Premissas!$B$"
     out = {}
@@ -405,6 +413,16 @@ def formulas_mes_corrente(c, blk, pl_rec):
     out["spa"]["Royalty"] = f"=IF({c}$4<{P}120,0,IF({r_spa}>0,-MAX({P}80,{r_spa}*{P}79),0))"
     out["spa"]["Pessoal"] = f"=-{b['ger']}*{P}83"
     out["spa"]["Beleza Boost"] = f"=-{b['bb_spa']}"
+    if g and grid_rec and dias:
+        # offsets na grade a partir da linha "(+) Receita bruta" de cada loja
+        OFF = {"CMV": 6, "Aluguel": 9, "Sistemas": 10, "Pessoal": 11, "Beleza Boost": 12, "Mídia": 13}
+        for u, gr in zip(("escova", "spa"), grid_rec):
+            r = f"{c}{pl_rec[u]}"
+            out[u]["Royalty"] = (f"=-{r}*{P}79" if u == "escova"
+                                 else f"=IF({c}$4<{P}120,0,-{r}*{P}79)")
+            out[u]["CMV"] = f"=IFERROR(DRE!{g}{gr + OFF['CMV']}*{r}/DRE!{g}{gr},0)"
+            for k in ("Aluguel", "Sistemas", "Pessoal", "Beleza Boost", "Mídia"):
+                out[u][k] = f"=DRE!{g}{gr + OFF[k]}*{int(dias)}/DAY(EOMONTH({c}$4,0))"
     return out
 
 
@@ -512,8 +530,10 @@ def main():
            val["pl_escova"].get(mes), f"P&L {_mes_pt(mes)} Escova (real ate {ate_br})")
         op("DRE", dre["pl_spa"], c_pl, "num", r_spa, "Receita bruta",
            val["pl_spa"].get(mes), f"P&L {_mes_pt(mes)} Spa (real ate {ate_br})")
+        dias_dado = int(ate[8:10]) if ate and ate[:7] == mes else None
         form = formulas_mes_corrente(L_pl, cor["blk"],
-                                     {"escova": dre["pl_escova"], "spa": dre["pl_spa"]})
+                                     {"escova": dre["pl_escova"], "spa": dre["pl_spa"]},
+                                     g=L_gr, grid_rec=dre["grid_receita"], dias=dias_dado)
         n_antes = len(ops)
         for u, pl_rec in (("escova", dre["pl_escova"]), ("spa", dre["pl_spa"])):
             for k, f in form[u].items():
