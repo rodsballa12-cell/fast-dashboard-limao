@@ -251,6 +251,35 @@ function Comissoes-Trinks {
 }
 Comissoes-Trinks
 
+# --- Pix que caiu direto na conta XP -> conciliacao do painel --------------
+# Pedido do Rodrigo em 02/12/2026: "eu sempre subo XP e Stone juntos; puxe os
+# dados da XP para fazer a verificacao". O extrato da XP vive na aba Conta_XP
+# do Excel, que so este PC alcanca. Aqui ele vira data/xp_pix_entradas.json
+# (so entradas que podem ser de cliente) e vai cifrado ao git junto com a ata;
+# o refresh da nuvem usa para achar a venda Pix que nao caiu na Stone.
+# Nao e receita: so confirma recebimento.
+function Xp-Pix-Para-Painel {
+  $anterior = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    $py = (Get-Command python -ErrorAction SilentlyContinue).Source
+    if (-not $py) { Registrar "Pix da XP: python nao encontrado, pulei."; return }
+    $envAntes = $env:PYTHONUTF8
+    $env:PYTHONUTF8 = "1"
+    try {
+      $saidaPy = (& $py (Join-Path $Projeto "scripts\xp_pix_entradas.py") 2>&1 | Out-String).Trim()
+      if ($LASTEXITCODE -ne 0) { Registrar "FALHOU: Pix da XP (codigo $LASTEXITCODE). $saidaPy"; return }
+      Registrar $saidaPy
+      # Fecha SO este arquivo: os outros .enc da pasta nao sao desta rodada.
+      $saidaCofre = (& $py (Join-Path $Projeto "scripts\cofre.py") fechar "data/xp_pix_entradas.json" 2>&1 | Out-String).Trim()
+      if ($LASTEXITCODE -ne 0) { Registrar "FALHOU: cofre do Pix da XP (codigo $LASTEXITCODE). $saidaCofre" }
+    } finally { $env:PYTHONUTF8 = $envAntes }
+  } catch {
+    Registrar ("FALHOU: Pix da XP. " + $_.Exception.Message)
+  } finally { $ErrorActionPreference = $anterior }
+}
+Xp-Pix-Para-Painel
+
 # --- Notas fiscais das profissionais (Forms) -> aba Comissoes do painel -------
 # Le a planilha de respostas do Forms "Envio de notas - Profissionais" (a mais
 # nova em OneDrive\Franquia - FAST\Claude\Notas profissionais) e grava
@@ -586,6 +615,9 @@ if ($puxou -and (Test-Path $ata) -and $pyAta) {
 }
 if (-not $nuvemVenceu) { Copy-Item -Path $arquivo -Destination $ata -Force }
 $addArgs = if ($nuvemVenceu) { @("add","--","data/saude.json") } else { @("add","--",$rel,"data/saude.json") }
+# O Pix da XP sobe junto com a ata (Xp-Pix-Para-Painel, acima). Sem mudanca, o
+# cofre mantem o .enc antigo e o add nao muda nada.
+if (Test-Path (Join-Path $Projeto "data\xp_pix_entradas.json.enc")) { $addArgs += "data/xp_pix_entradas.json.enc" }
 if ($puxou -and (Git-Passo "add da ata" $addArgs)) {
 
   $ErrorActionPreference = "Continue"

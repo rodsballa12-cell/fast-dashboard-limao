@@ -141,9 +141,14 @@ def abrir():
     print(f"[cofre] {n} arquivo(s) aberto(s).")
 
 
-def fechar():
+def fechar(*so):
+    """Cifra os arquivos do cofre. Com nomes (`fechar data/x.json`), só esses:
+    a rodada da madrugada fecha só o que ela mesma gerou, sem mexer nos outros
+    .enc da pasta (02/12/2026)."""
     n = 0
     for rel in TODOS:
+        if so and rel not in so:
+            continue
         claro, enc = RAIZ / rel, RAIZ / (rel + ".enc")
         if not claro.exists():
             continue
@@ -197,5 +202,8 @@ def migrar():
 if __name__ == "__main__":
     _carregar_chaves()
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
-    {"abrir": abrir, "fechar": fechar, "status": status, "migrar": migrar}.get(
-        cmd, lambda: sys.exit(__doc__))()
+    if cmd == "fechar" and len(sys.argv) > 2:
+        fechar(*[a.replace("\\", "/") for a in sys.argv[2:]])
+    else:
+        {"abrir": abrir, "fechar": fechar, "status": status, "migrar": migrar}.get(
+            cmd, lambda: sys.exit(__doc__))()
