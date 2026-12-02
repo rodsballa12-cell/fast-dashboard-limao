@@ -82,6 +82,13 @@ em 90 dias, trinta vezes o movimento da loja. **Nunca leia receita do extrato XP
 Três unidades, três pastas: `data/` (Escova), `data/spa/`, `data/consolidado/`.
 O consolidado é gerado, não digitado.
 
+**Toda rotina roda sempre nas duas lojas e no consolidado** (Rodrigo, 02/12/2026).
+Atualizar uma loja só não conta como atualização: de 30/11 a 02/12 a rotina de
+mídias da nuvem rodava um roteiro antigo, só da Escova, e o Spa ficou ~40 h sem
+anúncio no painel. Rotina nova ou alterada cobre Escova, Spa e consolidado. Os
+roteiros das tarefas da nuvem ficam em `docs/rotinas/`, e a tarefa só manda
+segui-los.
+
 ## Dois relógios de atraso, independentes
 
 O Financeiro tem **dois** frescores que se somam em silêncio, e todo parecer
