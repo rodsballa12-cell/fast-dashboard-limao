@@ -39,6 +39,12 @@ Atualize esta tabela sempre que criar, mudar ou desligar uma rotina.
 "Conselho FAST Limão · noite" (22h17): **pausada em 18/11/2026**. Repetia o conselho do PC
 sem o cofre e gastava a mesma cota. Para religar: pedir numa sessão "religue o conselho do claude.ai".
 
+## Resumo do conselho no celular (claude.ai, desde 02/12/2026)
+
+"Resumo do conselho FAST · 7h": todo dia às 06h52, sessão nova que só lê
+`docs/atas/<ontem>-conselho.md` no GitHub e manda as 3 decisões como notificação.
+Se a ata não existir, avisa que o conselho não saiu. Gasto pequeno: uma leitura.
+
 ## Quem gasta a cota do Claude, hora a hora (18/11/2026)
 
 A assinatura tem uma cota que vale por 5 horas e outra por semana, **divididas por tudo abaixo**
