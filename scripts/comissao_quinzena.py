@@ -9,13 +9,13 @@ diz que cada uma tem a receber ao lado do valor que veio na nota. Este script
 faz o lado Trinks; `notas_forms.py` faz o lado nota; a aba "Comissões" do
 index.html junta os dois.
 
-A REGRA DA QUINZENA (dita pelo Rodrigo em 17/11/2026)
-    1ª quinzena: dia 1 ao dia 14   -> paga no dia 15
-    2ª quinzena: dia 15 ao último  -> paga no dia 30 (fevereiro: último dia)
-A nota tem de chegar até o dia do pagamento. ATENÇÃO: até 17/11 a conciliação
-contra os Pix (`conciliacao_comissoes.py`) cortava em 1–15 / 16–fim. As duas
-agora importam a regra DESTE arquivo — uma regra só, para os números se
-conversarem.
+A REGRA DA QUINZENA (Rodrigo, 02/12/2026 — substitui a de 17/11)
+    1ª quinzena: dia 1 ao dia 15   -> paga no dia 16
+    2ª quinzena: dia 16 ao último  -> paga no dia 1º do mês seguinte
+A nota tem de chegar até o dia do pagamento. A conciliação contra os Pix
+(`conciliacao_comissoes.py`) importa a regra DESTE arquivo — uma regra só,
+para os números se conversarem. (De 17/11 a 02/12 valeu 1–14 paga dia 15 e
+15–fim paga dia 30; os Pix mostram que o pagamento real é dia 16 e dia 1º.)
 
 COMO CALCULA (a mesma conta da conciliação, que bate com os Pix pagos)
     serviço do Trinks (preço; serviço de pacote pelo preço de tabela)
@@ -49,22 +49,22 @@ UNIDADES = {"escova": RAIZ / "data", "spa": RAIZ / "data" / "spa"}
 # ------------------------------------------------------------------ calendário
 def quinzena(d: dt.date) -> tuple[int, int, int]:
     """(ano, mês, 1|2) da quinzena de pagamento em que o dia `d` cai."""
-    return (d.year, d.month, 1 if d.day <= 14 else 2)
+    return (d.year, d.month, 1 if d.day <= 15 else 2)
 
 
 def limites(q: tuple[int, int, int]) -> tuple[dt.date, dt.date]:
     y, m, h = q
     ultimo = calendar.monthrange(y, m)[1]
     if h == 1:
-        return dt.date(y, m, 1), dt.date(y, m, 14)
-    return dt.date(y, m, 15), dt.date(y, m, ultimo)
+        return dt.date(y, m, 1), dt.date(y, m, 15)
+    return dt.date(y, m, 16), dt.date(y, m, ultimo)
 
 
 def dia_pagamento(q: tuple[int, int, int]) -> dt.date:
     y, m, h = q
     if h == 1:
-        return dt.date(y, m, 15)
-    return dt.date(y, m, min(30, calendar.monthrange(y, m)[1]))
+        return dt.date(y, m, 16)
+    return dt.date(y + (m == 12), m % 12 + 1, 1)
 
 
 def anterior(q):
@@ -187,7 +187,7 @@ def bloco(unidade: str, pasta: Path, hoje: dt.date) -> dict | None:
         })
     return {
         "gerado_em": dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).isoformat(timespec="seconds"),
-        "regra": "1ª quinzena: dia 1 a 14, paga dia 15 · 2ª: dia 15 ao último, paga dia 30. "
+        "regra": "1ª quinzena: dia 1 a 15, paga dia 16 · 2ª: dia 16 ao último, paga dia 1º do mês seguinte. "
                  "Comissão = serviço × taxa da categoria (data/comissoes.json; Spa 25%). Referência, não decisão.",
         "trinks_ate": ate.isoformat() if ate else None,
         "quinzenas": quinzenas,

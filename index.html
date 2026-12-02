@@ -7637,7 +7637,7 @@ function renderComissoes(data){
       É <b>referência para conferir a nota</b>: a regra de comissão não está cadastrada por profissional no Trinks, e o valor a pagar é o que o Lucas fecha no Trinks.<br>
       ${notasAviso}<br>
       ${PAGOS ? `Pago: Pix lançados como comissão no razão da conta XP (até ${_comData((PAGOS.fontes_ate||{}).razao_xp)}) e Pix da Stone do Spa (até ${_comData((PAGOS.fontes_ate||{}).stone_spa)}). Pix feito do dia 15 em diante paga a 1ª quinzena; do dia 30 em diante, a 2ª. Sem lançamento até o dia do pagamento, a aba diz "aguardando", não "não pago".` : '<b style="color:var(--warn)">Os pagamentos ainda não foram importados.</b> Eles vêm da conciliação do PC (<code>scripts/conciliacao_comissoes.py</code>), que lê o razão no Excel.'}<br>
-      Quinzenas: dia 1 a 14 paga dia 15; dia 15 ao fim do mês paga dia 30. Formulário: <a href="${forms}" target="_blank" rel="noopener">Envio de notas — Profissionais</a>.
+      Quinzenas: dia 1 a 15 paga dia 16; dia 16 ao fim do mês paga dia 1º do mês seguinte. Formulário: <a href="${forms}" target="_blank" rel="noopener">Envio de notas — Profissionais</a>.
     </div>`;
 
   box.querySelectorAll('.com-q-btn').forEach(b => b.addEventListener('click', () => { COM_Q_SEL = b.dataset.q; renderComissoes(TRINKS); }));
