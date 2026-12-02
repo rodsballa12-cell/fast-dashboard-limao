@@ -225,7 +225,18 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
     gerente_un = GERENTE_UNIDADE.get(unid_key, SALARIO_GERENTE)
     equipe_excel = max(pessoal - gerente_un, 0)
     equipe_config = _recepcao_fallback_custo(unid_key)
-    if (ano, mes) >= (2026, 10) and equipe_config > 0:
+    # Mês fechado com o PAGO real (status "REAL (pago...)" na linha 3 da DRE,
+    # decisão do Rodrigo em 02/12/2026): o pessoal é o que saiu das contas, e o
+    # piso de equipe do config não vale. Antes o piso somava ~R$ 5 mil ao Spa de
+    # outubro, que já tinha a folha real.
+    status_mes = str(ws.cell(3, col).value or "")
+    pago = status_mes.upper().startswith("REAL (PAGO")
+    estimado = "ESTIMATIVA" in status_mes.upper()
+    if pago:
+        gerente_painel = min(gerente_un, pessoal)
+        equipe_painel = max(pessoal - gerente_painel, 0)
+        nota_equipe = "pago no mês (razão XP + Stone do Spa)" + (" · parte estimada" if estimado else "")
+    elif (ano, mes) >= (2026, 10) and equipe_config > 0:
         gerente_painel = gerente_un
         equipe_painel = max(equipe_excel, equipe_config)
         if equipe_excel < equipe_config * 0.9:
@@ -250,7 +261,9 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
                   f"{cmv/max(rec,1)*100:.1f}% da receita ({loja_label})", False,
                   {"esp_pct": round(cmv/max(rec,1), 4), "real_delta_pct": cmv/max(rec,1)}),
              _row("Impostos sobre venda — Simples", impostos, impostos,
-                  "7% da receita · provisionado por competência", True,
+                  ("guia do DAS paga" if pago and not estimado and (ano, mes) <= (2026, 9)
+                   else "7% da receita · provisionado por competência"),
+                  not (pago and (ano, mes) <= (2026, 9)),
                   {"esp_pct": 0.07, "real_pct": 0.07}),
          ]},
         {"id": "PESSOAL", "titulo": "Pessoal fixo — CLT + PJ",
@@ -275,7 +288,9 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
              _row("Marketing local mínimo", mkt_local, mkt_local,
                   "mínimo contratual"),
              _row("Royalty", royalty, royalty,
-                  "máx entre R$ 2.500 e 7% da receita · provisionado", True),
+                  ("pago à franqueadora" if pago and not estimado
+                   else "máx entre R$ 2.500 e 7% da receita · provisionado"),
+                  not (pago and not estimado)),
          ]},
     ]
 
