@@ -388,7 +388,7 @@ def _dm(iso):
     return d.strftime("%d/%m") if d else "?"
 
 
-def classificar_sobras(orfaos_stone, orfaos_trinks):
+def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
     """Devolve o bloco `riscos` a partir dos orfaos que sobraram do casamento."""
     from itertools import combinations
     st = [dict(o, _i=i) for i, o in enumerate(orfaos_stone or [])
@@ -461,6 +461,38 @@ def classificar_sobras(orfaos_stone, orfaos_trinks):
                 usados_s.add(s["_i"])
             provaveis.append({"stone": list(achou), "trinks": [t], "tipo": "uma_venda_varios_pix"})
 
+    # 4) Pix que caiu direto na conta XP (02/12/2026). Uma venda PIX sem par na
+    #    Stone procura, na XP, uma entrada do mesmo valor do dia anterior a 7 dias
+    #    depois. Só vale sem ambiguidade. A XP não vira receita: só tira a venda
+    #    da lista de "pode não ter entrado".
+    xp = xp or {}
+    xp_itens = [dict(x, _k=k) for k, x in enumerate(xp.get("itens") or [])]
+    xp_ate = xp.get("cobre_ate")
+    usados_x = set()
+    recebidos_xp = []
+    for t in tr:
+        if t["_i"] in usados_t:
+            continue
+        dt_ = _d(t.get("data"))
+        if not dt_:
+            continue
+        cands = [x for x in xp_itens if x["_k"] not in usados_x and _d(x.get("data"))
+                 and -1 <= (_d(x["data"]) - dt_).days <= 7
+                 and abs(float(x["valor"]) - float(t["valor"])) <= 0.01]
+        if len(cands) != 1:
+            continue
+        x = cands[0]
+        rivais = [o for o in tr if o is not t and o["_i"] not in usados_t and _d(o.get("data"))
+                  and -1 <= (_d(x["data"]) - _d(o["data"])).days <= 7
+                  and abs(float(o["valor"]) - float(x["valor"])) <= 0.01]
+        if rivais:
+            continue
+        usados_t.add(t["_i"]); usados_x.add(x["_k"])
+        recebidos_xp.append({
+            "valor": round(float(t["valor"]), 2), "data": t.get("data"),
+            "trinks": t.get("cliente") or "?", "xp": f"{x.get('origem') or '?'} ({_dm(x.get('data'))})",
+        })
+
     itens = []
     for pv in provaveis:
         v = sum(float(x["valor"]) for x in pv["trinks"])
@@ -475,12 +507,15 @@ def classificar_sobras(orfaos_stone, orfaos_trinks):
     for t in tr:
         if t["_i"] in usados_t:
             continue
+        fora_xp = bool(xp_ate) and str(t.get("data") or "") > xp_ate
         itens.append({
-            "nivel": "risco", "valor": round(float(t["valor"]), 2), "data": t.get("data"),
+            "nivel": "risco", "xp_nao_cobre": fora_xp, "valor": round(float(t["valor"]), 2), "data": t.get("data"),
             "trinks": t.get("cliente") or "?", "stone": None,
             "pergunta": (f"{t.get('cliente') or '?'}, {_br(t['valor'])} em {_dm(t.get('data'))}, "
-                         "marcado como PIX no Trinks: não achei o dinheiro na Stone. "
-                         "Tem comprovante? Ou foi outra forma de pagamento?"),
+                         "marcado como PIX no Trinks: não achei o dinheiro na Stone"
+                         + (" (a XP só foi conferida até " + _dm(xp_ate) + ")" if fora_xp
+                            else (" nem na XP" if xp_itens else "")) +
+                         ". Tem comprovante? Ou foi outra forma de pagamento?"),
         })
     for s in st:
         if s["_i"] in usados_s:
@@ -506,8 +541,15 @@ def classificar_sobras(orfaos_stone, orfaos_trinks):
         resumo = "Nenhum dinheiro faltando. O que sobra é lançamento a acertar ou par a confirmar."
     else:
         resumo = "Conciliação limpa: todo PIX do período tem par."
+    v_xp = round(sum(x["valor"] for x in recebidos_xp), 2)
+    if recebidos_xp:
+        resumo += f" {len(recebidos_xp)} venda(s) ({_br(v_xp)}) foram achadas na conta XP e não são risco."
+    if not xp_itens:
+        resumo += " A conta XP não entrou nesta conferência (rode o xp_pix_entradas.py no PC)."
     return {
         "resumo": resumo,
+        "recebido_xp_n": len(recebidos_xp), "recebido_xp_v": v_xp,
+        "recebidos_xp": recebidos_xp[:60], "xp_cobre_ate": xp_ate,
         "risco_n": n_r, "risco_v": v_r,
         "controle_n": n_c, "controle_v": v_c,
         "confirmar_n": n_p, "confirmar_v": v_p,
@@ -795,7 +837,15 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
         "a_receber_d30": _r(a_receber_total),
         "matches_consolidados": len(matches_all),
     }
-    nao_conciliado["riscos"] = classificar_sobras(orf_s_all, orf_t_pendentes)
+    _xp = None
+    try:
+        _arq_xp = Path(__file__).resolve().parent.parent / "data" / "xp_pix_entradas.json"
+        if _arq_xp.exists():
+            import json as _jxp
+            _xp = _jxp.loads(_arq_xp.read_text(encoding="utf-8"))
+    except Exception:
+        _xp = None
+    nao_conciliado["riscos"] = classificar_sobras(orf_s_all, orf_t_pendentes, _xp)
 
     # ==== 5. FLUXO CAIXA + META ====
     tot_pix_bruto = sum(x["valor"] for x in pix_stone_all)

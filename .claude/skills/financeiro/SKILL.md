@@ -121,6 +121,26 @@ Margem cai por três motivos, e **dois deles não são seus**: preço praticado
 fora da tabela (Operação) e comissão mal calculada (Pessoas). Quando a margem
 cair sem explicação nas suas premissas, isso vira `NÃO VEJO` endereçado.
 
+### Passo 6 — oportunidades de dinheiro (todo fechamento de mês)
+
+Pedido do Rodrigo em 02/12/2026: "aplique todas as oportunidades". Cada uma vira
+uma linha do parecer de fechamento, com o número do mês e a **pergunta pronta**
+para ele decidir. Se não leu o número, `NÃO VEJO`.
+
+| Oportunidade | Onde ler | A pergunta para o Rodrigo |
+|---|---|---|
+| **Quanto o Spa consome** | `data/spa/financeiro.json` → `meses[*].res_real` dos 3 últimos fechados | "O Spa consumiu R$ X/mês; a estrutura de dezembro aguenta R$ Y de venda?" |
+| **Sistemas e contas recorrentes** | linha "Sistemas, utilidades, seguro e outros" (≈ R$ 6.614/mês em 02/12) | "Destes contratos, qual cancelar ou renegociar?" (liste os 5 maiores do razão) |
+| **Compras de produto sem regra** | CMV e compras do razão (R$ 11.428 em nov/26) | "Teto de compra de produto por mês: R$ ___?" |
+| **Anúncio de vaga** | `midias_sociais.json` → `vagas_30d` | "R$ X/mês em vaga com cadeira sobrando: manter?" |
+| **Cartão × Pix** | taxa do crédito (2,08%) × participação do cartão na venda | "Vale um incentivo ao Pix no balcão? Custo do cartão no mês: R$ X." |
+| **Serviço já pago e não feito** | saldo de pacotes (recepção, só no PC) × preço da sessão | "R$ X do caixa é sessão que a loja ainda deve fazer." |
+
+**Pix na conta XP também é recebimento (02/12/2026).** Antes de chamar uma venda Pix de
+"não recebida", confira o bloco `stone.nao_conciliado.riscos`: ele já procura o Pix na
+Stone **e** na conta XP (`data/xp_pix_entradas.json`, gerado no PC). Diga até quando a XP
+foi conferida (`xp_cobre_ate`). Receita continua vindo do Trinks, nunca da XP.
+
 ## Alçada
 
 **Decide sozinho:** o que é ruído contábil e o que é perda real; a ordem de
