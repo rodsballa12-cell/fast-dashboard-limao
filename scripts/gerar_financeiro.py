@@ -258,7 +258,8 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
                   f"{comissao_pct*100:.1f}% da receita (tabela oficial do Trinks sobre serviços)", False,
                   {"esp_pct": round(comissao_pct, 4), "real_delta_pct": comissoes/max(rec,1)}),
              _row("Produtos e insumos (CMV)", cmv, cmv,
-                  f"{cmv/max(rec,1)*100:.1f}% da receita ({loja_label})", False,
+                  (f"estoque comprado amortizado em 12 meses · {cmv/max(rec,1)*100:.1f}% da receita"
+                   if pago else f"{cmv/max(rec,1)*100:.1f}% da receita ({loja_label})"), False,
                   {"esp_pct": round(cmv/max(rec,1), 4), "real_delta_pct": cmv/max(rec,1)}),
              _row("Impostos sobre venda — Simples", impostos, impostos,
                   ("guia do DAS paga" if pago and not estimado and (ano, mes) <= (2026, 9)
