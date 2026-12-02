@@ -3,7 +3,8 @@ name: Refresh Midias Sociais (diario)
 # Atualiza data/midias_sociais.json (Escova) e data/spa/midias_sociais.json
 # (SPA) pulando a Meta Graph API v20.0 com o token META_ACCESS_TOKEN.
 #
-# HORARIO: 10h, 12h e 14h UTC = 07h, 09h e 11h BRT (UTC-3 fixo, sem DST).
+# HORARIO: 10h, 12h e 14h UTC = 07h, 09h e 11h BRT (UTC-3 fixo, sem DST),
+# mais 17h, 20h e 23h UTC de reserva (ver abaixo).
 # 07h BRT e o alvo: a Meta ja consolidou D-1 e o commit fica antes do
 # horario comercial abrir.
 #
@@ -18,6 +19,14 @@ name: Refresh Midias Sociais (diario)
 # Tres fires dao tres chances; o early-exit abaixo faz os dois ultimos
 # terminarem em segundos sem tocar na API da Meta.
 #
+# E TRES FIRES DE MANHA NAO BASTAM (02/12/2026). Em 01/12 o GitHub nao
+# disparou NENHUM dos tres (10h, 12h, 14h UTC): o Spa ficou parado de 30/11
+# 13h42 ate 02/12 05h00, porque so este fluxo grava data/spa/midias_sociais.json
+# (a rotina "midias: refresh" so atualiza a Escova). Com os fires concentrados
+# numa janela de 4h, um dia ruim do cron perdia o dia inteiro. Agora ha
+# tambem 17h, 20h e 23h UTC (14h, 17h, 20h BRT) como rede de seguranca; com
+# o early-exit eles terminam em segundos quando a manha ja atualizou.
+#
 # Mesmo remedio que o refresh.yml ja usava. A licao esta em
 # docs/aprendizados/cron-do-github-nao-e-relogio.md.
 #
@@ -30,7 +39,7 @@ name: Refresh Midias Sociais (diario)
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 10,12,14 * * *'
+    - cron: '0 10,12,14,17,20,23 * * *'
 
 permissions:
   contents: write
