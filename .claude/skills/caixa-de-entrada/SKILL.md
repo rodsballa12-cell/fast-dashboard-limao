@@ -79,8 +79,27 @@ python scripts/cofre.py fechar
 python scripts/auditoria_coerencia.py
 ```
 
-Commit **só dos `.enc`** e push (nunca o arquivo aberto). O painel do celular pega no
-próximo refresh; publicar no Artifact é o cargo `/publicar`, ofereça em uma linha.
+Commit **só dos `.enc`** e push (nunca o arquivo aberto).
+
+**O painel inteiro tem de refletir o extrato (Rodrigo, 02/12/2026).** A aba Stone, a
+Auditoria e os cards que leem a Stone saem do `dashboard_data.json`, que só o refresh do
+GitHub gera. Publicar só com o financeiro novo deixa essas abas com o extrato antigo — foi
+o que aconteceu em 02/12 (Stone do Spa parada em 12/11 no celular). Então, depois do push:
+
+```
+gh workflow run refresh.yml --ref main      # não espere o próximo horário
+gh run watch <id> --exit-status
+git pull --rebase --autostash origin main
+python scripts/cofre.py abrir
+```
+
+e só então o cargo `/publicar` (build + publicar no mesmo endereço). Confira no build que
+o `stone.periodo_fim` de cada unidade é o fim do extrato que chegou.
+
+**Extrato .xls do app da Stone** (sem a coluna Horário): converta para o CSV do
+histórico com `Horário = HH:MM:00.000` tirado da coluna Data e ponha na pasta de entrada.
+O `stone_merge.py` compara sem os segundos (desde 02/12/2026), então o mesmo lançamento
+vindo do .xls e do CSV do portal não duplica.
 
 ## Passo 5 · arrumar a caixa
 
