@@ -67,12 +67,19 @@ Planilha: `C:\Users\rods_\OneDrive\Franquia - FAST\Claude\Painel_Gestao_Financei
 
 **Nunca leia receita do extrato XP** (é conta de pagamento; aporte entre sócios passa por ela).
 
+**Pix de cliente que caiu na XP (02/12/2026).** Receita não sai da XP, mas a conciliação
+procura nela a venda Pix que não apareceu na Stone, para não ficar "montante não recebido"
+que na verdade entrou. Depois de gravar a Conta_XP, o Passo 4 roda `xp_pix_entradas.py`, que
+lista só as entradas que podem ser de cliente (sócios, Siibello, Stone, investimento e
+estorno ficam de fora).
+
 ## Passo 4 · atualizar tudo
 
 Na ordem, parando no primeiro erro:
 
 ```
 python scripts/stone_reserva_excel.py
+python scripts/xp_pix_entradas.py
 python scripts/atualiza_painel.py
 python scripts/gerar_financeiro.py
 python scripts/cofre.py fechar
