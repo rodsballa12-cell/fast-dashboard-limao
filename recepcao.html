@@ -5749,7 +5749,33 @@ function renderStone(data){
   </div>` : '';
 
   // bloco_alerta absorvido no bloco_hero. Antecipação vira card DEDICADO (bloco_antecipacao).
-  el.innerHTML = bloco_hero + bloco_par + bloco_gap + bloco_orf_stone + bloco_orf_trinks + bloco_antecipacao + bloco_periodos + bloco_dinheiro + bloco_aplicacao + bloco_fluxo + bloco_receb;
+  // === O QUE PEDE EXPLICAÇÃO (02/12/2026) ===
+  // Um card só no lugar de duas tabelas de órfãos. O mesmo PIX pago por outra
+  // pessoa aparecia nas duas ("tem um, não tem o outro"). O stone_processor.py
+  // agora junta esses pares como "confirmar" e separa risco de controle.
+  let bloco_explicacoes = '';
+  const rk = nc.riscos;
+  if(rk && rk.itens){
+    const cor = rk.risco_n ? 'var(--crit)' : (rk.controle_n ? 'var(--warn)' : 'var(--good)');
+    const rotulo = {risco:'🔴 Risco', controle:'🟡 Lançar', confirmar:'⚪ Confirmar'};
+    const linhas = rk.itens.map(i=>`<tr><td style="white-space:nowrap">${rotulo[i.nivel]||i.nivel}</td><td style="white-space:nowrap">${brl0(i.valor)}</td><td style="text-align:left;font-size:12px;line-height:1.45">${i.pergunta}</td></tr>`).join('');
+    const perguntas = rk.itens.map((i,k)=>`${k+1}. ${i.pergunta}`).join('\n');
+    bloco_explicacoes = `<div class="card" style="border-left:4px solid ${cor}">
+      <h2>🎯 O que pede explicação <span class="hi">conciliação Stone × Trinks · até ${fmtDate(nc.extrato_cobre_ate||'')}</span></h2>
+      <div class="cap">${rk.resumo}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">
+        <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--crit)"><div style="font-size:11px;font-weight:800;color:var(--crit)">🔴 RISCO · pode não ter entrado</div><div style="font-size:20px;font-weight:800">${brl0(rk.risco_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.risco_n} venda(s) PIX sem dinheiro na Stone</div></div>
+        <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--warn)"><div style="font-size:11px;font-weight:800;color:var(--warn)">🟡 LANÇAR · dinheiro já na conta</div><div style="font-size:20px;font-weight:800">${brl0(rk.controle_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.controle_n} PIX sem venda no Trinks</div></div>
+        <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--ink-3)"><div style="font-size:11px;font-weight:800;color:var(--ink-2)">⚪ CONFIRMAR · provável mesmo pagamento</div><div style="font-size:20px;font-weight:800">${brl0(rk.confirmar_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.confirmar_n} par(es): outra pessoa pagou ou outro dia</div></div>
+      </div>
+      <div class="cap" style="margin-bottom:6px"><strong>Não é risco e não está aqui:</strong> cartão a receber no prazo (${brl0(nc.a_receber_d30||0)}) e PIX posteriores ao extrato (${brl0(nc.orfaos_fora_extrato_v||0)}), que somem quando o extrato novo entrar.</div>
+      ${rk.itens.length ? `<div style="overflow-x:auto"><table class="simple"><thead><tr><th>Tipo</th><th>Valor</th><th style="text-align:left">Pergunta para a recepção</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">📋 Copiar as perguntas para mandar à Carollina</summary><textarea readonly style="width:100%;min-height:140px;margin-top:8px;font-size:12px;font-family:inherit">${perguntas.replace(/</g,'&lt;')}</textarea></details>` : ''}
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--ink-2)">🔬 Ver as listas brutas (antes da classificação)</summary>${bloco_orf_stone}${bloco_orf_trinks}</details>
+    </div>`;
+  }
+  const bloco_orf = bloco_explicacoes || (bloco_orf_stone + bloco_orf_trinks);
+  el.innerHTML = bloco_hero + bloco_par + bloco_gap + bloco_orf + bloco_antecipacao + bloco_periodos + bloco_dinheiro + bloco_aplicacao + bloco_fluxo + bloco_receb;
 
   // CONSOLIDAÇÃO K · handler do seletor Stone por período
   document.querySelectorAll('.stone-per-btn').forEach(btn => {
@@ -10989,7 +11015,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var h=topo('Stone · onde está o dinheiro','O extrato da Stone vai até <span class="mau">'+dBR(nc.extrato_cobre_ate)+'</span>: '+R$(gap.vendas_trinks_apos_v)+' em vendas ainda sem conferência.',
       N(gap.vendas_trinks_apos_n)+' vendas do Trinks aconteceram depois do último extrato. Isso não é dinheiro sumido — é extrato atrasado. Suba o CSV novo para conciliar.');
     h+='<div class="ab-nums">'+num('A receber no cartão',R$(nc.a_receber_d30),'cai em até 30 dias')+num('Reserva Stone',R$(rs.saldo_aplicado),'aplicado')+
-      num('Pix na Stone sem venda',R$(nc.orfaos_stone_v),N(nc.orfaos_stone_n)+' pagamentos',nc.orfaos_stone_n?'mau':'')+num('Pix no Trinks sem entrada',R$(nc.orfaos_trinks_v),N(nc.orfaos_trinks_n)+' pagamentos',nc.orfaos_trinks_n?'mau':'')+'</div>';
+      (nc.riscos ? num('Risco · pode não ter entrado',R$(nc.riscos.risco_v),N(nc.riscos.risco_n)+' venda(s) Pix sem dinheiro',nc.riscos.risco_n?'mau':'')+num('Lançar no Trinks',R$(nc.riscos.controle_v),N(nc.riscos.controle_n)+' Pix sem venda · '+N(nc.riscos.confirmar_n)+' a confirmar','') : num('Pix na Stone sem venda',R$(nc.orfaos_stone_v),N(nc.orfaos_stone_n)+' pagamentos',nc.orfaos_stone_n?'mau':'')+num('Pix no Trinks sem entrada',R$(nc.orfaos_trinks_v),N(nc.orfaos_trinks_n)+' pagamentos',nc.orfaos_trinks_n?'mau':''))+'</div>';
     var it=[['Entradas Pix',fl.entradas_pix_liq],['Entradas cartão',fl.entradas_cartao_liq],['Transferências',fl.transf_stone],['Saídas (varredura)',fl.saidas_transacao],['Pix enviados',fl.pix_enviados_v]].filter(function(x){return x[1]!=null;});
     var mx=Math.max.apply(null,it.map(function(x){return x[1];}).concat([1]));
     var g='<div class="rs-rank">'+it.map(function(x,i){return '<div class="r"><span class="nm">'+x[0]+'</span><span class="vl">'+R$(x[1])+'</span><span class="br"><span style="width:'+(x[1]/mx*100).toFixed(1)+'%;background:'+(i<3?'var(--good)':'var(--ink-3)')+'"></span></span></div>';}).join('')+'</div>';
