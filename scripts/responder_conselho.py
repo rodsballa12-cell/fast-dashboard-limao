@@ -34,7 +34,8 @@ PASTA = RAIZ / "docs" / "decisoes"
 BRT = timezone(timedelta(hours=-3))
 
 JA_RESPONDIDA = re.compile(r"\*\*(?:APROVADA|RECUSADA|SUPERADA|EXECUTADA)\b", re.I)
-RESPOSTA = re.compile(r"(\d+)\s*[.:=\-–)]?\s*(sim|s|ok|n[ãa]o|n)\b", re.I)
+# (?<![A-Za-z]): "F1 sim" e ajuste de ficha, não a decisão 1 (02/12/2026).
+RESPOSTA = re.compile(r"(?<![A-Za-z])(\d+)\s*[.:=\-–)]?\s*(sim|s|ok|n[ãa]o|n)\b", re.I)
 
 
 def ler_respostas(texto: str) -> dict[int, bool]:

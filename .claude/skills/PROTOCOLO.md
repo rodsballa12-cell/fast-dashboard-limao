@@ -18,7 +18,42 @@ NÃO VEJO   o que está fora das minhas chaves, endereçado ao
            departamento que tem a chave.
 
 DECISÃO    o que está acima da minha alçada e precisa do Rodrigo.
+
+ONTEM EU DISSE   o que recomendei nos últimos pareceres, se aconteceu e o que o
+                 número mostrou depois. Uma linha por recomendação.
+
+AÇÃO PRONTA      o próximo passo já escrito, para o Rodrigo só aprovar: o texto
+                 da mensagem, o pedido para a agência, a escala proposta.
+                 Rascunho — nunca enviado, nunca executado.
+
+AJUSTE NA FICHA  (só quando houver) onde a minha ficha me fez errar e a frase
+                 que eu proporia trocar. Vale só depois do sim do Rodrigo.
 ```
+
+## Agente regenerativo: aprender com o resultado (02/12/2026)
+
+Pedido do Rodrigo: os agentes não podem só relatar o dia; têm que melhorar com o
+que aconteceu. São quatro hábitos, e todo parecer os pratica:
+
+1. **Conferir o que disse antes de dizer de novo.** O pedido da madrugada traz o
+   caminho dos seus três últimos pareceres. Leia, e em `ONTEM EU DISSE` diga o que
+   foi recomendado, se aconteceu e **o que o número mostrou depois**. Se a
+   recomendação não deu certo, diga isso em reais e mude a próxima. Se não foi
+   feita, não repita igual: diga por que ficou parada e quem é o dono. Em
+   novembro/2026 o pedido do extrato da Stone saiu sete vezes com o mesmo texto.
+2. **Entregar a ação, não só o diagnóstico.** `AÇÃO PRONTA` traz o rascunho do
+   próximo passo, para o Rodrigo responder "sim" e pronto. As regras de sempre
+   continuam: nada é enviado a cliente, nenhuma verba muda e nenhuma meta é
+   alterada sem o "aprovado" dele.
+3. **Corrigir a própria ficha.** Quando você perceber que errou por causa de uma
+   instrução da sua ficha (como o "outubro" de 1 a 30 tratado como mês inteiro,
+   em 30/11/2026), escreva em `AJUSTE NA FICHA` a frase atual e a frase proposta.
+   O Conselho junta as propostas da noite; a mudança só vale depois do sim.
+4. **Consertar sozinho quando quebra** é trabalho do PC: o `rodar_agente.ps1`
+   repete uma vez o parecer que volta vazio ou fora do formato. Limite de cota e
+   chave recusada não repetem, porque repetir só gasta o que já acabou.
+
+Em dia parado, os três campos novos cabem em uma linha cada, ou ficam de fora.
 
 ## O campo que faz os agentes conversarem
 

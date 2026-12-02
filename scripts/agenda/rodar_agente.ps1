@@ -417,29 +417,50 @@ if ($pyAta) {
   if ($LASTEXITCODE -eq 0 -and $p) { $pedido = $p }
 }
 $ErrorActionPreference = $eaNuvem
+# Conserto sozinho (02/12/2026): se o parecer volta vazio ou fora do formato
+# por um tropeco (resposta cortada, comentario em vez de entrega), tenta UMA vez
+# mais com um lembrete. Limite de cota, chave recusada e tempo estourado NAO
+# repetem: repetir so gasta a cota que ja acabou.
 $estourou = $false
-try {
-  # Start-Job abre um PowerShell novo, que NAO herda o Set-Location do script:
-  # sem o Set-Location abaixo o claude rodava em Documentos, longe de
-  # .claude/skills, e respondia "o comando /<cargo> nao existe" (29/10/2026).
-  $jobClaude = Start-Job -ScriptBlock {
-    param($cli, $ag, $dir)
-    Set-Location $dir
-    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-    & $cli -p $ag 2>&1 | Out-String
-  } -ArgumentList $claude, $pedido, $Projeto
-  if (Wait-Job $jobClaude -Timeout 840) {
-    $saida = (Receive-Job $jobClaude | Out-String)
-  } else {
-    Stop-Job $jobClaude -ErrorAction SilentlyContinue
-    $estourou = $true
-    $saida = ""
+$pedidoBase = $pedido
+for ($tentativa = 1; $tentativa -le 2; $tentativa++) {
+  $estourou = $false
+  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+  $ErrorActionPreference = "Continue"
+  try {
+    # Start-Job abre um PowerShell novo, que NAO herda o Set-Location do script:
+    # sem o Set-Location abaixo o claude rodava em Documentos, longe de
+    # .claude/skills, e respondia "o comando /<cargo> nao existe" (29/10/2026).
+    $jobClaude = Start-Job -ScriptBlock {
+      param($cli, $ag, $dir)
+      Set-Location $dir
+      [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+      & $cli -p $ag 2>&1 | Out-String
+    } -ArgumentList $claude, $pedido, $Projeto
+    if (Wait-Job $jobClaude -Timeout 840) {
+      $saida = (Receive-Job $jobClaude | Out-String)
+    } else {
+      Stop-Job $jobClaude -ErrorAction SilentlyContinue
+      $estourou = $true
+      $saida = ""
+    }
+    Remove-Job $jobClaude -Force -ErrorAction SilentlyContinue
   }
-  Remove-Job $jobClaude -Force -ErrorAction SilentlyContinue
-}
-finally {
-  [Console]::OutputEncoding = $encAnterior
-  $ErrorActionPreference = $eaAnterior
+  finally {
+    [Console]::OutputEncoding = $encAnterior
+    $ErrorActionPreference = $eaAnterior
+  }
+  if ($tentativa -ge 2 -or $estourou -or -not $pyAta) { break }
+  if ($saida -match "limit|credit balance|401|Invalid bearer|Failed to authenticate") { break }
+  $eaTent = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  $tmpTent = Join-Path $env:TEMP "fast-$Agente-tentativa.txt"
+  [System.IO.File]::WriteAllText($tmpTent, [string]$saida, (New-Object System.Text.UTF8Encoding($false)))
+  $avTent = (& $pyAta (Join-Path $Projeto "scripts\agenda\gravar_ata.py") --avaliar $Agente $tmpTent 2>&1 | Out-String).Trim()
+  $ErrorActionPreference = $eaTent
+  if ($avTent -notlike "falha*") { break }
+  Registrar "Tentativa 1 fora do formato ($avTent). Repetindo uma vez."
+  $pedido = $pedidoBase + " ATENCAO: a tentativa anterior voltou fora do formato da ficha. Responda SOMENTE a entrega final, completa, no formato da ficha."
 }
 if ($estourou) {
   Registrar "FALHOU: o claude passou de 14 min em /$Agente e foi interrompido."
