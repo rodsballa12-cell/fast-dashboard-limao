@@ -61,8 +61,33 @@ DIA_PARADO = re.compile(r"\bsem novidade\b|\bnada mudou\b|\bnada a decidir\b", r
 TAMANHO_MINIMO = {"operacao-diaria": 120, "_": 250}
 
 
+# Na madrugada o claude roda sem ninguém na frente e não tem permissão para
+# alguns scripts da ficha do Conselho: de 27 a 30/11/2026 as atas diziam "a fila
+# de decisões e o mapa de horários não rodaram nesta sessão". O rodar_agente.ps1
+# roda os dois antes, grava em .insumos/ (fora do git), e o pedido manda ler.
+INSUMOS = RAIZ / ".insumos"
+INSUMOS_CONSELHO = (
+    ("decisoes_abertas.txt", "`python3 scripts/decisoes_abertas.py conselho` (Passo 6, fila de decisões)"),
+    ("densidade_dow.txt", "`python3 scripts/densidade_dow.py` das duas lojas (Passo 5, escala contra demanda)"),
+)
+
+
+def _insumos_do_conselho() -> str:
+    partes = []
+    for nome, o_que in INSUMOS_CONSELHO:
+        arq = INSUMOS / nome
+        if arq.exists() and (datetime.now().timestamp() - arq.stat().st_mtime) < 6 * 3600:
+            partes.append(f"a saída de {o_que} está em `.insumos/{nome}`")
+    if not partes:
+        return ""
+    return (" Já rodei por você: " + "; ".join(partes) +
+            ". Leia esses arquivos em vez de rodar os scripts de novo.")
+
+
 def pedido(agente: str, dia: str | None = None) -> str:
     texto = PEDIDO.format(agente=agente)
+    if agente == "conselho":
+        texto += _insumos_do_conselho()
     hoje = datetime.now(BRT).strftime("%Y-%m-%d")
     if dia and dia != hoje:
         d = datetime.strptime(dia, "%Y-%m-%d")

@@ -382,6 +382,32 @@ $ErrorActionPreference = "Continue"   # mesma armadilha do 2>&1 explicada acima
 # com ele, vira uma ata de erro e uma linha FALHOU no log.
 # Pede para ler a ficha em vez de "/<cargo>": desde a noite de 23/10/2026 o
 # claude deste PC respondia "o comando /conselho nao existe nesta sessao".
+# O Conselho le dois scripts que o claude da madrugada nao tem permissao para
+# rodar (de 27 a 30/11/2026 as atas diziam "a fila de decisoes e o mapa de
+# horarios nao rodaram nesta sessao"). Roda os dois aqui, grava em .insumos\
+# (fora do git) e o gravar_ata.py --pedido manda o claude ler os arquivos.
+if ($Agente -eq "conselho" -and $pyAta) {
+  $eaIns = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  $env:PYTHONUTF8 = "1"
+  $ins = Join-Path $Projeto ".insumos"
+  New-Item -ItemType Directory -Path $ins -Force | Out-Null
+  Remove-Item (Join-Path $ins "*.txt") -ErrorAction SilentlyContinue
+  $dec = (& $pyAta -X utf8 (Join-Path $Projeto "scripts\decisoes_abertas.py") conselho 2>&1 | Out-String)
+  if ($LASTEXITCODE -eq 0 -and $dec.Trim()) {
+    [IO.File]::WriteAllText((Join-Path $ins "decisoes_abertas.txt"), $dec, (New-Object Text.UTF8Encoding $false))
+  } else { Registrar "Fila de decisoes nao rodou (codigo $LASTEXITCODE); o Conselho segue sem ela." }
+  $den = ""
+  foreach ($u in @("escova", "spa")) {
+    $den += (& $pyAta -X utf8 (Join-Path $Projeto "scripts\densidade_dow.py") --unidade $u 2>&1 | Out-String) + "`n"
+  }
+  if ($den.Trim()) {
+    [IO.File]::WriteAllText((Join-Path $ins "densidade_dow.txt"), $den, (New-Object Text.UTF8Encoding $false))
+  }
+  Registrar "Insumos do Conselho prontos em .insumos (fila de decisoes e mapa de horarios)."
+  $ErrorActionPreference = $eaIns
+}
+
 $pedido = "/$Agente"
 $eaNuvem = $ErrorActionPreference
 $ErrorActionPreference = "Continue"

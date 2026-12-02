@@ -90,6 +90,12 @@ está em cada horizonte**. Um número só engana: um dia ruim dentro de um mês 
 do movimento e terça 6,2% — comparar terça com segunda inventa uma queda que
 não existe. Use `sazonalidade.peso_dow`.
 
+**Mês contra mês: confira a janela antes de chamar de contradição.** A Operação
+compara o mês com a mesma janela de dias do mês anterior (no dia 30, outubro de
+1 a 30); o Financeiro compara meses inteiros. Os dois estão certos e respondem
+perguntas diferentes. Em 30/11/2026 isso virou uma "contradição" de R$ 7.254 que
+era só o sábado 31/10. Diga as duas leituras com os dias de cada uma.
+
 **Diga qual janela manda hoje.** Na maioria das noites é a semana: é onde ainda
 dá tempo de agir. Dia é ruído com frequência; ano quase nunca muda de uma noite
 para outra. Quando o mês estiver em risco, o mês manda.
