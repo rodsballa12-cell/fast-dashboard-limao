@@ -139,6 +139,62 @@ LINHAS_RELATIVAS = {
     15: ("ebitda",               "(=) EBITDA"),
 }
 
+# DRE do MÊS EM CURSO lado a lado (Rodrigo 02/12/2026): "o que a DRE tem com o
+# faturado até o momento" × "o que o Excel projeta para o mês". As duas colunas
+# saem EXATAMENTE das células do Excel — nada de reescalar no painel.
+#   realizado = bloco P&L ("🟦 FAST ESCOVA" / "🟥 FAST SPA" depois da linha 120),
+#               coluna do mês: receita do Trinks até hoje + custos que a DRE já aloca
+#   projetado = grade do topo (bloco "DRE mensal"), coluna do mês
+DRE_MES_LINHAS = [  # (id, rótulo, offset no P&L, offset na grade)
+    ("receita",      "(+) Receita bruta",                 1, 1),
+    ("simples",      "(−) Simples Nacional",              2, 2),
+    ("comissoes",    "(−) Comissões",                     4, 5),
+    ("royalty",      "(−) Royalty",                       5, 6),
+    ("cmv",          "(−) CMV (estoque amortizado)",      6, 7),
+    ("margem",       "(=) Margem de contribuição",        8, 9),
+    ("aluguel",      "(−) Aluguel + IPTU",                9, 10),
+    ("sistemas",     "(−) Sistemas, utilidades e outros", 10, 11),
+    ("pessoal",      "(−) Pessoal",                       11, 12),
+    ("beleza_boost", "(−) Beleza Boost",                  12, 13),
+    ("midia",        "(−) Mídia",                         13, 14),
+    ("ebitda",       "(=) Resultado (EBITDA)",            14, 15),
+]
+
+
+def _dre_mes_corrente(ws, cols_meses, tit_grade, marca_pl):
+    """{chave, status_pl, linhas:[{id,cat,real,proj}]} do mês corrente, ou None."""
+    hoje = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3)))
+    col = next((c for c, am in cols_meses.items() if am == (hoje.year, hoje.month)), None)
+    if not col:
+        return None
+    tit_pl = next((r for r in range(110, 200)
+                   if str(ws.cell(r, 1).value or "").strip().startswith(marca_pl)), None)
+    if not tit_pl:
+        return None
+    linhas = [{"id": i, "cat": rot,
+               "real": round(num(ws.cell(tit_pl + o_pl, col).value), 2),
+               "proj": round(num(ws.cell(tit_grade + o_gr, col).value), 2)}
+              for i, rot, o_pl, o_gr in DRE_MES_LINHAS]
+    status = ""
+    for r in range(110, tit_pl):
+        v = str(ws.cell(r, col).value or "").strip()
+        if v.upper().startswith(("REAL", "EM CURSO", "PROJ")):
+            status = v
+    return {"chave": f"{hoje.year}-{hoje.month:02d}",
+            "status_pl": status,
+            "linhas": linhas}
+
+
+def _dre_mes_somar(a, b):
+    if not a or not b:
+        return a or b
+    pb = {l["id"]: l for l in b["linhas"]}
+    return {"chave": a["chave"], "status_pl": a["status_pl"],
+            "linhas": [{"id": l["id"], "cat": l["cat"],
+                        "real": round(l["real"] + pb[l["id"]]["real"], 2),
+                        "proj": round(l["proj"] + pb[l["id"]]["proj"], 2)} for l in a["linhas"]]}
+
+
 MES_NUM = {
     "jan":1, "janeiro":1, "fev":2, "fevereiro":2, "mar":3, "marco":3, "março":3,
     "abr":4, "abril":4, "mai":5, "maio":5, "jun":6, "junho":6,
@@ -705,6 +761,16 @@ def main():
                                        if d_cons.get("mes_principal_chave") in meses_cons else d_escova["premissas"]["comissao"])
 
     d_cons["monitor_encargos"] = _monitor_encargos(wb)
+
+    dm_e = _dre_mes_corrente(ws, cols_meses, linha_titulo_escova, "🟦 FAST ESCOVA")
+    dm_s = _dre_mes_corrente(ws, cols_meses, linha_titulo_spa, "🟥 FAST SPA")
+    d_escova["dre_mes_corrente"], d_spa["dre_mes_corrente"] = dm_e, dm_s
+    d_cons["dre_mes_corrente"] = _dre_mes_somar(dm_e, dm_s)
+    if d_cons["dre_mes_corrente"]:
+        _l = {l["id"]: l for l in d_cons["dre_mes_corrente"]["linhas"]}
+        print(f"[dre mês] {d_cons['dre_mes_corrente']['chave']} · receita até hoje "
+              f"R$ {_l['receita']['real']:,.2f} × projetada R$ {_l['receita']['proj']:,.2f} · "
+              f"resultado R$ {_l['ebitda']['real']:,.2f} × R$ {_l['ebitda']['proj']:,.2f}")
 
     # Estoque (Rodrigo 27/10/2026): compra de material não é CAPEX nem despesa.
     # Se a leitura quebrar, o bloco vai com o erro em vez de sumir — a

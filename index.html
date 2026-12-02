@@ -6433,6 +6433,47 @@ function comReceita(R, rec){
 }
 function finPct(v){ return ((v||0)*100).toFixed(1).replace('.',',')+'%'; }
 
+// DRE DO MÊS EM CURSO — exatamente o que está no Excel (Rodrigo 02/12/2026).
+// Coluna 1: a DRE do mês (bloco P&L) com o faturado até hoje e os custos que
+// ela já aloca. Coluna 2: a projeção do mês na grade do Excel. O painel não
+// reescala nada: os dois números saem das células (gerar_financeiro.py).
+function cardDreMes(D, diasOp, diasMes){
+  const L = Object.fromEntries((D.linhas||[]).map(l=>[l.id,l]));
+  const recR = (L.receita||{}).real||0, recP = (L.receita||{}).proj||0;
+  const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const nome = meses[parseInt(D.chave.slice(5,7),10)-1] || D.chave;
+  const pc = (v,r)=> r ? finPct(v/r) : '—';
+  const prog = (r,p)=> p ? `${Math.round(r/p*100)}%` : '—';
+  const ritmo = diasMes ? diasOp/diasMes : 0;
+  const neg = v => v<0 ? ' val-neg' : '';
+  const linha = l => {
+    const tot = l.id==='receita' || l.id==='margem' || l.id==='ebitda';
+    const cls = l.id==='receita' ? 'dre-r' : (tot ? 'dre-m' : 'dre-l');
+    const fmt = v => tot ? brl(v) : (v ? `(${brl0(Math.abs(v))})` : brl0(0));
+    return `<tr class="${cls}"><td>${l.cat}</td>
+      <td class="${tot?neg(l.real).trim():''}">${fmt(l.real)}</td><td class="pc${tot?neg(l.real):''}">${pc(Math.abs(l.real),recR)}</td>
+      <td class="${tot?neg(l.proj).trim():''}">${fmt(l.proj)}</td><td class="pc${tot?neg(l.proj):''}">${pc(Math.abs(l.proj),recP)}</td>
+      <td><span class="dv-na">${(tot && l.id!=='receita' && (l.real<0 || l.proj<=0)) ? '—' : prog(l.real,l.proj)}</span></td></tr>`;
+  };
+  const eb = L.ebitda||{real:0,proj:0}, mg = L.margem||{real:0,proj:0};
+  return `<div class="card"><h2>📊 DRE de ${nome} — realizado até hoje × projeção do Excel</h2>
+    <div class="cap">
+      <strong>DRE até hoje</strong> = a coluna de ${nome} da DRE no Excel: faturamento do Trinks até agora e as despesas que a DRE já aloca no mês (o que foi pago + o que é do mês por regra, como royalty mínimo e CMV do estoque). ${D.status_pl?`<em>${D.status_pl}</em>.`:''}<br>
+      <strong>Projeção do Excel</strong> = a coluna de ${nome} na projeção da planilha: faturamento previsto, cada área de despesa e o resultado final.<br>
+      Nada aqui é reescalado pelo painel. Referência de tempo: dia ${diasOp} de ${diasMes} (${Math.round(ritmo*100)}% do mês).
+    </div>
+    <div class="dre-ind">
+      <div><span class="il">FATURADO ATÉ HOJE</span><span class="iv">${brl0(recR)}</span><span class="ic">projeção ${brl0(recP)} · ${prog(recR,recP)}</span></div>
+      <div class="${mg.real<0?'neg':''}"><span class="il">MARGEM DE CONTRIBUIÇÃO</span><span class="iv">${brl0(mg.real)}</span><span class="ic">projetada ${brl0(mg.proj)}</span></div>
+      <div class="${eb.real<0?'neg':''}"><span class="il">RESULTADO ATÉ HOJE</span><span class="iv">${brl0(eb.real)}</span><span class="ic">projetado no mês ${brl0(eb.proj)}</span></div>
+      <div><span class="il">FALTA FATURAR</span><span class="iv">${brl0(Math.max(recP-recR,0))}</span><span class="ic">para chegar à projeção</span></div>
+    </div>
+    <div class="dre-wrap"><table class="dre">
+    <thead><tr><th>Linha</th><th colspan="2">DRE até hoje</th><th colspan="2">Projeção do Excel</th><th>Realizado ÷ projetado</th></tr></thead>
+    <tbody>${(D.linhas||[]).map(linha).join('')}</tbody></table></div>
+    <div class="fin-fonte">As despesas fixas (aluguel, Beleza Boost, salários) entram na coluna "até hoje" quando são pagas ou lançadas no mês — no começo do mês a DRE ainda não tem o aluguel e por isso o resultado parcial oscila. Royalty mínimo e CMV do estoque entram cheios desde o dia 1.</div></div>`;
+}
+
 function renderFinanceiro(){
   if(!FIN){ document.getElementById('fin-content').innerHTML='<div class="card"><div class="cap">Dados financeiros ainda não carregados.</div></div>'; return; }
   // Pré-abertura (SPA sem Excel preenchido ainda) — mostra hero honesto em vez
@@ -7196,7 +7237,8 @@ function renderFinanceiro(){
     <div style="margin-top:8px;padding:8px 10px;background:var(--surface-2);border-radius:6px;font-size:11.5px;color:var(--ink-2);border-left:3px solid ${_deltaProjExcel > 0 ? 'var(--good)' : 'var(--warn)'}">
       <strong>Projetado aqui = projeção painel (${brl0(REC_PROJ)})</strong>, mesmo número dos cards acima. É o cenário mais provável se o ritmo atual continuar. A meta da franquia pra este mês é <strong>${brl0(REC_EXCEL_MES)}</strong> — delta <strong style="color:${_deltaProjExcel > 0 ? 'var(--good)' : 'var(--warn)'}">${_deltaProjExcel > 0 ? '+' : ''}${brl0(_deltaProjExcel)}</strong>. Custos variáveis escalam com a projeção; fixos ficam no valor da planilha.
     </div>` : '';
-  h+=`<div class="card"><h2>📊 DRE de ${dreMesNome} — em curso</h2>
+  if(FIN.dre_mes_corrente && FIN.dre_mes_corrente.linhas) h+=cardDreMes(FIN.dre_mes_corrente, DIAS_OP, DIAS_MES);
+  else h+=`<div class="card"><h2>📊 DRE de ${dreMesNome} — em curso</h2>
     <div class="cap">
       <strong>Realizado</strong> = faturamento Trinks ao vivo (custos variáveis escalam com receita, fixos com dias operados).<br>
       <strong>Projetado</strong> = projeção do painel de vendas (DOW ponderado) · cenário mais provável se o ritmo continuar. Custos variáveis escalam proporcionalmente; custos fixos cheios do Excel.<br>
