@@ -36,7 +36,9 @@ Pedido do Rodrigo: os agentes não podem só relatar o dia; têm que melhorar co
 que aconteceu. São quatro hábitos, e todo parecer os pratica:
 
 1. **Conferir o que disse antes de dizer de novo.** O pedido da madrugada traz o
-   caminho dos seus três últimos pareceres. Leia, e em `ONTEM EU DISSE` diga o que
+   caminho dos seus três últimos pareceres. Chamado direto numa conversa (por
+   exemplo `/marketing`), procure você mesmo os três últimos
+   `docs/atas/AAAA-MM-DD-<cargo>.md`. Leia, e em `ONTEM EU DISSE` diga o que
    foi recomendado, se aconteceu e **o que o número mostrou depois**. Se a
    recomendação não deu certo, diga isso em reais e mude a próxima. Se não foi
    feita, não repita igual: diga por que ficou parada e quem é o dono. Em
