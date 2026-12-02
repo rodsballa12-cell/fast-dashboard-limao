@@ -370,6 +370,24 @@ def _agregar_periodo(pix_stone, pix_trinks, cartao_stone_recebiveis, cartao_trin
 #             nomes diferentes, ou um PIX que soma 2-3 vendas. Uma pergunta resolve.
 VALOR_MINIMO_RISCO = 2.0     # PIX de teste (R$ 0,01) nao vira alarme
 JANELA_PROVAVEL_DIAS = 7
+JANELA_MESMO_NOME_DIAS = 60  # mesma pessoa, mesmo valor, meses diferentes (pagou antes)
+
+# Dinheiro que entra na Stone e NAO e de cliente (02/12/2026, achado do Rodrigo
+# no Spa: R$ 3.818 de R$ 6.632 eram Stone Credito, Siibello e um fornecedor).
+# Movimentacao interna sai da conta de "lancar no Trinks" e aparece a parte.
+import re as _re_int
+INTERNO = _re_int.compile(
+    r"siibello|stone (sociedade|instituicao|pagamentos)|sociedade de credito|"
+    r"rodrigo de pinho|rosangela siqueira|lucas de pinho|opiniao advisory|"
+    r"fast escova|fast spa|bomtempo", _re_int.I)
+# Empresa (LTDA, ME, S/A...) sem venda no Trinks costuma ser fornecedor
+# devolvendo dinheiro. Nao some da lista: vira "conferir", fora do total.
+EMPRESA = _re_int.compile(r"\b(ltda|me|s/?a|eireli|epp|mei)\b\.?\s*$", _re_int.I)
+
+
+def _sem_acento(t):
+    import unicodedata as _u
+    return _u.normalize("NFKD", str(t or "")).encode("ascii", "ignore").decode().lower()
 
 
 def _d(x):
@@ -391,8 +409,16 @@ def _dm(iso):
 def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
     """Devolve o bloco `riscos` a partir dos orfaos que sobraram do casamento."""
     from itertools import combinations
-    st = [dict(o, _i=i) for i, o in enumerate(orfaos_stone or [])
-          if float(o.get("valor") or 0) >= VALOR_MINIMO_RISCO]
+    internos, empresas = [], []
+    st = []
+    for i, o in enumerate(orfaos_stone or []):
+        if float(o.get("valor") or 0) < VALOR_MINIMO_RISCO:
+            continue
+        org = _sem_acento(o.get("origem"))
+        if INTERNO.search(org):
+            internos.append(o)
+            continue
+        st.append(dict(o, _i=i))
     tr = [dict(o, _i=i) for i, o in enumerate(orfaos_trinks or [])
           if float(o.get("valor") or 0) >= VALOR_MINIMO_RISCO]
     usados_s, usados_t = set(), set()
@@ -416,6 +442,25 @@ def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
             continue
         usados_s.add(s["_i"]); usados_t.add(t["_i"])
         provaveis.append({"stone": [s], "trinks": [t], "tipo": "pagador_ou_dia_diferente"})
+
+    # 1b) mesma pessoa, mesmo valor, ate 60 dias: pagou num mes, foi atendida
+    #     (ou lancada) noutro. Nome tem que bater (primeiro e ultimo nome).
+    def _nomes(t):
+        w = [x for x in _sem_acento(t).split() if len(x) >= 3]
+        return (w[0], w[-1]) if w else None
+    for s_ in st:
+        if s_["_i"] in usados_s:
+            continue
+        ns = _nomes(s_.get("origem"))
+        if not ns:
+            continue
+        cands = [t for t in tr if t["_i"] not in usados_t and perto(s_, t, JANELA_MESMO_NOME_DIAS)
+                 and abs(float(s_["valor"]) - float(t["valor"])) <= 0.01
+                 and _nomes(t.get("cliente")) and _nomes(t.get("cliente"))[0] == ns[0]
+                 and (_nomes(t.get("cliente"))[1] == ns[1] or len(_sem_acento(t.get("cliente")).split()) == 1)]
+        if len(cands) == 1:
+            usados_s.add(s_["_i"]); usados_t.add(cands[0]["_i"])
+            provaveis.append({"stone": [s_], "trinks": [cands[0]], "tipo": "mesma_pessoa_outro_mes"})
 
     # 2) um PIX que paga 2 ou 3 vendas (alguem pagou por mais de uma cliente)
     for s in st:
@@ -520,6 +565,9 @@ def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
     for s in st:
         if s["_i"] in usados_s:
             continue
+        if EMPRESA.search(_sem_acento(s.get("origem")).strip()):
+            empresas.append(s)
+            continue
         itens.append({
             "nivel": "controle", "valor": round(float(s["valor"]), 2), "data": s.get("data"),
             "trinks": None, "stone": s.get("origem") or "?",
@@ -541,6 +589,11 @@ def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
         resumo = "Nenhum dinheiro faltando. O que sobra é lançamento a acertar ou par a confirmar."
     else:
         resumo = "Conciliação limpa: todo PIX do período tem par."
+    def _lista(xs):
+        return [{"data": x.get("data"), "valor": round(float(x.get("valor") or 0), 2),
+                 "origem": x.get("origem")} for x in xs]
+    v_int = round(sum(float(x.get("valor") or 0) for x in internos), 2)
+    v_emp = round(sum(float(x.get("valor") or 0) for x in empresas), 2)
     v_xp = round(sum(x["valor"] for x in recebidos_xp), 2)
     if recebidos_xp:
         resumo += f" {len(recebidos_xp)} venda(s) ({_br(v_xp)}) foram achadas na conta XP e não são risco."
@@ -548,6 +601,8 @@ def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
         resumo += " A conta XP não entrou nesta conferência (rode o xp_pix_entradas.py no PC)."
     return {
         "resumo": resumo,
+        "interno_n": len(internos), "interno_v": v_int, "internos": _lista(internos)[:40],
+        "empresa_n": len(empresas), "empresa_v": v_emp, "empresas": _lista(empresas)[:40],
         "recebido_xp_n": len(recebidos_xp), "recebido_xp_v": v_xp,
         "recebidos_xp": recebidos_xp[:60], "xp_cobre_ate": xp_ate,
         "risco_n": n_r, "risco_v": v_r,
