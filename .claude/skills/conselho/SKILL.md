@@ -209,8 +209,22 @@ SITUAÇÃO DA MESA
 📌 MEMÓRIA
 <já tentamos algo parecido? deu o quê?>
 
-✍️ RESPONDA: "1 sim, 2 não, 3 sim" — sem resposta em 2 dias, a decisão sai da fila
+📈 O QUE APRENDEMOS
+<do campo ONTEM EU DISSE dos seis: o que foi feito e deu resultado em R$,
+ o que foi feito e não deu, e o que segue parado — com o dono>
+
+🧬 FICHAS A AJUSTAR (só quando houver)
+F1. <cargo> · hoje diz: "<frase>" · proposta: "<frase>" · por quê: <o erro que causou>
+
+✍️ RESPONDA: "1 sim, 2 não, 3 sim" (e "F1 sim" para ajuste de ficha) — sem resposta em 2 dias, a decisão sai da fila
 ```
+
+**Agente regenerativo (02/12/2026).** O Conselho é quem fecha o ciclo de
+aprendizado descrito no `PROTOCOLO.md`: lê o `ONTEM EU DISSE` dos seis e diz, em
+reais, o que funcionou e o que não; e junta os `AJUSTE NA FICHA` em `🧬`. Ajuste
+de ficha **só vale depois do "F1 sim"**: quem estiver na sessão com o Rodrigo
+aplica a frase na ficha do cargo e registra em `docs/aprendizados/` com a data.
+Proposta sem resposta em 2 dias cai, como as decisões.
 
 ## A resposta do Rodrigo fecha a decisão (30/11/2026)
 

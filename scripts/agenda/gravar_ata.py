@@ -84,9 +84,54 @@ def _insumos_do_conselho() -> str:
             ". Leia esses arquivos em vez de rodar os scripts de novo.")
 
 
+CARGOS_DO_CONSELHO = ("operacao-diaria", "financeiro", "marketing",
+                      "relacionamento", "pessoas", "memoria")
+
+
+def _atas_anteriores(agente: str, dia: str, n: int = 3) -> list[str]:
+    """As n últimas atas válidas do cargo, antes do dia de referência."""
+    achadas = []
+    for arq in sorted(ATAS.glob(f"????-??-??-{agente}.md"), reverse=True):
+        if arq.name[:10] >= dia:
+            continue
+        txt = arq.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"^resultado:\s*falha", txt, re.M):
+            continue
+        achadas.append(f"docs/atas/{arq.name}")
+        if len(achadas) >= n:
+            break
+    return achadas
+
+
+def _aprender_com_o_resultado(agente: str, dia: str) -> str:
+    """Agente regenerativo (02/12/2026): antes de opinar, confere o que disse."""
+    ant = _atas_anteriores(agente, dia)
+    if not ant:
+        return ""
+    return (" Antes de escrever, leia os seus pareceres anteriores (" + ", ".join(ant) +
+            ") e preencha o campo ONTEM EU DISSE do PROTOCOLO: o que você recomendou, "
+            "se aconteceu e o que o número mostrou depois. Não repita a mesma recomendação "
+            "sem dizer por que ela ainda não foi feita.")
+
+
+def _pareceres_do_dia(dia: str) -> str:
+    """O Conselho roda depois dos seis na fila: lê o que eles já escreveram."""
+    prontos = [f"docs/atas/{dia}-{c}.md" for c in CARGOS_DO_CONSELHO
+               if (ATAS / f"{dia}-{c}.md").exists()]
+    if not prontos:
+        return ""
+    return (" Os pareceres de hoje já foram escritos nesta rodada: " + ", ".join(prontos) +
+            ". Leia esses arquivos em vez de refazer a rotina de cada cargo; refaça só a "
+            "conta de um cargo cuja ata falhou ou não existe. Junte os campos AJUSTE NA "
+            "FICHA dos seis no bloco 🧬 FICHAS A AJUSTAR da ata.")
+
+
 def pedido(agente: str, dia: str | None = None) -> str:
     texto = PEDIDO.format(agente=agente)
+    dia_ref = dia or datetime.now(BRT).strftime("%Y-%m-%d")
+    texto += _aprender_com_o_resultado(agente, dia_ref)
     if agente == "conselho":
+        texto += _pareceres_do_dia(dia_ref)
         texto += _insumos_do_conselho()
     hoje = datetime.now(BRT).strftime("%Y-%m-%d")
     if dia and dia != hoje:
