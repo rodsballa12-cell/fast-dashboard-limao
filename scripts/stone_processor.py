@@ -382,7 +382,8 @@ INTERNO = _re_int.compile(
     r"fast escova|fast spa|bomtempo", _re_int.I)
 # Empresa (LTDA, ME, S/A...) sem venda no Trinks costuma ser fornecedor
 # devolvendo dinheiro. Nao some da lista: vira "conferir", fora do total.
-EMPRESA = _re_int.compile(r"\b(ltda|me|s/?a|eireli|epp|mei)\b\.?\s*$", _re_int.I)
+# "S/A" e "S.A." com a barra ou o ponto: "de Sa" e sobrenome (caso real de 02/12/2026).
+EMPRESA = _re_int.compile(r"\b(ltda|eireli|epp)\b|\bs\s*[/.]\s*a\b\.?|\b(me|mei)\s*$", _re_int.I)
 
 
 def _sem_acento(t):
