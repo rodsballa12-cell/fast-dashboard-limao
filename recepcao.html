@@ -1040,6 +1040,7 @@ var s=document.getElementById('brand-sub');if(s)s.textContent='Clientes · recep
 
     <div class="panel" id="tab-financeiro">
       <div class="audit" id="fin-audit"><div>💰</div><div><strong>O resultado do mês contra o que era esperado.</strong> A receita vem do Trinks; o custo, do razão da conta. Embaixo, os pontos que pedem decisão.</div></div>
+      <div id="fin-resumo"></div>
       <div id="fin-kpis"></div>
       <div id="fin-content"></div>
       <div id="fin-decisoes"></div>
@@ -5768,6 +5769,7 @@ function renderStone(data){
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--warn)"><div style="font-size:11px;font-weight:800;color:var(--warn)">🟡 LANÇAR · dinheiro já na conta</div><div style="font-size:20px;font-weight:800">${brl0(rk.controle_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.controle_n} PIX sem venda no Trinks</div></div>
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--ink-3)"><div style="font-size:11px;font-weight:800;color:var(--ink-2)">⚪ CONFIRMAR · provável mesmo pagamento</div><div style="font-size:20px;font-weight:800">${brl0(rk.confirmar_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.confirmar_n} par(es): outra pessoa pagou ou outro dia</div></div>
       </div>
+      ${rk.recebido_xp_n ? `<div class="cap" style="margin-bottom:6px">✅ <strong>${rk.recebido_xp_n} venda(s) Pix (${brl0(rk.recebido_xp_v)}) foram achadas na conta XP</strong> (XP conferida até ${fmtDate(rk.xp_cobre_ate||'')}): não são risco. <details style="display:inline"><summary style="cursor:pointer;display:inline">ver</summary>${(rk.recebidos_xp||[]).map(x=>`<div style="font-size:11.5px">${x.trinks} · ${brl0(x.valor)} · ${fmtDate(x.data||'')} → XP: ${x.xp}</div>`).join('')}</details></div>` : (rk.xp_cobre_ate ? '' : `<div class="cap" style="margin-bottom:6px">⚠️ A conta XP ainda não entrou nesta conferência: um Pix que caiu na XP aparece aqui como risco até o PC rodar a caixa de entrada.</div>`)}
       <div class="cap" style="margin-bottom:6px"><strong>Não é risco e não está aqui:</strong> cartão a receber no prazo (${brl0(nc.a_receber_d30||0)}) e PIX posteriores ao extrato (${brl0(nc.orfaos_fora_extrato_v||0)}), que somem quando o extrato novo entrar.</div>
       ${rk.itens.length ? `<div style="overflow-x:auto"><table class="simple"><thead><tr><th>Tipo</th><th>Valor</th><th style="text-align:left">Pergunta para a recepção</th></tr></thead><tbody>${linhas}</tbody></table></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">📋 Copiar as perguntas para mandar à Carollina</summary><textarea readonly style="width:100%;min-height:140px;margin-top:8px;font-size:12px;font-family:inherit">${perguntas.replace(/</g,'&lt;')}</textarea></details>` : ''}
@@ -5775,7 +5777,16 @@ function renderStone(data){
     </div>`;
   }
   const bloco_orf = bloco_explicacoes || (bloco_orf_stone + bloco_orf_trinks);
-  el.innerHTML = bloco_hero + bloco_par + bloco_gap + bloco_orf + bloco_antecipacao + bloco_periodos + bloco_dinheiro + bloco_aplicacao + bloco_fluxo + bloco_receb;
+  // Aba enxuta (02/12/2026): três blocos à vista — onde está o dinheiro, o que
+  // pede explicação e quando o dinheiro entra. "Antecipar?" vira uma linha
+  // enquanto o custo for pequeno; o resto fica recolhido.
+  const custoAnt = antec ? (antec.total.custo_antecipacao || 0) : 0;
+  const bloco_antec_enxuto = (!antec || custoAnt < 100)
+    ? (antec ? `<div class="audit" style="margin:0 0 14px"><div>💡</div><div><strong>Antecipar cartão?</strong> Não compensa agora: antecipar ${brl0(antec.total.bruto||0)} custaria ${brl0(custoAnt)}. Espere cair.</div></div>` : '')
+    : bloco_antecipacao;
+  const mais = bloco_periodos + bloco_dinheiro + bloco_aplicacao + bloco_fluxo;
+  el.innerHTML = bloco_hero + bloco_par + bloco_gap + bloco_orf + bloco_antec_enxuto + bloco_receb +
+    (mais.trim() ? `<details class="card" style="padding:14px 18px"><summary style="cursor:pointer;font-weight:700">📂 Mais detalhes da Stone (períodos, movimento da conta, Reserva, fluxo)</summary>${mais}${(custoAnt<100 && antec)?bloco_antecipacao:''}</details>` : '');
 
   // CONSOLIDAÇÃO K · handler do seletor Stone por período
   document.querySelectorAll('.stone-per-btn').forEach(btn => {
@@ -6106,7 +6117,7 @@ async function load(showToast=false){
     
     
     try{ renderComissoes(data); }catch(e){ console.warn('comissoes', e); }
-       // a receita da DRE acompanha o Trinks
+    if(FIN){ renderFinanceiro(); renderResumoDinheiro(); }   // a receita da DRE acompanha o Trinks
     // O funil de Mídias soma clientes novos do Trinks na janela escolhida:
     // quando o dado do Trinks chega depois, a aba precisa se redesenhar.
     
@@ -6494,6 +6505,59 @@ function cardDreMes(D, diasOp, diasMes){
     <thead><tr><th>Linha</th><th colspan="2">DRE até hoje</th><th colspan="2">Projeção do Excel</th><th>Realizado ÷ projetado</th></tr></thead>
     <tbody>${(D.linhas||[]).map(linha).join('')}</tbody></table></div>
     <div class="fin-fonte">As despesas fixas (aluguel, Beleza Boost, salários) entram na coluna "até hoje" quando são pagas ou lançadas no mês — no começo do mês a DRE ainda não tem o aluguel e por isso o resultado parcial oscila. Royalty mínimo e CMV do estoque entram cheios desde o dia 1.</div></div>`;
+}
+
+// === O DINHEIRO EM 4 NÚMEROS (02/12/2026) ===
+// Pedido do Rodrigo: "aplique todas as oportunidades". O painel mostrava o que
+// aconteceu; faltavam as três perguntas que decidem o mês: quanto falta por dia
+// para empatar, se o caixa cobre o custo fixo, e de quando é cada número.
+// Tudo calculado do que já está no painel; nada é estimado. Campo que falta
+// vira "não vejo".
+function renderResumoDinheiro(){
+  const el = document.getElementById('fin-resumo');
+  if(!el) return;
+  if(!FIN || FIN._pre_abertura){ el.innerHTML=''; return; }
+  try{
+    const k = FIN.kpis || {};
+    const eq = FIN.equilibrio || {};
+    const fixo = eq.custo_fixo_mes || 0;
+    const mc = ((eq.cenarios||[])[0]||{}).mc;
+    const be = (fixo && mc && mc>0) ? fixo/mc : null;
+    const tk = (TRINKS && TRINKS.abas && TRINKS.abas.mensal && TRINKS.abas.mensal.kpis) || {};
+    const vendido = tk.caixa;
+    const hoje = new Date();
+    const ultimo = new Date(hoje.getFullYear(), hoje.getMonth()+1, 0).getDate();
+    const restam = Math.max(1, ultimo - hoje.getDate() + 1);
+    const falta = (be!=null && vendido!=null) ? Math.max(0, be - vendido) : null;
+    const porDia = falta!=null ? falta/restam : null;
+    const caixa = k.caixa_conta, receber = k.a_receber_stone;
+    const folga = (caixa!=null || receber!=null) && fixo ? ((caixa||0)+(receber||0)-fixo) : null;
+    // frescor e projeção
+    const st = (TRINKS && TRINKS.stone) || {};
+    const stoneAte = st.periodo_fim || (st.nao_conciliado||{}).extrato_cobre_ate;
+    const dreAte = FIN.custos_ate || FIN.baseline;
+    const chave = FIN.mes_corrente_chave;
+    const mesC = chave && FIN.meses ? FIN.meses[chave] : null;
+    const ehMeta = mesC && mesC.receita_meta && mesC.receita_bruta && Math.abs(mesC.receita_bruta - mesC.receita_meta) < 1;
+    // resultado dos últimos meses fechados (quanto a loja gera ou consome)
+    const fechados = Object.keys(FIN.meses||{}).filter(m=>(!chave || m<chave) && (FIN.meses[m].receita_bruta||0)>0).sort().slice(-3);
+    const res = fechados.map(m=>({m, v:FIN.meses[m].res_real}));
+    const nv = '<span style="color:var(--ink-3)">não vejo</span>';
+    const caixaN = (rot, val, sub, cor)=>`<div style="padding:12px 14px;background:var(--surface-2);border-radius:10px;border-left:3px solid ${cor}"><div style="font-size:11px;font-weight:800;color:${cor};text-transform:uppercase;letter-spacing:.04em">${rot}</div><div style="font-size:22px;font-weight:800;margin:2px 0">${val}</div><div style="font-size:11.5px;color:var(--ink-2);line-height:1.4">${sub}</div></div>`;
+    const corFalta = porDia==null ? 'var(--ink-3)' : (falta<=0 ? 'var(--good)' : 'var(--warn)');
+    const corFolga = folga==null ? 'var(--ink-3)' : (folga>=0 ? 'var(--good)' : 'var(--crit)');
+    const resTxt = res.length ? res.map(r=>`${r.m.slice(5)}/${r.m.slice(2,4)}: <strong style="color:${(r.v||0)<0?'var(--crit)':'var(--good)'}">${brl0(r.v||0)}</strong>`).join(' · ') : nv;
+    el.innerHTML = `<div class="card" style="border-left:4px solid var(--accent)">
+      <h2>💰 O dinheiro em 4 números <span class="hi">o que decide o mês</span></h2>
+      <div class="cap">📅 <strong>DRE até ${dreAte?fmtDate(dreAte):'?'}</strong> · <strong>Stone até ${stoneAte?fmtDate(String(stoneAte).slice(0,10)):'?'}</strong> · mês corrente: ${mesC ? (ehMeta ? '<strong style="color:var(--warn)">receita = META (projeção, não venda)</strong>' : 'receita do Trinks') : nv}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px">
+        ${caixaN('Para empatar o mês', porDia==null?nv:(falta<=0?'✅ empatado':brl0(porDia)+'/dia'), porDia==null?'falta o ponto de equilíbrio ou a venda do mês':(falta<=0?'a venda do mês já paga o custo fixo':`faltam ${brl0(falta)} em ${restam} dia(s) · empate em ${brl0(be)}`), corFalta)}
+        ${caixaN('O caixa cobre o mês?', folga==null?nv:(folga>=0?'✅ '+brl0(folga)+' de folga':'⚠️ faltam '+brl0(-folga)), `conta ${caixa!=null?brl0(caixa):'?'} + cartão a receber ${receber!=null?brl0(receber):'?'} − custo fixo ${brl0(fixo)}. Sem o calendário de vencimentos, é a conta do mês inteiro.`, corFolga)}
+        ${caixaN('Resultado dos meses fechados', '', resTxt, 'var(--ink-3)')}
+        ${caixaN('Venda do mês até hoje', vendido!=null?brl0(vendido):nv, `meta ${k.meta_mes?brl0(k.meta_mes):'?'} · fonte Trinks`, 'var(--ink-3)')}
+      </div>
+    </div>`;
+  }catch(e){ el.innerHTML=''; console.warn('resumo do dinheiro', e); }
 }
 
 function renderFinanceiro(){
@@ -7680,7 +7744,7 @@ async function loadFinanceiro(){
   if(UNIDADE_SEM_DADOS) return;  // placeholder mode
   try{
     const r = await fetchUnidade('financeiro.json');
-    if(r.ok){ FIN = await r.json(); renderFinanceiro(); }
+    if(r.ok){ FIN = await r.json(); renderFinanceiro(); renderResumoDinheiro(); }
   }catch(e){ console.warn('financeiro.json indisponível', e); }
 }
 
