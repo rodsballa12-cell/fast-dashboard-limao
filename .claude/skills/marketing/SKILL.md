@@ -109,12 +109,17 @@ percebeu, e custou cerca de R$ 480. Esse é o motivo deste passo vir primeiro.
 
 | Par | Leitura |
 |---|---|
-| `cpa_msg_meta` × `cpa_msg_atual_30d` | quanto custa uma conversa |
+| `cpa_msg_meta` × `cpa_msg_atual_30d` | quanto custa uma conversa — na Escova, **sem as campanhas de VAGA** (abaixo) |
 | `ctr_meta` × `ctr_atual_30d` | o anúncio interessa |
 | `cpm_meta` × `cpm_atual_30d` | o leilão está caro |
 | `frequency_alerta` × `frequency_atual_30d` | cansaço de público |
 
 Frequência alta com CTR caindo é público saturado — um fato, não dois.
+
+**Custo por conversa de cliente** (ajuste F3 aprovado pelo Rodrigo em 02/12/2026). Na Escova, tire as campanhas de
+VAGA antes de comparar com a meta de R$ 8: (gasto − `vagas_30d.gasto_total`) ÷
+(conversas − `vagas_30d.conversas`). Em 01/12/2026 o painel mostrava R$ 9,37 e o custo
+real por conversa de cliente era R$ 12,98.
 
 ### Passo 4 — o funil, que é onde você fica cego
 

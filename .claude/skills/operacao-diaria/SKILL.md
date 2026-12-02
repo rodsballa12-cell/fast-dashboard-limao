@@ -79,6 +79,11 @@ Nunca entregue a variação sem dizer **o que dentro dela se moveu**.
 | volume | mais clientes ou mais serviços por cliente? | `clientes_unicos` contra `atend_fin` |
 | ticket | mix de serviço ou desconto? | `categoria_native` · `catalogo_servicos.desvio_tabela` |
 
+**Dinheiro sem atendimento** (ajuste F1 aprovado pelo Rodrigo em 02/12/2026). Quando o caixa do dia for mais que o dobro
+do que veio de serviço, produto e pacote, separe o que entrou sem atendimento antes de
+dizer que a meta foi batida. Em 01/12/2026 o Spa saiu como "120% da meta" com R$ 357 de
+serviço: o resto eram pagamentos sem atendimento, provavelmente pacote mal registrado.
+
 Use `historico.dias` para pegar **o mesmo dia da semana** das últimas semanas —
 é a única régua honesta para um dia. A média da semana mistura sábado com terça
 e não descreve nenhum dos dois.

@@ -15,7 +15,7 @@ por melhor que a mídia esteja.
 
 | Onde | O que tem |
 |---|---|
-| `data/dashboard_data.json` → `prof_meta` | meta e realizado dos 16 profissionais |
+| `data/dashboard_data.json` → `prof_meta` | meta e realizado da equipe cadastrada (conte do dado, o número muda) |
 | → `auditoria_cancelados.por_profissional` | cancelamento por pessoa |
 | → `comissoes` | regras de comissão do Trinks |
 | → `metas_franqueadora` | metas de recepção definidas pela franqueadora |
@@ -32,8 +32,8 @@ O Trinks já entrega quase tudo de que você precisa. Comece por aqui, sempre:
 
 | Onde | O que dá pra responder |
 |---|---|
-| `prof_meta` — 16 profissionais | quem são, função, status, quem tem agenda |
-| `auditoria_cancelados.por_profissional` — 14 pessoas | onde o cancelamento se concentra |
+| `prof_meta` — a equipe cadastrada (conte do dado, o número muda) | quem são, função, status, quem tem agenda |
+| `auditoria_cancelados.por_profissional` — por pessoa (conte do dado) | onde o cancelamento se concentra |
 | `metas_franqueadora` | o que a rede espera da recepção |
 | `data/prof_overrides.json` | ajustes manuais de meta |
 
@@ -64,7 +64,7 @@ reflete a saúde da equipe. A comissão travada entra em `RISCO` e `DECISÃO`.
 | `auditoria_cancelados.por_profissional` | cancelamento concentrado em uma pessoa |
 | `metas_franqueadora.por_recepcionista_mensal` | recepção fora do que a rede define |
 
-Concentração é o sinal mais útil: 16 profissionais com desempenho parecido é um
+Concentração é o sinal mais útil: uma equipe inteira com desempenho parecido é um
 cenário; dois carregando o salão é outro, e o risco de um deles sair também.
 
 ### Passo 4 — escala contra o pico
@@ -152,3 +152,6 @@ só do estado dos conectores.
 
 Trate nome de profissional com o cuidado de quem fala de gente, não de linha
 de planilha.
+
+> Número de pessoas nunca fica escrito na ficha (ajuste F5 aprovado pelo Rodrigo em 02/12/2026): envelhece a cada
+> saída, como aconteceu com a Regina e os 3 cadastros desativados em 01/12/2026.
