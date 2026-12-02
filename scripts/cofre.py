@@ -41,6 +41,8 @@ PAINEL = [
     "data/notas_profissionais.json",
     # Pix de comissão por pessoa (conciliacao_comissoes.py, só no PC). 17/11/2026.
     "data/comissoes_pagas.json",
+    # Relatório de comissões OFICIAL do Trinks BackOffice (trinks_comissoes_backoffice.py). 02/12/2026.
+    "data/trinks_comissoes.json",
 ]
 CACHE = [f"data/{u}{n}" for u in ("", "spa/") for n in (
     "clientes_detalhes.json", "clientes_lista_cache.json", "recepcao_ontem.json", "recepcao_resgate.json", "recepcao_retoque.json", "pessoas_resumo.json", "agend_detail_cache.json",

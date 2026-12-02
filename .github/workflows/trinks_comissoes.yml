@@ -1,0 +1,113 @@
+name: Trinks · relatório de comissões oficial (BackOffice)
+
+# Regra do Rodrigo (02/12/2026): comissão oficial = Trinks BackOffice →
+# Comissão → Relatório de comissões, "Total a Pagar". Este job entra no painel
+# com Playwright, lê o relatório das duas lojas e grava data/trinks_comissoes.json
+# (cofre). Sem os secrets TRINKS_PAINEL_* o job FALHA (vermelho) — de propósito.
+#
+# Dumps de depuração (print/HTML das telas) têm nome e valor de profissionais:
+# só saem com debug=true e vão CRIPTOGRAFADOS com a chave do cofre (o repositório
+# é público).
+
+on:
+  workflow_dispatch:
+    inputs:
+      ini:
+        description: 'início AAAA-MM-DD (padrão: 1º dia de 2 meses atrás)'
+        required: false
+      fim:
+        description: 'fim AAAA-MM-DD (padrão: hoje)'
+        required: false
+      debug:
+        description: 'gravar print/HTML das telas (true/false)'
+        required: false
+        default: 'false'
+  schedule:
+    - cron: '30 9 * * *'   # 06:30 BRT, depois do pagamento do dia 1º / 16
+
+permissions:
+  contents: write
+
+jobs:
+  comissoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Instalar Playwright
+        run: |
+          pip install -q playwright cryptography
+          python -m playwright install --with-deps chromium
+      - name: Abrir cofre
+        env:
+          FAST_COFRE_CHAVE: ${{ secrets.FAST_COFRE_CHAVE }}
+          FAST_PAINEL_SENHA: ${{ secrets.FAST_PAINEL_SENHA }}
+        run: python scripts/cofre.py abrir
+      - name: Escova
+        id: escova
+        continue-on-error: true
+        env:
+          TRINKS_PAINEL_USUARIO_ESCOVA: ${{ secrets.TRINKS_PAINEL_USUARIO_ESCOVA }}
+          TRINKS_PAINEL_SENHA_ESCOVA: ${{ secrets.TRINKS_PAINEL_SENHA_ESCOVA }}
+          TRINKS_PAINEL_ESTABELECIMENTO_ESCOVA: ${{ secrets.TRINKS_PAINEL_ESTABELECIMENTO_ESCOVA }}
+        run: |
+          args="--unidade escova"
+          [ -n "${{ inputs.ini }}" ] && args="$args --ini ${{ inputs.ini }}"
+          [ -n "${{ inputs.fim }}" ] && args="$args --fim ${{ inputs.fim }}"
+          [ "${{ inputs.debug }}" = "true" ] && args="$args --debug"
+          python scripts/trinks_comissoes_backoffice.py $args
+      - name: Spa
+        id: spa
+        continue-on-error: true
+        env:
+          TRINKS_PAINEL_USUARIO_SPA: ${{ secrets.TRINKS_PAINEL_USUARIO_SPA }}
+          TRINKS_PAINEL_SENHA_SPA: ${{ secrets.TRINKS_PAINEL_SENHA_SPA }}
+          TRINKS_PAINEL_ESTABELECIMENTO_SPA: ${{ secrets.TRINKS_PAINEL_ESTABELECIMENTO_SPA }}
+        run: |
+          args="--unidade spa"
+          [ -n "${{ inputs.ini }}" ] && args="$args --ini ${{ inputs.ini }}"
+          [ -n "${{ inputs.fim }}" ] && args="$args --fim ${{ inputs.fim }}"
+          [ "${{ inputs.debug }}" = "true" ] && args="$args --debug"
+          python scripts/trinks_comissoes_backoffice.py $args
+      - name: Dumps criptografados (só com debug)
+        if: always() && inputs.debug == 'true'
+        env:
+          FAST_COFRE_CHAVE: ${{ secrets.FAST_COFRE_CHAVE }}
+        run: |
+          shopt -s nullglob
+          f=(/tmp/trinks_com_*)
+          [ ${#f[@]} -eq 0 ] && exit 0
+          tar czf /tmp/dumps.tgz /tmp/trinks_com_*
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/dumps.tgz -out /tmp/dumps.tgz.enc -pass env:FAST_COFRE_CHAVE
+      - name: Subir dumps criptografados
+        if: always() && inputs.debug == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: trinks-comissoes-dumps
+          path: /tmp/dumps.tgz.enc
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Fechar cofre
+        if: always()
+        env:
+          FAST_COFRE_CHAVE: ${{ secrets.FAST_COFRE_CHAVE }}
+          FAST_PAINEL_SENHA: ${{ secrets.FAST_PAINEL_SENHA }}
+        run: python scripts/cofre.py fechar
+      - name: Commitar
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/trinks_comissoes.json.enc 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nada novo"; else
+            git commit -m "trinks: relatório de comissões oficial $(TZ=America/Sao_Paulo date +'%d/%m %H:%M') BRT"
+            for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
+          fi
+      - name: Falhou?
+        if: steps.escova.outcome == 'failure' || steps.spa.outcome == 'failure'
+        run: |
+          echo "::error::relatório de comissões não foi lido (escova=${{ steps.escova.outcome }}, spa=${{ steps.spa.outcome }}) — ver log; secrets TRINKS_PAINEL_* cadastrados?"
+          exit 1
