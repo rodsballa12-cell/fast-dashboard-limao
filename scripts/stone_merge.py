@@ -119,7 +119,16 @@ def main() -> int:
     cab, antigas = ler(destino)
     i_data, i_hora = idx(cab, COL_DATA), idx(cab, COL_HORA)
     conta_ok = conta_dominante(cab, antigas)
-    vistos = set(antigas)
+    # Chave do lancamento SEM os segundos do horario (02/12/2026): o app da Stone
+    # exporta .xls so com 'dd/mm/aaaa HH:MM', o CSV do portal traz segundo e
+    # milissegundo. Comparando a linha inteira, o mesmo Pix virava "novo" e
+    # duplicava. Movimento + tipo + valor + saldos + minuto nao se repete.
+    cols_chave = [idx(cab, k) for k in ("Movimentação", "Tipo", "Valor", "Saldo antes", "Saldo depois")]
+
+    def chave(x):
+        return tuple(x[i] for i in cols_chave) + (x[i_data][:16],)
+
+    vistos = {chave(x) for x in antigas}
     total_antes = len(antigas)
     acumulado = list(antigas)
 
@@ -140,8 +149,12 @@ def main() -> int:
                                  "Se for o terminal de outra loja, o arquivo dela e data/<unidade>/stone_extrato.csv"))
             continue
 
-        add = [x for x in linhas_n if x not in vistos]
-        vistos.update(add)
+        add = []
+        for x in linhas_n:
+            k = chave(x)
+            if k not in vistos:
+                vistos.add(k)
+                add.append(x)
         acumulado.extend(add)
         consumidos.append(p)
         print(f"[stone_merge] {p.name}: {len(linhas_n)} lancamentos lidos · {len(add)} novos · "
