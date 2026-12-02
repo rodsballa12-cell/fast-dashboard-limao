@@ -18,7 +18,11 @@ Os arquivos normais continuam existindo no PC e nas Actions, mas estão no
   `.gitignore` e (se o painel lê) no regex de `cofre-painel.js`.
 
 Rodrigo Garcia é dono de duas lojas — **FAST Escova Limão** (aberta em 23/07/2026)
-e **FAST Spa Limão** (aberta em 24/09/2026). Ele **não é programador**. Fale em
+e **FAST Spa Limão** (aberta em 25/09/2026). Critério de "aberta" (decisão do
+Rodrigo, 02/12/2026): **primeiro dia com venda paga no Trinks** — Escova 23/07
+(6 vendas, R$ 438), Spa 25/09 (10 vendas, R$ 992,97; os registros de 23 e 24/09
+são todos de R$ 0). Inauguração é evento à parte (Escova 24/07). Use essas datas
+para contar meses de operação. Ele **não é programador**. Fale em
 reais, clientes e dias; nunca em nome de função ou nome de arquivo sem dizer o
 que a coisa faz.
 
