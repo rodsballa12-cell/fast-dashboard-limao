@@ -349,6 +349,172 @@ def _agregar_periodo(pix_stone, pix_trinks, cartao_stone_recebiveis, cartao_trin
     }
 
 
+
+# === CLASSIFICACAO OBJETIVA DO QUE SOBROU (02/12/2026) ===
+# Pedido do Rodrigo: "tem um, nao tem outro, deve ser o nome de outra pessoa;
+# quero saber de fato o que e risco e o que nao e, para pedir as explicacoes".
+#
+# Os passes de casamento acima sao conservadores de proposito: casar errado
+# esconde dinheiro. O preco disso e que o mesmo PIX pago por OUTRA pessoa
+# (marido, empresa, amiga) e lancado num dia diferente sai duas vezes: um
+# "dinheiro sem venda" na Stone e uma "venda sem dinheiro" no Trinks. Aqui
+# esses pares NAO sao conciliados sozinhos: viram "provavel mesmo pagamento",
+# com uma pergunta de confirmacao, e saem da conta do risco.
+#
+# Tres niveis, cada um com a pergunta pronta para a recepcao:
+#   risco     venda marcada como PIX no Trinks sem nenhum dinheiro parecido na
+#             Stone (dentro do periodo que o extrato cobre). Pode nao ter entrado.
+#   controle  dinheiro que entrou na Stone sem venda no Trinks. O dinheiro esta
+#             na conta; o que falta e o lancamento (pacote, sinal, produto).
+#   confirmar par provavel Stone x Trinks com o mesmo valor em ate 7 dias e
+#             nomes diferentes, ou um PIX que soma 2-3 vendas. Uma pergunta resolve.
+VALOR_MINIMO_RISCO = 2.0     # PIX de teste (R$ 0,01) nao vira alarme
+JANELA_PROVAVEL_DIAS = 7
+
+
+def _d(x):
+    try:
+        return date.fromisoformat(str(x)[:10])
+    except Exception:
+        return None
+
+
+def _br(v):
+    return ("R$ " + f"{float(v):,.2f}").replace(",", "~").replace(".", ",").replace("~", ".")
+
+
+def _dm(iso):
+    d = _d(iso)
+    return d.strftime("%d/%m") if d else "?"
+
+
+def classificar_sobras(orfaos_stone, orfaos_trinks):
+    """Devolve o bloco `riscos` a partir dos orfaos que sobraram do casamento."""
+    from itertools import combinations
+    st = [dict(o, _i=i) for i, o in enumerate(orfaos_stone or [])
+          if float(o.get("valor") or 0) >= VALOR_MINIMO_RISCO]
+    tr = [dict(o, _i=i) for i, o in enumerate(orfaos_trinks or [])
+          if float(o.get("valor") or 0) >= VALOR_MINIMO_RISCO]
+    usados_s, usados_t = set(), set()
+    provaveis = []
+
+    def perto(a, b, dias):
+        da, db = _d(a.get("data")), _d(b.get("data"))
+        return da and db and abs((da - db).days) <= dias
+
+    # 1) mesmo valor, ate 7 dias, sem ambiguidade dos dois lados
+    for s in st:
+        cands = [t for t in tr if t["_i"] not in usados_t and perto(s, t, JANELA_PROVAVEL_DIAS)
+                 and abs(float(s["valor"]) - float(t["valor"])) <= 0.01]
+        if len(cands) != 1:
+            continue
+        t = cands[0]
+        rivais = [x for x in st if x is not s and x["_i"] not in usados_s
+                  and perto(x, t, JANELA_PROVAVEL_DIAS)
+                  and abs(float(x["valor"]) - float(t["valor"])) <= 0.01]
+        if rivais:
+            continue
+        usados_s.add(s["_i"]); usados_t.add(t["_i"])
+        provaveis.append({"stone": [s], "trinks": [t], "tipo": "pagador_ou_dia_diferente"})
+
+    # 2) um PIX que paga 2 ou 3 vendas (alguem pagou por mais de uma cliente)
+    for s in st:
+        if s["_i"] in usados_s:
+            continue
+        livres = [t for t in tr if t["_i"] not in usados_t and perto(s, t, 1)]
+        achou = None
+        for k in (2, 3):
+            if len(livres) < k:
+                break
+            combos = [c for c in combinations(livres, k)
+                      if abs(sum(float(x["valor"]) for x in c) - float(s["valor"])) <= 0.5]
+            if len(combos) == 1:
+                achou = combos[0]
+                break
+            if len(combos) > 1:
+                break  # ambiguo: nao escolhe
+        if achou:
+            usados_s.add(s["_i"])
+            for t in achou:
+                usados_t.add(t["_i"])
+            provaveis.append({"stone": [s], "trinks": list(achou), "tipo": "um_pix_varias_vendas"})
+
+    # 3) uma venda paga em 2 ou 3 PIX em dias vizinhos (o mesmo dia ja e casado antes)
+    for t in tr:
+        if t["_i"] in usados_t:
+            continue
+        livres = [s for s in st if s["_i"] not in usados_s and perto(s, t, 1)]
+        achou = None
+        for k in (2, 3):
+            if len(livres) < k:
+                break
+            combos = [c for c in combinations(livres, k)
+                      if abs(sum(float(x["valor"]) for x in c) - float(t["valor"])) <= 0.5]
+            if len(combos) == 1:
+                achou = combos[0]
+                break
+            if len(combos) > 1:
+                break
+        if achou:
+            usados_t.add(t["_i"])
+            for s in achou:
+                usados_s.add(s["_i"])
+            provaveis.append({"stone": list(achou), "trinks": [t], "tipo": "uma_venda_varios_pix"})
+
+    itens = []
+    for pv in provaveis:
+        v = sum(float(x["valor"]) for x in pv["trinks"])
+        quem_t = " + ".join(f"{x.get('cliente') or '?'} ({_br(x['valor'])}, {_dm(x.get('data'))})" for x in pv["trinks"])
+        quem_s = " + ".join(f"{x.get('origem') or '?'} ({_br(x['valor'])}, {_dm(x.get('data'))})" for x in pv["stone"])
+        itens.append({
+            "nivel": "confirmar", "valor": round(v, 2),
+            "data": min(str(x.get("data")) for x in pv["trinks"] + pv["stone"]),
+            "trinks": quem_t, "stone": quem_s, "tipo": pv["tipo"],
+            "pergunta": f"O PIX de {quem_s} é o pagamento de {quem_t}? (sim/não)",
+        })
+    for t in tr:
+        if t["_i"] in usados_t:
+            continue
+        itens.append({
+            "nivel": "risco", "valor": round(float(t["valor"]), 2), "data": t.get("data"),
+            "trinks": t.get("cliente") or "?", "stone": None,
+            "pergunta": (f"{t.get('cliente') or '?'}, {_br(t['valor'])} em {_dm(t.get('data'))}, "
+                         "marcado como PIX no Trinks: não achei o dinheiro na Stone. "
+                         "Tem comprovante? Ou foi outra forma de pagamento?"),
+        })
+    for s in st:
+        if s["_i"] in usados_s:
+            continue
+        itens.append({
+            "nivel": "controle", "valor": round(float(s["valor"]), 2), "data": s.get("data"),
+            "trinks": None, "stone": s.get("origem") or "?",
+            "pergunta": (f"Entrou um PIX de {s.get('origem') or '?'}, {_br(s['valor'])} em "
+                         f"{_dm(s.get('data'))}, sem venda no Trinks. De qual cliente e serviço "
+                         "é (pacote, sinal, produto)? Lançar no Trinks."),
+        })
+    ordem = {"risco": 0, "controle": 1, "confirmar": 2}
+    itens.sort(key=lambda x: (ordem[x["nivel"]], -x["valor"]))
+
+    def soma(nivel):
+        xs = [x for x in itens if x["nivel"] == nivel]
+        return len(xs), round(sum(x["valor"] for x in xs), 2)
+    n_r, v_r = soma("risco"); n_c, v_c = soma("controle"); n_p, v_p = soma("confirmar")
+    if n_r:
+        resumo = (f"{n_r} venda(s) marcada(s) como PIX sem dinheiro na Stone ({_br(v_r)}): "
+                  "é o único risco de dinheiro que pode não ter entrado.")
+    elif n_c or n_p:
+        resumo = "Nenhum dinheiro faltando. O que sobra é lançamento a acertar ou par a confirmar."
+    else:
+        resumo = "Conciliação limpa: todo PIX do período tem par."
+    return {
+        "resumo": resumo,
+        "risco_n": n_r, "risco_v": v_r,
+        "controle_n": n_c, "controle_v": v_c,
+        "confirmar_n": n_p, "confirmar_v": v_p,
+        "itens": itens[:60],
+    }
+
+
 def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | None = None) -> dict | None:
     if not csv_path.exists():
         return None
@@ -601,7 +767,9 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
 
     valor_orf_stone = sum(o["valor"] for o in orf_s_all)
     valor_orf_trinks = sum(o["valor"] for o in orf_t_pendentes)  # só pendentes contam como risco
-    total_risco = valor_orf_stone + valor_orf_trinks + a_receber_total
+    # Recebível de cartão no prazo NÃO é risco (lição de 14/09/2026): fica só em
+    # a_receber_d30. Antes ele entrava aqui e inflava o "total em risco".
+    total_risco = valor_orf_stone + valor_orf_trinks
 
     nao_conciliado = {
         "total_valor_risco": _r(total_risco),
@@ -627,6 +795,7 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
         "a_receber_d30": _r(a_receber_total),
         "matches_consolidados": len(matches_all),
     }
+    nao_conciliado["riscos"] = classificar_sobras(orf_s_all, orf_t_pendentes)
 
     # ==== 5. FLUXO CAIXA + META ====
     tot_pix_bruto = sum(x["valor"] for x in pix_stone_all)

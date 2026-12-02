@@ -3266,6 +3266,31 @@ def main():
     canc_excluidos_inaug = 0
     canc_excluidos_valor = 0.0
 
+    # Remarcação (02/12/2026): a cliente cancela um horário e é atendida e paga
+    # em outro, no mesmo dia ou no seguinte. O PIX dela é do horário novo, e o
+    # filtro 3 abaixo chamava isso de "crítico, possível skimming". Pedido do
+    # Rodrigo: a auditoria tem que dizer o que é risco de fato.
+    pagou_no_dia = set()
+    for _t in transac:
+        try:
+            _cid = (_t.get("cliente") or {}).get("id")
+            if _cid is None or float(_t.get("totalPagar") or 0) <= 0:
+                continue
+            if not (_t.get("dataReferencia") or _t.get("dataHora")):
+                continue
+            pagou_no_dia.add((_cid, data_da_venda(_t).date().isoformat()))
+        except Exception:
+            continue
+
+    def _remarcou_e_pagou(cid, data_iso):
+        if cid is None or not data_iso:
+            return False
+        try:
+            d0 = date.fromisoformat(data_iso)
+        except ValueError:
+            return False
+        return any((cid, (d0 + timedelta(days=k)).isoformat()) in pagou_no_dia for k in (0, 1))
+
     canc_com_valor = []
     for a in agend:
         if (a.get("status") or {}).get("nome") == "Cancelado":
@@ -3305,8 +3330,13 @@ def main():
                         match_por_nome = True
                         break
 
+            remarcou = (not valor_zero) and _remarcou_e_pagou(
+                (a.get("cliente") or {}).get("id"), data_iso)
+
             # Nível de risco (valor_zero = 'info' por padrão, exceto se sem prof também)
-            if match_por_nome:
+            if remarcou and (match_por_nome or stone_matches):
+                risco = "ok"            # cancelou e pagou outro horário: o PIX é do novo
+            elif match_por_nome:
                 risco = "critico"
             elif stone_matches and not valor_atipico:
                 risco = "revisar"
@@ -3336,6 +3366,7 @@ def main():
                 "stone_match_n": len(stone_matches),
                 "stone_match_nomes": [m["origem"] for m in stone_matches],
                 "match_por_nome": match_por_nome,
+                "remarcou_e_pagou": remarcou,
                 "risco": risco,
                 "obs_cliente": obs_cli[:200] if obs_cli else "",
                 "obs_estabelecimento": obs_est[:200] if obs_est else "",
