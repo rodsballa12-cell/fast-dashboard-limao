@@ -891,6 +891,47 @@ def conferir_comissoes_quinzena(achados, dash):
                     f"≠ Escova + Spa {brl(soma)}."))
 
 
+
+# Custos fixos que não podem sumir de um mês para o outro. Em 30/11/2026 a
+# receita de novembro foi corrigida no Excel, o aluguel ficou em R$ 0 no
+# caminho, e o painel mostrou +R$ 5,6 mil num mês que deu perto de -R$ 14,3 mil.
+# Nenhuma conferência reclamou: todas olhavam a receita, nenhuma o custo.
+CUSTO_FIXO_QUE_NAO_SOME = (
+    "Aluguel + IPTU",
+    "Sistemas, utilidades, seguro e outros",
+    "Gerente (PJ · CNPJ)",
+    "Recepção + limpeza + encargos",
+    "Beleza Boost (gestão)",
+)
+
+
+def conferir_custo_fixo_sumido(achados, fin, nome):
+    """Acusa custo fixo que tinha valor no mês anterior e zerou no seguinte."""
+    meses = (fin or {}).get("meses") if isinstance(fin, dict) else None
+    if not isinstance(meses, dict):
+        return
+    def linhas(m):
+        out = {}
+        for g in (m or {}).get("grupos") or []:
+            for l in g.get("linhas") or []:
+                if isinstance(l, dict) and l.get("cat"):
+                    out[l["cat"]] = l.get("real")
+        return out
+    chaves = sorted(k for k, m in meses.items()
+                    if isinstance(m, dict) and (m.get("receita_bruta") or 0) > 0)
+    for ant, atu in zip(chaves, chaves[1:]):
+        la, lb = linhas(meses[ant]), linhas(meses[atu])
+        for cat in CUSTO_FIXO_QUE_NAO_SOME:
+            va, vb = la.get(cat), lb.get(cat)
+            if isinstance(va, (int, float)) and isinstance(vb, (int, float)) \
+                    and abs(va) > 100 and abs(vb) < 1:
+                achados.append(("aviso",
+                    f"{nome}: `{cat}` era {brl(abs(va))} em {ant} e zerou em {atu}. "
+                    "Custo fixo não some de um mês para o outro — confira a linha no "
+                    "Excel antes de confiar no resultado do mês. Em 30/11/2026 foi "
+                    "assim que o aluguel de novembro sumiu e o mês pareceu lucrativo."))
+
+
 def main() -> int:
     achados: list[tuple[str, str]] = []
 
@@ -943,6 +984,8 @@ def main() -> int:
     conferir_preco_realizado(achados)
     conferir_caixa_a_receber(achados)
     conferir_estoque(achados, fin)
+    for _u in ("escova", "spa"):
+        conferir_custo_fixo_sumido(achados, fin[_u], f"Financeiro {_u}")
     conferir_saude_automacoes(achados)
     conferir_atas_vazias(achados)
     conferir_decisoes_sem_desfecho(achados)

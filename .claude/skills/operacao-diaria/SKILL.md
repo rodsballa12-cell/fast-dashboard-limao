@@ -83,6 +83,16 @@ Use `historico.dias` para pegar **o mesmo dia da semana** das últimas semanas �
 é a única régua honesta para um dia. A média da semana mistura sábado com terça
 e não descreve nenhum dos dois.
 
+**Mês contra mês: diga sempre quais dias.** O "mês anterior" do painel
+(`abas.mensal.kpis.base_comparacao` e os `*_delta_pct` da aba mensal)
+é a **mesma janela de dias** do mês passado: no dia 30 ele compara 1 a 30 de
+novembro com 1 a 30 de outubro, e deixa o dia 31 de fora. Isso é certo para medir
+ritmo, mas **não é o mês inteiro**. Em 30/11/2026 a Operação escreveu "outubro
+R$ 53.222" (1 a 30/10) e o Financeiro "outubro R$ 60.476" (mês inteiro); o 31/10
+era sábado, e o Conselho não soube dizer se novembro cresceu ou caiu. Escreva
+"1 a 30 de outubro: R$ 53.222". Quando o mês já fechou e a pergunta é o mês
+inteiro, o número é o do Financeiro (`financeiro.json` → `meses`).
+
 ### Passo 2 — varrer os riscos, nesta ordem de gravidade
 
 | Onde olhar | Vira ação quando |
