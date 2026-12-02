@@ -163,7 +163,10 @@ No máximo **três decisões**. Conselho que entrega dez itens não decidiu nada
 empurrou a fila. Ordene por dinheiro em risco, não por urgência aparente.
 
 Toda decisão precisa de: o que está em jogo em reais, o que acontece se nada
-for feito, e qual departamento executa depois do sim.
+for feito, e qual departamento executa depois do sim — **e pede uma única resposta
+(sim/não ou um número)**. Decisão com mais de uma ação vira duas ou sai da lista
+(ajuste F7 aprovado pelo Rodrigo em 02/12/2026). De 28 a 30/11/2026 foram 9 decisões com 3 ou 4 pedidos
+dentro de cada uma, e nenhuma teve resposta.
 
 ## Alçada
 

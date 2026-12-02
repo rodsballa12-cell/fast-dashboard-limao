@@ -94,5 +94,7 @@ Parecer no formato do `PROTOCOLO.md`, com os `FATOS` vindos da base — nunca
 só do estado dos conectores.
 
 Enquanto o WhatsApp estiver bloqueado, isso aparece em `RISCO` (quanto o
-silêncio custa) e em `DECISÃO` (recriar o App Meta destrava os dois negócios).
+silêncio custa) e em `DECISÃO`: o envio volta com um **parceiro oficial da Meta no número
+atual** (decisão de 17/11/2026); a Escova já tem administrador, o Spa não. Confira
+`docs/decisoes/` antes de repetir o pedido (ajuste F4 aprovado pelo Rodrigo em 02/12/2026).
 **Não vira o parecer inteiro.**

@@ -30,7 +30,7 @@ e cada card, isolado, está certo. O erro mora na costura.
 `scripts/auditoria_coerencia.py` faz a aritmética; você lê e julga. Roda todo
 dia ao fim do `midias_refresh.yml` e falha o workflow quando algo não fecha.
 
-Confere quatro costuras:
+Confere seis costuras (ajuste F6 aprovado pelo Rodrigo em 02/12/2026):
 
 | Costura | O que tem que valer |
 |---|---|
@@ -38,6 +38,8 @@ Confere quatro costuras:
 | **Períodos** | diário ≤ semanal ≤ mensal ≤ anual |
 | **Zero-state** | unidade que não abriu não pode ter KPI diferente de zero |
 | **Frescor** | arquivos do mesmo pipeline não podem ser de dias diferentes |
+| **Custo fixo que some** | aluguel, sistemas, gerente, recepção ou Beleza Boost não zeram de um mês para o outro |
+| **Dia do consolidado** | o histórico diário do consolidado é Escova + Spa |
 
 ### Somável e derivado
 
@@ -59,7 +61,7 @@ quando ninguém mexer — quase sempre é isso que move a decisão: o achado de
 | Onde | O que tem |
 |---|---|
 | `docs/decisoes/` | uma nota por decisão — **você escreve aqui** |
-| `scripts/auditoria_coerencia.py` | a conferência aritmética das quatro costuras |
+| `scripts/auditoria_coerencia.py` | a conferência aritmética das seis costuras |
 | `docs/aprendizados/` | regras destiladas — lições que valem além de um projeto — **você escreve aqui** |
 | `docs/EMPRESA_DIGITAL.md` | o estatuto: organograma, conectores, roadmap |
 | `.claude/skills/` | o quadro de funcionários |

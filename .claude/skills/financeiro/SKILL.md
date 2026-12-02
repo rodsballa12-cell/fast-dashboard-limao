@@ -35,6 +35,10 @@ alimentado à mão; defasagem crônica. Se > 7 dias, isso vai na abertura:
 
 > *"O DRE é de 05/09. Tudo abaixo ignora 9 dias de movimento."*
 
+E confira se o mês corrente usa **receita real ou a meta como receita**; se for a meta,
+diga isso na primeira linha (ajuste F2 aprovado pelo Rodrigo em 02/12/2026). Em 01/12/2026 a data de geração
+parecia em dia enquanto a receita de dezembro era a meta copiada.
+
 **Frescore 2 — Extrato Stone** (`stone.gap_trinks_stone.horas_desatualizado`
 em `dashboard_data.json`): o CSV da Stone é carregado separadamente e pode
 estar dias atrás mesmo quando o DRE foi atualizado hoje. Se > 48 h, declare:
