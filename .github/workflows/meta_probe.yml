@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       alvo:
-        description: "leads, whatsapp ou sistema"
+        description: "leads, whatsapp, sistema ou conversas"
         required: false
         default: leads
 permissions:
@@ -24,8 +24,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install -q requests
       - env:
-          META_ACCESS_TOKEN: ${{ inputs.alvo == 'sistema' && secrets.META_SYSTEM_TOKEN || secrets.META_ACCESS_TOKEN }}
+          META_ACCESS_TOKEN: ${{ (inputs.alvo == 'sistema' || inputs.alvo == 'conversas') && secrets.META_SYSTEM_TOKEN || secrets.META_ACCESS_TOKEN }}
           ALVO: ${{ inputs.alvo || 'leads' }}
         run: |
           if [ "$ALVO" = "whatsapp" ] || [ "$ALVO" = "sistema" ]; then python scripts/meta_probe_whatsapp.py
+          elif [ "$ALVO" = "conversas" ]; then python scripts/meta_probe_conversas.py
           else python scripts/meta_probe_leads.py; fi
