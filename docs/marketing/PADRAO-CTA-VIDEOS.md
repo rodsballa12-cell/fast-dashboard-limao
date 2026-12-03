@@ -61,6 +61,14 @@ Se não der para fazer as duas, faça só a de anúncio. Ela funciona no perfil,
 7. **Legenda queimada no vídeo** (a maioria assiste sem som).
 8. **Duração de 15 a 30 s.** Mais que isso, o CTA chega tarde.
 
+## Exceção: vídeo da franquia com áudio original (Rodrigo, 03/12/2026)
+
+**Vídeo da franquia com áudio original nunca é editado**: sem CTA falado, sem texto na tela,
+sem cartela. Quando ele for 🎯 ANÚNCIO, o CTA vai **inteiro na parte que a Beleza Boost
+configura**: copy com a chamada na 1ª ou 2ª linha, título com a ação ("Agende pelo
+WhatsApp") e botão **Enviar mensagem**. No mapa de envio, a coluna "Tem CTA?" fica
+**"na copy"**, e não "✅".
+
 ## O que vai junto para a Beleza Boost (não só o arquivo)
 
 | Campo | Exemplo |
