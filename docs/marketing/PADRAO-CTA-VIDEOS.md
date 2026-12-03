@@ -5,9 +5,37 @@ vídeos chegam sem chamada para ação. Quando eles impulsionam, o vídeo só fu
 **marca** (alcance), e não como **tráfego/conversa**. O anúncio que traz cliente é o de
 conversa no WhatsApp, e ele precisa de um vídeo que **mande a pessoa tocar no botão**.
 
+## Três destinos, e quem decide (Rodrigo, 03/12/2026)
+
+**Reels são, por padrão, anúncio.** A maior parte do que o squad gera é Reel, e Reel é
+divulgação paga: vai para a Beleza Boost, que sobe **por trás, pelo gerenciador de anúncios**
+(sem passar pelo nosso feed), já com o tráfego pago.
+
+Toda peça recebe **uma etiqueta antes de ser produzida**, dada pela **Tânia (Tráfego)**, o
+agente do squad que só faz isso:
+
+| Etiqueta | O que é | CTA | Para onde vai |
+|---|---|---|---|
+| **🎯 ANÚNCIO** (padrão de todo Reel) | divulgação que precisa trazer conversa | **obrigatório**, no padrão abaixo | **Beleza Boost**, sobe pelo gerenciador. **Não posta no feed antes** |
+| **📣 MARCA PAGA** | awareness: lançamento, bastidor, institucional que queremos que muita gente veja | leve (só a cartela com logo e "Limão") | **Beleza Boost**, como alcance |
+| **🌱 ORGÂNICO** | conteúdo do dia a dia: story, carrossel, foto da loja | opcional | **nosso perfil**, não vai para a agência |
+
+**A Tânia escreve a etiqueta e o motivo em uma linha**, por exemplo: *"🎯 ANÚNCIO: oferta do
+Natal, precisa de conversa"* ou *"🌱 ORGÂNICO: bastidor da equipe, sem verba"*. Na dúvida
+entre ANÚNCIO e MARCA PAGA, vale ANÚNCIO: o CTA não atrapalha a marca, e a falta dele
+desperdiça a verba.
+
+**Toda semana o Marketing entrega ao Rodrigo o mapa de envio**, uma tabela só:
+
+| Peça | Unidade | Etiqueta | Por quê | Tem CTA? | Ação do Rodrigo |
+|---|---|---|---|---|---|
+| Reel "Natal: o presente muda tudo" | Escova | 🎯 ANÚNCIO | oferta com data | ✅ | **mandar para a Beleza Boost** |
+| Reel bastidor da equipe | Spa | 📣 MARCA PAGA | apresentar o time | cartela | **mandar para a Beleza Boost (alcance)** |
+| Carrossel dicas de cabelo | Escova | 🌱 ORGÂNICO | conteúdo | — | **postar no perfil, não mandar** |
+
 ## A regra
 
-**Todo vídeo que pode virar anúncio sai em duas versões:**
+**Todo vídeo etiquetado 🎯 ANÚNCIO segue o checklist abaixo.** Quando o mesmo vídeo também for para o perfil, ele sai em duas versões:
 
 | Versão | Para quê | Diferença |
 |---|---|---|
@@ -51,5 +79,5 @@ Se não der para fazer as duas, faça só a de anúncio. Ela funciona no perfil,
 - Mandar só o arquivo para a agência, sem dizer que ele é **de conversa**.
 
 ## Quem confere
-- **Squad:** a Vera (revisão) reprova peça de anúncio sem os itens 3, 4, 5 e 6.
+- **Squad:** a **Tânia** etiqueta antes de produzir; a **Vera** reprova peça 🎯 ANÚNCIO sem os itens 3, 4, 5 e 6.
 - **Marketing:** antes de mandar à agência, confere o checklist e marca "versão anúncio" no envio.
