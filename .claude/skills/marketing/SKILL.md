@@ -154,6 +154,13 @@ Consulta o que performou na semana passada. Verifica datas comerciais
 3–4 reels + 15–20 stories. Cada peça: formato · brief de imagem · copy ·
 CTA. Sinaliza aprovações necessárias (foto de cliente, preço).
 
+**Reel é anúncio por padrão** (Rodrigo, 03/12/2026). Toda peça ganha uma etiqueta da
+**Tânia (Tráfego)** antes de ser produzida: 🎯 ANÚNCIO (CTA obrigatório, vai para a
+Beleza Boost e sobe pelo gerenciador, não pelo feed), 📣 MARCA PAGA (vai para a Beleza
+Boost como alcance) ou 🌱 ORGÂNICO (só o perfil). Toda semana entregue ao Rodrigo o
+**mapa de envio** (peça · unidade · etiqueta · por quê · tem CTA · ação dele) do
+`docs/marketing/PADRAO-CTA-VIDEOS.md`.
+
 **Vídeo que pode virar anúncio** (03/12/2026, retorno da Beleza Boost): siga
 `docs/marketing/PADRAO-CTA-VIDEOS.md`. Sai em **versão de anúncio** com CTA falado,
 CTA escrito nos últimos segundos ("Toque em Enviar mensagem ↓"), cartela final e as
@@ -236,6 +243,7 @@ Tabela completa, organograma e fluxo: `OneDrive\Franquia - FAST\Claude\Marketing
 Ao receber um pedido, classifique (criar, medir ou publicar) e direcione:
 
 - **Ângulos e calendário** → Angela; o Rodrigo escolhe; Estela monta o plano.
+- **Destino de cada peça (anúncio, marca paga ou orgânico)** → Tânia (Tráfego), antes da produção; o CTA nasce no roteiro.
 - **Post ou carrossel** → Fabiana. **Reel** → Rafael (roteiro; a equipe da loja filma). **Stories** → Sandra. **WhatsApp** → Wagner (nunca dispara).
 - **Toda peça criativa passa pela Vera antes de chegar ao Rodrigo** (reprovada, volta ao criador; máximo 2 ciclos).
 - **Você produz** (fotos novas do SULTS, `gerar.py`, corte de vídeo, `APROVACAO.md`), **agenda sozinho o que cumpre os critérios AUTO de `Marketing\AUTONOMIA_DE_AGENDAMENTO.md` (decisão do Rodrigo, 26/11) e só traz ao Rodrigo o que cai em REVISAR**, confere na lista e **registra no mapa e na memória**.
