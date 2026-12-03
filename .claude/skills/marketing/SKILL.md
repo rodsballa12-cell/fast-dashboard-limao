@@ -154,6 +154,14 @@ Consulta o que performou na semana passada. Verifica datas comerciais
 3–4 reels + 15–20 stories. Cada peça: formato · brief de imagem · copy ·
 CTA. Sinaliza aprovações necessárias (foto de cliente, preço).
 
+**Vídeo que pode virar anúncio** (03/12/2026, retorno da Beleza Boost): siga
+`docs/marketing/PADRAO-CTA-VIDEOS.md`. Sai em **versão de anúncio** com CTA falado,
+CTA escrito nos últimos segundos ("Toque em Enviar mensagem ↓"), cartela final e as
+zonas seguras do 9:16 livres. Sem isso a agência só consegue rodar como marca, e
+não como conversa. No envio à agência, diga que é **vídeo de conversa** e mande
+copy, título e botão "Enviar mensagem". Peça de anúncio sem CTA não segue para o
+Rodrigo nem para a agência.
+
 **Foto nas peças** (calendário, brief de imagem, qualquer criativo):
 foto que não seja da própria loja **não leva rosto**. Pode: recorte fechado
 de mão no ombro ou nas costas, detalhe (óleo, toalha, pedras, pés), cabelo
