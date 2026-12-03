@@ -3,7 +3,7 @@
 **Data:** 2026-12-02 · **Hora do Conselho:** 01:03
 **Origem:** Conselho noturno · Sincronizada automaticamente pelo
 workflow `conselho_sync.yml`
-**Status inicial:** pendente (aguarda o Rodrigo aprovar)
+**Status inicial:** pendente · **respondida:** sim em 03/12
 
 ## Em jogo
 
@@ -29,4 +29,5 @@ Sem prazo automático. Volte a esta decisão no próximo Conselho.
 
 ## Resultado
 
-_(em branco até a revisão)_
+
+**APROVADA** pelo Rodrigo em 03/12/2026 às 06:44. Executar agora é com quem está em `## Executor`. Nota dele: Rodrigo 03/12: 'rode tudo'. 1: Financeiro troca a projeção do Spa de dezembro para R$ 23 mil na sessão do PC. 2: executor = Rodrigo envia o texto à Beleza Boost. 3: Carollina autorizada de forma fixa a enviar a mensagem de aniversário da Escova.

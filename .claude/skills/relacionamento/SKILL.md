@@ -27,7 +27,7 @@ ele só para de aparecer.
 
 ### Passo 1 — ler a base, que é o grosso do trabalho
 
-Você tem **411 clientes detalhados** no repositório, com histórico. Isso não
+Você tem a base de clientes das duas lojas no repositório, com histórico (conte do dado, o número muda) (ajuste F3 aprovado pelo Rodrigo em 03/12/2026). Isso não
 depende de WhatsApp nenhum, e é a maior parte do seu cargo:
 
 | Onde | O que dá pra responder |
