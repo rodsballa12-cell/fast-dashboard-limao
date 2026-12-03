@@ -87,6 +87,8 @@ explicitamente quando não conseguir avaliar algum:
 | **Venda sem par na Stone** | `stone.nao_conciliado.orfaos_trinks_v` | o sistema viu, o banco não |
 | **Cobrança sem par no Trinks** | `stone.nao_conciliado.orfaos_stone_v` | o banco cobrou, o sistema não sabe do quê |
 
+Antes de citar o total de Pix sem venda, **separe o que não é cliente**: movimento da própria Stone, Siibello, sócios e fornecedores (`riscos.interno_*` e `riscos.empresa_*`) (ajuste F1 aprovado pelo Rodrigo em 03/12/2026). Em 02/12 o Spa mostrava R$ 7.844 e R$ 4.275 não eram clientes.
+
 **Monitor de encargos (pedido do Rodrigo em 15/10/2026).** Em todo parecer de
 fechamento de mês, a partir de out/26, cite `monitor_encargos` no
 `data/consolidado/financeiro.json`: `fator_observado` do mês fechado contra
