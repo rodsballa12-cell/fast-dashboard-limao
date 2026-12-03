@@ -3,13 +3,15 @@ name: Meta · sonda de leads (one-off)
 #   alvo=leads    -> scripts/meta_probe_leads.py (a sonda original)
 #   alvo=whatsapp -> scripts/meta_probe_whatsapp.py (17/11/2026: o que existe
 #                    para ligar o WhatsApp oficial nas duas lojas)
+#   alvo=sistema  -> a mesma sonda do WhatsApp, com o META_SYSTEM_TOKEN
+#                    (chave do usuário do sistema, 03/12/2026)
 # O repositório é público e este log também: os scripts não imprimem token
 # nem nome de pessoa.
 on:
   workflow_dispatch:
     inputs:
       alvo:
-        description: "leads ou whatsapp"
+        description: "leads, whatsapp ou sistema"
         required: false
         default: leads
 permissions:
@@ -22,8 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install -q requests
       - env:
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_ACCESS_TOKEN: ${{ inputs.alvo == 'sistema' && secrets.META_SYSTEM_TOKEN || secrets.META_ACCESS_TOKEN }}
           ALVO: ${{ inputs.alvo || 'leads' }}
         run: |
-          if [ "$ALVO" = "whatsapp" ]; then python scripts/meta_probe_whatsapp.py
+          if [ "$ALVO" = "whatsapp" ] || [ "$ALVO" = "sistema" ]; then python scripts/meta_probe_whatsapp.py
           else python scripts/meta_probe_leads.py; fi
