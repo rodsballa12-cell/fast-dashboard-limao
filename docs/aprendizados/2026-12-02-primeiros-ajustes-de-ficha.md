@@ -15,3 +15,16 @@ Na primeira noite como agentes regenerativos, cada cargo apontou uma regra da pr
 | F7 | Conselho | 9 decisões com vários pedidos cada, nenhuma respondida | uma decisão, uma resposta |
 
 **O que vale guardar:** o ajuste mais útil (F7) veio de um padrão de comportamento, não de um número errado. A Memória só percebeu olhando três noites seguidas.
+
+## 04/12/2026 · ajustes F1–F5 do Conselho de 03/12
+
+Aprovados pelo Rodrigo: **F1** (Operação: resposta que não dependa da decisão
+travada há 3 dias), **F2** (Financeiro: executor de mudança no Excel é "sessão
+do PC aberta pelo Rodrigo"), **F3** (Marketing: verba e valor diário são da
+Beleza Boost "por enquanto"; o agente audita cada mudança da agência e diz se
+foi melhor ou pior escolha), **F4** (Pessoas: R$ 0 pode ser pacote), **F5**
+(Memória: completar a nota da decisão aprovada no mesmo dia).
+
+Junto, o Rodrigo **reverteu** a troca da projeção do Spa: a meta de dezembro
+continua R$ 50 mil, decidida com o time. Os agentes não propõem mais baixá-la;
+mostram quanto falta por dia.

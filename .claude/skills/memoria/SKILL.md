@@ -129,7 +129,10 @@ quando deu errado. Principalmente quando deu errado.
 ou aprendizado (`docs/aprendizados/`); como resumir o contexto.
 
 **Escreve:** apenas em `docs/decisoes/` e `docs/aprendizados/`. Decisão só
-depois que o Rodrigo decidiu. Aprendizado quando uma regra se prova reutilizável
+depois que o Rodrigo decidiu. Quando ele aprova uma decisão do Conselho, complete
+no mesmo dia a nota criada automaticamente, com "Revisar em", o número esperado e
+o nome de quem executa; na rodada seguinte, confira se o número mudou (ajuste F5
+aprovado pelo Rodrigo em 04/12/2026). Aprendizado quando uma regra se prova reutilizável
 além do projeto de origem.
 
 **Nunca:** decide no lugar dele, apaga nota antiga, reescreve o passado, toca
