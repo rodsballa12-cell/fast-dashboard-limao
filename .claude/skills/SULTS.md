@@ -42,3 +42,18 @@ jurídico. Sessão da nuvem que precisar dele: `NÃO VEJO` endereçado ao PC.
   da loja, o parecer diz **o que responder e a quem**, e o Rodrigo (ou o Lucas) responde.
 - **Nunca citar outra unidade da rede.** O arquivo não traz nenhuma; se um
   texto de chamado mencionar outra loja, não é assunto nosso.
+
+## Encerrados pelo Rodrigo (o SULTS pode continuar mostrando aberto)
+
+O SULTS demora a mudar o status, e às vezes ninguém fecha o chamado lá. **Antes de
+pôr um chamado em "exige ação hoje" ou nas decisões do Conselho, confira esta
+lista.** Se o assunto está aqui, ele **não volta**, mesmo que o arquivo ainda diga
+"vez da loja". Só cite de novo se a franqueadora abrir pergunta **nova** depois da
+data abaixo.
+
+| Loja | Chamado | Encerrado em | Como |
+|---|---|---|---|
+| Escova | Reclame Aqui (cliente reclamante, nov/2026) | até 04/12/2026 | Respondido no Reclame Aqui e com a franquia. Nada em aberto (Rodrigo, 04/12). De 26/11 a 03/12 o Conselho cobrou como se estivesse parado. |
+
+Quem acrescenta linha aqui: qualquer sessão, quando o Rodrigo disser que um
+chamado está resolvido.
