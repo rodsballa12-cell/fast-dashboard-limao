@@ -24,7 +24,9 @@ termo técnico no relatório final. Fale em reais, em clientes e em dias.
 | `sults_limao.json` (só no PC, ver `.claude/skills/SULTS.md`) | chamados da franqueadora esperando resposta da loja, checklists |
 
 Item de `chamados_urgentes` entra em **"exige ação hoje"**, com o que a
-franqueadora pediu e há quantos dias.
+franqueadora pediu e há quantos dias. **Antes, confira a lista "Encerrados pelo Rodrigo" no
+fim do `SULTS.md`:** chamado que está lá não entra, mesmo que o SULTS ainda o
+mostre aberto (o Reclame Aqui foi cobrado por 9 dias depois de respondido).
 
 Você **lê** esses arquivos. Não roda script, não chama API, não altera nada.
 Se o dado estiver velho, o certo é avisar — não é ir buscar.

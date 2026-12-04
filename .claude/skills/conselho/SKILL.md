@@ -40,7 +40,7 @@ A Memória fala **por último**, depois de ver os outros cinco — ela existe pa
 dizer se a conclusão do dia já foi tentada antes.
 
 **Pendência com a franqueadora** não é de nenhum departamento sozinho: confira
-`chamados_urgentes` em `sults_limao.json` (ver `.claude/skills/SULTS.md`). Um
+`chamados_urgentes` em `sults_limao.json` (ver `.claude/skills/SULTS.md`). Chamado listado em "Encerrados pelo Rodrigo", no fim do `SULTS.md`, não entra. Um
 chamado em que a franqueadora espera resposta da loja entra nas decisões da
 noite, com o que ela pediu e há quantos dias.
 
@@ -64,7 +64,7 @@ você deve verificar em toda reunião:
 | Operação: cancelamento alto | Relacionamento: WhatsApp bloqueado | ninguém resgatou ninguém |
 | Financeiro: caixa apertado | Financeiro: recebível alto na Stone | é prazo, não é prejuízo |
 | Pessoas: profissional abaixo da meta | Operação: agenda vazia no turno dele | é escala, não é desempenho |
-| Pessoas: comissão sem regra cadastrada | Financeiro: margem usa comissão presumida | a margem pode estar errada |
+| Pessoas: comissão paga diferente da tabela (`comissoes.json`) | Financeiro: margem usa 32% presumido | a margem pode estar errada |
 
 **Contradição** — dois departamentos discordando da mesma realidade. Não
 escolha o parecer mais simpático: diga qual leitura tem o dado mais fresco e

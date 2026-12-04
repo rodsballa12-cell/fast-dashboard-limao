@@ -22,8 +22,9 @@ COMO CALCULA (a mesma conta da conciliação, que bate com os Pix pagos)
       × taxa da categoria em data/comissoes.json  (Spa: 25% uniforme)
     pela data de referência da transação.
 É REFERÊNCIA para conferir a nota, não a decisão de pagamento: a regra de
-comissão não está cadastrada por profissional no Trinks (`comissoes.habilitado`
-falso). Quem extrai o valor a pagar do Trinks é o Lucas.
+comissão está cadastrada no Trinks por tipo de serviço, não por profissional
+(por isso `comissoes.habilitado` é falso, e isso não é falta de regra).
+Quem extrai o valor a pagar do Trinks é o Lucas.
 
 USO
     python3 scripts/comissao_quinzena.py                 # imprime a quinzena atual

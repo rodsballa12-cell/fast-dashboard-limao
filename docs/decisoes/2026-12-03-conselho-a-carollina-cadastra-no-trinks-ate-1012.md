@@ -3,7 +3,7 @@
 **Data:** 2026-12-03 · **Hora do Conselho:** 01:05
 **Origem:** Conselho noturno · Sincronizada automaticamente pelo
 workflow `conselho_sync.yml`
-**Status inicial:** pendente (aguarda o Rodrigo aprovar)
+**Status inicial:** pendente · **respondida:** não em 04/12
 
 ## Em jogo
 
@@ -29,4 +29,5 @@ Sem prazo automático. Volte a esta decisão no próximo Conselho.
 
 ## Resultado
 
-_(em branco até a revisão)_
+
+**RECUSADA** pelo Rodrigo em 04/12/2026 às 07:46. Nota dele: Não se aplica: a comissão já está cadastrada no Trinks por tipo de serviço (data/comissoes.json). Nada a cadastrar (Rodrigo, 04/12).

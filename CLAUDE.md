@@ -136,9 +136,13 @@ parecer.** Se o Rodrigo chegaria sozinho naquela linha olhando o painel, corte.
 ## Nunca
 
 - **Publicar mensagem para cliente** sem aprovação explícita dele na mesma conversa.
-- **Estimar comissão** — não há regra cadastrada no Trinks (`comissoes.habilitado`
-  é `false`). O plano está em `config.json > plano_comissao_recepcao`, mas
-  calcular pagamento a partir de percentual suposto é proibido.
+- **Inventar percentual de comissão.** A regra está cadastrada no Trinks **por tipo
+  de serviço** e copiada em `data/comissoes.json` (Escova 30/40/50%, Spa 25%).
+  `comissoes.habilitado = false` é só o endpoint *por profissional* da API, vazio
+  porque a loja cadastra por serviço: **não é falta de regra e não vira pedido à
+  Carollina** (Rodrigo, 04/12/2026). O plano da recepção está em
+  `config.json > plano_comissao_recepcao`; fora dessas tabelas, percentual
+  suposto é proibido.
 - **Alterar meta, `financeiro.json` ou a planilha** sem ele mandar.
 - **Preencher número que não foi lido.** Campo que faltou vira `NÃO VEJO`.
 
