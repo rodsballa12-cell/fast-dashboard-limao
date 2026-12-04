@@ -142,7 +142,7 @@
   }
   function envMarcar(k, rec) { var o = envLer(); o[k] = rec; envGravar(o); syncPost([{ key: k, rec: rec }]); }
   function quando(iso) { var d = new Date(iso); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  var TIPOS = { renovar: 'Renovação', aniv: 'Aniversário', resg: 'Resgate', pos: 'Pós-venda (1ª)', pos2: 'Pós-venda (Google)', ret15: 'Lembrete de retoque', retatr: 'Retoque atrasado', retpkg: 'Pacote de retoque', consulta: 'Contato' };
+  var TIPOS = { renovar: 'Renovação', aniv: 'Aniversário', resg: 'Resgate', pos: 'Pós-venda (1ª)', pos2: 'Pós-venda (Google)', conv: 'Conversa resolvida', ret15: 'Lembrete de retoque', retatr: 'Retoque atrasado', retpkg: 'Pacote de retoque', consulta: 'Contato' };
   var MSGS = []; // textos por índice (evita jogar texto longo em atributo)
   function botoes(chave, tipo, cliente, telefone, texto, rotulo) {
     var i = MSGS.push(texto) - 1, t = tel(telefone), u = unidade();
@@ -348,6 +348,37 @@
     });
   }
 
+  // ---------- conversas para resolver hoje ----------
+  // "Feito" usa o mesmo registro das mensagens enviadas (chave loja|conv|id).
+  function blocoConversas(u, c) {
+    var C = window.fastRecepcaoConversas;
+    if (!C) return '';
+    var env = envLer(), abertos = [], feitos = [];
+    (C[u] || []).forEach(function (x) {
+      var k = u + '|conv|' + x.id, rec = env[k], ok = rec && !rec.x;
+      var resp = '';
+      if (x.resposta && !ok) {
+        var i = MSGS.push(x.resposta) - 1;
+        resp = '<button type="button" class="rp-b rp-cp" data-i="' + i + '">📄 Copiar resposta</button>';
+      }
+      var acao = ok
+        ? '<div class="rp-env">✅ Feito em ' + quando(rec.t) + (rec.por ? ' por ' + esc(rec.por) : '') + ' · <a href="#" class="rp-und" data-ek="' + esc(k) + '">desfazer</a></div>'
+        : resp + '<button type="button" class="rp-b rp-ok" data-ek="' + esc(k) + '" data-en="' + esc(x.nome || x.quando) + '" data-tp="conv">✅ Feito</button>';
+      var html = '<div class="rp-l"><div class="rp-t"><div class="rp-nm">' + esc(x.nome || 'Conversa sem nome') + ' · ' + esc(x.tipo) + '</div>' +
+        '<div class="rp-d">' + esc(x.canal) + ' · ' + esc(x.quando) + ' · quem resolve: ' + esc(x.quem || 'Recepção') + '</div>' +
+        '<div class="rp-d">' + esc(x.assunto) + '</div><div class="rp-d"><strong>Fazer:</strong> ' + esc(x.fazer) + '</div>' +
+        (x.resposta && !ok ? '<div class="rp-d"><em>' + esc(x.resposta) + '</em></div>' : '') + '</div><div class="rp-a">' + acao + '</div></div>';
+      (ok ? feitos : abertos).push(html);
+    });
+    var lido = new Date(C.lido_ate), velho = Date.now() - lido.getTime() > 36 * 3600000;
+    var sub = (velho ? '⚠️ <strong>Lista atrasada.</strong> ' : '') + 'Conversas lidas até ' + quando(C.lido_ate) +
+      '. Confira a conversa antes de responder: pode já ter sido resolvida. Nada é enviado sozinho.' +
+      (feitos.length ? ' Feitas: ' + feitos.length + '.' : '') + (SYNC ? '' : ' O "Feito" fica só neste aparelho.');
+    var pl = C.placar && C.placar[u] ? '<div class="rp-d" style="padding:6px 16px 12px"><strong>Placar</strong> (' + esc(C.placar.semana || '') + '): ' + esc(C.placar[u]) + '</div>' : '';
+    return bloco('conversas', '💬 Conversas para resolver hoje', sub, abertos.concat(feitos), 'Nenhuma conversa pendente na última leitura.', 10)
+      .replace(/<span class="rp-n">\d+<\/span>/, '<span class="rp-n">' + abertos.length + '</span>').replace(/<\/section>$/, pl + '</section>');
+  }
+
   function desenhar() {
     var raiz = document.getElementById('tab-clientes');
     if (!raiz || !DADOS) return;
@@ -430,7 +461,7 @@
     }
 
     // historico de envios (60 dias), mais recentes primeiro
-    var env = envLer(), hist = Object.keys(env).filter(function (k) { return k.indexOf(u + '|') === 0 && !env[k].x && pass(env[k].n); }).map(function (k) { return { k: k, r: env[k] }; });
+    var env = envLer(), hist = Object.keys(env).filter(function (k) { return k.indexOf(u + '|') === 0 && env[k].tp !== 'conv' && !env[k].x && pass(env[k].n); }).map(function (k) { return { k: k, r: env[k] }; });
     hist.sort(function (x, y) { return new Date(y.r.t) - new Date(x.r.t); });
     var enviadas = hist.map(function (h) {
       return '<div class="rp-l"><div class="rp-t"><strong>' + esc(bonito(h.r.n)) + '</strong><div class="rp-d">' + esc(TIPOS[h.r.tp] || 'Mensagem') + ' · enviada em ' + quando(h.r.t) + '</div></div><div class="rp-a"><a href="#" class="rp-b rp-cp rp-und" data-ek="' + esc(h.k) + '">desfazer</a></div></div>';
@@ -455,7 +486,7 @@
       (u === 'escova' ? inputCfg('brAmiga', 'Presente para a amiga (aniversário)', c.brAmiga, 'vazio = sem') : '') +
       '</details></div>';
 
-    var secoes =
+    var secoes = blocoConversas(u, c) +
       (qn.length >= 3 ? bloco('consulta', '🔎 Consulta de cliente', 'Qualquer cliente da base, mesmo sem pacote ou aniversário.', consulta, 'Ninguém com esse nome na base.') : '') +
       bloco('renovar', '🔴 Renovar pacote agora', 'Falta 1 sessão. Ofereça a renovação e não deixe sair com a comanda zerada.', renovar, qn ? 'Nenhum encontrado.' : 'Nenhum pacote com 1 sessão restante.') +
       bloco('poucos', '🟡 Pacote acabando', 'Faltam 2 sessões: já vá preparando a renovação.', poucos, qn ? 'Nenhum encontrado.' : 'Nenhum no momento.') +
@@ -515,7 +546,7 @@
 /* blocos de contato */
 .rp-s{--tc:#6b7280;background:var(--surface);border:1px solid var(--border);border-radius:var(--rad);margin:0 0 16px;box-shadow:var(--sombra);overflow:hidden}
 .rp-t-renovar{--tc:#e5484d}.rp-t-poucos{--tc:#f5a524}.rp-t-aniv{--tc:#e93d82}.rp-t-pos{--tc:#7c5cfa}.rp-t-resg{--tc:#f76808}
-.rp-t-retlem,.rp-t-retatr{--tc:#8e4ec6}.rp-t-retpkg{--tc:#12a594}.rp-t-retnunca{--tc:#6e56cf}.rp-t-consulta{--tc:#0090ff}.rp-t-env{--tc:#30a46c}
+.rp-t-retlem,.rp-t-retatr{--tc:#8e4ec6}.rp-t-retpkg{--tc:#12a594}.rp-t-retnunca{--tc:#6e56cf}.rp-t-consulta{--tc:#0090ff}.rp-t-env{--tc:#30a46c}.rp-t-conversas{--tc:#128c7e}
 .rp-sh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 4px;border-top:4px solid var(--tc);background:linear-gradient(color-mix(in srgb,var(--tc) 9%,var(--surface)),var(--surface))}
 .rp-sh h3{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
 .rp-n{min-width:28px;text-align:center;padding:3px 10px;border-radius:999px;background:var(--tc);color:#fff;font-size:12.5px;font-weight:800}
@@ -574,6 +605,7 @@
 
   document.addEventListener('recepcao-dados', function (ev) { DADOS = ev.detail; syncIniciar(DADOS && DADOS.sync); desenhar(); });
   document.addEventListener('recepcao-pacotes', function (ev) { PACOTES = ev.detail; desenhar(); });
+  document.addEventListener('recepcao-conversas', function () { desenhar(); });
   document.addEventListener('click', function (ev) {
     if (ev.target.closest && ev.target.closest('.unid-btn')) setTimeout(desenhar, 80);
     var vb = ev.target.closest && ev.target.closest('.rp-vista');

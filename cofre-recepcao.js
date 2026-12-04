@@ -90,6 +90,7 @@
       window.fastRecepcaoDados = obj;
       document.dispatchEvent(new CustomEvent('recepcao-dados', { detail: obj }));
       carregarPacotes();
+      carregarConversas();
     });
     return cache;
   }
@@ -109,6 +110,22 @@
         document.dispatchEvent(new CustomEvent('recepcao-pacotes', { detail: obj }));
       })
       .catch(function (e) { console.warn('[recepcao] pacotes indisponiveis:', e); });
+  }
+
+  // Conversas para resolver hoje (mesma senha). Arquivo proprio, gravado de
+  // madrugada pelo PC (scripts/recepcao_conversas.py). Se faltar, o bloco avisa.
+  var conversasIniciado = false;
+  function carregarConversas() {
+    if (conversasIniciado) return;
+    conversasIniciado = true;
+    origFetch('data/recepcao_conversas.json.enc?_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (env) { return env ? decifrar(env, lerSenha()) : null; })
+      .then(function (obj) {
+        window.fastRecepcaoConversas = obj;
+        document.dispatchEvent(new CustomEvent('recepcao-conversas', { detail: obj }));
+      })
+      .catch(function (e) { console.warn('[recepcao] conversas indisponiveis:', e); });
   }
 
   // A pagina pede data/dashboard_data.json (Escova) e data/spa/dashboard_data.json.
