@@ -41,7 +41,7 @@ valor de pacote, não arredonde de cabeça.
 1. Toda proposta, parceria, voucher, evento ou preço especial passa pelo Comercial.
 2. **Parceiro na loja:** público do parceiro 10% e equipe 15%; pés e mãos 5% e Spa 10% para os dois.
 3. **Fora da loja, pago pela empresa:** Quick de 15 min a R$ 69,30.
-4. **Fora da loja, pago na hora pelo público:** Quick de 10 min a R$ 49 e escova sem lavagem a R$ 55. Nada abaixo de R$ 49.
+4. **Fora da loja, pago na hora pelo público:** Quick de 10 min a R$ 50 e escova sem lavagem a R$ 55 (Pix ou dinheiro). Nada abaixo de R$ 49.
 5. **Mínimo por profissional por saída:** 8 Quick ou 4 escovas (escova ajustada de 8 para 4: não cabem 8 em 3 horas com folga). Duas saídas abaixo disso, suspende.
 6. **Grátis:** só na estreia, uma vez por parceiro, até 12 Quick e 5 escovas.
 7. **Evento patrocinado:** um por mês por parceiro, até 4 horas, uma profissional de cada loja por vez.
