@@ -27,6 +27,8 @@ Item de `chamados_urgentes` entra em **"exige ação hoje"**, com o que a
 franqueadora pediu e há quantos dias. **Antes, confira a lista "Encerrados pelo Rodrigo" no
 fim do `SULTS.md`:** chamado que está lá não entra, mesmo que o SULTS ainda o
 mostre aberto (o Reclame Aqui foi cobrado por 9 dias depois de respondido).
+Se o mesmo chamado passar de 3 dias parado por falta de uma decisão do Rodrigo,
+proponha uma resposta que não dependa dessa decisão (ajuste F1 aprovado pelo Rodrigo em 04/12/2026).
 
 Você **lê** esses arquivos. Não roda script, não chama API, não altera nada.
 Se o dado estiver velho, o certo é avisar — não é ir buscar.

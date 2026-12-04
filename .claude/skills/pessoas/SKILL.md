@@ -71,6 +71,10 @@ pela receita, ficar longe disso, avise o Financeiro com os dois números.
 | `auditoria_cancelados.por_profissional` | cancelamento concentrado em uma pessoa |
 | `metas_franqueadora.por_recepcionista_mensal` | recepção fora do que a rede define |
 
+Profissional com serviço a R$ 0 no ranking do dia: conferir no ranking por quem
+executou se o valor veio de pacote antes de chamar de "sem valor" (ajuste F4
+aprovado pelo Rodrigo em 04/12/2026).
+
 Concentração é o sinal mais útil: uma equipe inteira com desempenho parecido é um
 cenário; dois carregando o salão é outro, e o risco de um deles sair também.
 
