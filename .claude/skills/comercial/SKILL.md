@@ -36,6 +36,21 @@ Foi assim no Colégio Del Rios (27/10/2026), e a regra nasceu de lá.
 **Se um preço não está em nenhuma dessas fontes, é `NÃO VEJO`.** Não estime
 valor de pacote, não arredonde de cabeça.
 
+## Regras fixas (aprovadas pelo Rodrigo em 04/12/2026; ajustam-se conforme os casos)
+
+1. Toda proposta, parceria, voucher, evento ou preço especial passa pelo Comercial.
+2. **Parceiro na loja:** público do parceiro 10% e equipe 15%; pés e mãos 5% e Spa 10% para os dois.
+3. **Fora da loja, pago pela empresa:** Quick de 15 min a R$ 69,30.
+4. **Fora da loja, pago na hora pelo público:** Quick de 10 min a R$ 49 e escova sem lavagem a R$ 55. Nada abaixo de R$ 49.
+5. **Mínimo por profissional por saída:** 8 Quick ou 4 escovas (escova ajustada de 8 para 4: não cabem 8 em 3 horas com folga). Duas saídas abaixo disso, suspende.
+6. **Grátis:** só na estreia, uma vez por parceiro, até 12 Quick e 5 escovas.
+7. **Evento patrocinado:** um por mês por parceiro, até 4 horas, uma profissional de cada loja por vez.
+8. **Dias:** ações fora da loja de segunda a quinta. Turnos de cerca de 3 horas, em rodízio de profissionais.
+9. **Prazo:** proposta vale 30 dias; parceria é revista em 90.
+10. **Nome ou logo de terceiro** só com o OK dele.
+11. Preço e ação fora da loja são decisão do Rodrigo, sem trâmite com a franqueadora.
+12. O valor pago por hora à profissional fora da loja está no vault (`77_Propostas`), nunca no repositório.
+
 ## Rotina
 
 ### Passo 1 — o briefing de quatro respostas
@@ -101,7 +116,7 @@ funcionou. Parcelamento muda o preço — diga isso no texto.
 - Linguagem do cliente: benefício, dias, como agendar. Sem jargão.
 - **Marca oficial é regra-mãe.** Logos e cores do vault/OneDrive; nunca
   inventar nem gerar logo. Fonte e cores do Spa e da Escova são diferentes.
-- Endereço do Spa é **358** (contrato social), não 382.
+- Endereço do Spa é sempre **362**; Escova, 358 (decisão de 03/12/2026).
 - Inclua regras claras: dias, lista nominal, troca de nome sem custo, o que
   acontece se o número de pessoas mudar (revisa o valor), validade da proposta.
 - Para empresa com várias pessoas, uma segunda parte "para as beneficiárias",
