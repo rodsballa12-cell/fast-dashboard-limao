@@ -3,7 +3,7 @@
 **Data:** 2026-12-03 · **Hora do Conselho:** 01:05
 **Origem:** Conselho noturno · Sincronizada automaticamente pelo
 workflow `conselho_sync.yml`
-**Status inicial:** pendente (aguarda o Rodrigo aprovar)
+**Status inicial:** pendente · **respondida:** não em 04/12
 
 ## Em jogo
 
@@ -29,4 +29,5 @@ Sem prazo automático. Volte a esta decisão no próximo Conselho.
 
 ## Resultado
 
-_(em branco até a revisão)_
+
+**RECUSADA** pelo Rodrigo em 04/12/2026 às 07:51. Nota dele: Não se aplica: os materiais de Natal já estão prontos, não há material novo para a Beleza Boost. Subir anúncio, verba e valor diário são decisão da agência (F3, 04/12). O Marketing só avisa quando o Natal aparecer no ar e diz se a escolha da agência foi boa ou ruim; não pede mais envio de mensagem ao Rodrigo.
