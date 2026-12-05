@@ -977,6 +977,18 @@ def conferir_aniversarios(achados):
         achados.append(("aviso", f"conferencia de aniversarios parada ha {idade.days} dias."))
     if not d.get("registro_ok"):
         achados.append(("aviso", f"conferencia de aniversarios sem o registro da recepcao: {d.get('registro_erro')}"))
+    # A conferencia principal do CRM das recepcoes (WhatsApp lido pelo agente do PC).
+    crm = Path("data/recepcao_crm.json")
+    if not crm.exists():
+        achados.append(("aviso", "data/recepcao_crm.json ausente: a conferencia do CRM das recepcoes no WhatsApp ainda nao rodou no PC (docs/rotinas/recepcao_crm_whatsapp.md)."))
+    else:
+        try:
+            ult = max(json.loads(crm.read_text(encoding="utf-8")))
+            atraso = (_dt.date.today() - _dt.date.fromisoformat(ult)).days
+            if atraso > 2:
+                achados.append(("aviso", f"conferencia do CRM das recepcoes parada: ultimo dia conferido {ult}."))
+        except Exception:  # noqa: BLE001
+            achados.append(("aviso", "data/recepcao_crm.json ilegivel."))
 
 
 def main() -> int:
