@@ -85,6 +85,24 @@ def carrega_metas():
         return {}
 
 
+def conversa_cliente(camp):
+    """Campanhas de conversa com cliente: nome com [MSG] e sem VAGA (Rodrigo, 05/12/2026).
+
+    O CTR de link entra so nelas. Branding nao tem link (34% das exibicoes da Escova e
+    64% das do Spa em 05/12) e derrubava a regua sem motivo; impulsionamento de post
+    nao e conversa; VAGA fala com candidata, nao com cliente.
+    """
+    return [c for c in camp or [] if "[MSG]" in (c.get("nome") or "").upper()
+            and "VAGA" not in (c.get("nome") or "").upper()]
+
+
+def ctr_link_conversa(camp):
+    cs = conversa_cliente(camp)
+    im = sum(c.get("impressoes") or 0 for c in cs)
+    lk = sum(c.get("link_clicks") or 0 for c in cs)
+    return (r2(lk / im * 100) if im else None), im, lk
+
+
 def aplica_metas(dados, mt):
     """Copia as metas aprovadas para `benchmarks` e calcula os dois numeros novos.
 
@@ -103,10 +121,13 @@ def aplica_metas(dados, mt):
     g = (p30.get("gasto") or 0) - (vg.get("gasto_total") or 0)
     cv = (p30.get("conversas_msg") or 0) - (vg.get("conversas") or 0)
     im, lk = p30.get("impressoes") or 0, p30.get("link_clicks")
+    ctr_conv = ctr_link_conversa(m.get("top_campanhas_30d"))[0]
     b.update(cpa_msg_meta=mt.get("cpa_cliente_meta"), cpm_meta=mt.get("cpm_meta"),
              ctr_link_meta=mt.get("ctr_link_meta"), frequency_limite=mt.get("frequency_limite"),
              cpa_cliente_atual_30d=razao(g, cv) if p30 else None,
-             ctr_link_atual_30d=r2(lk / im * 100) if im and lk is not None else None,
+             ctr_link_atual_30d=ctr_conv,
+             ctr_link_todas_30d=r2(lk / im * 100) if im and lk is not None else None,
+             _ctr_link_regra="so campanhas de conversa com cliente ([MSG], sem VAGA); ctr_link_todas_30d inclui branding",
              _metas_origem="config.json > metas_marketing (Rodrigo, 05/12/2026)")
     f = b.get("frequency_atual_30d") or 0
     lim = mt.get("frequency_limite") or 3
@@ -255,7 +276,10 @@ def main():
         cb["cpa_cliente_atual_30d"] = razao(ge + gs, (se_.get("conversas") or 0) + (ss_.get("conversas") or 0))
         cb["cpm_meta"] = eb.get("cpm_meta")
         cb["ctr_link_meta"] = eb.get("ctr_link_meta")
-        cb["ctr_link_atual_30d"] = pp["30d"].get("link_ctr_pct")
+        _, ie, le = ctr_link_conversa(em.get("top_campanhas_30d"))
+        _, is_, ls = ctr_link_conversa(sm.get("top_campanhas_30d"))
+        cb["ctr_link_atual_30d"] = r2((le + ls) / (ie + is_) * 100) if ie + is_ else None
+        cb["ctr_link_todas_30d"] = pp["30d"].get("link_ctr_pct")
         cb["frequency_limite"] = eb.get("frequency_limite")
         cb["_metas_origem"] = "config.json > metas_marketing, combinado pelas duas lojas em scripts/consolida_midias.py"
     C["gerado_em"] = max(E.get("gerado_em") or "", S.get("gerado_em") or "")

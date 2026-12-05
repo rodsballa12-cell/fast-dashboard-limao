@@ -39,7 +39,7 @@ DEF = [
     ("conversa-cliente", "pago", 2, "Conversa que virou cliente", "% das conversas", "pct", "subir",
      "conversa_vira_cliente_meta", "Quantas conversas viraram cliente atendida no Trinks."),
     ("ctr-link", "pago", 3, "CTR de link", "% de cliques no link", "pct", "subir",
-     "ctr_link_meta", "Cliques no link dividido pelas impressões.."),
+     "ctr_link_meta", "Cliques no link divididos pelas impressões, só nos anúncios de conversa com cliente (sem branding, sem vaga, sem impulsionamento de post)."),
     ("cpm", "pago", 4, "CPM", "R$ por mil exibições", "reais", "descer", "cpm_meta", "Custo de mil exibições do anuncio."),
     ("frequencia", "pago", 5, "Frequência", "vezes por pessoa, 30 dias", "numero", "teto", "frequency_limite",
      "Quantas vezes, em média, a mesma pessoa viu o anúncio em 30 dias. Acima do limite o público cansa."),
@@ -58,6 +58,15 @@ DEF = [
     ("google-avaliacoes-novas", "google", 3, "Avaliações novas no Google", "no mês", "numero", "subir",
      "google_avaliacoes_novas_mes_meta", "Avaliações que entraram no mês. O pós-venda da recepção pode levar o link."),
 ]
+
+
+def _conversa_cliente() -> dict:
+    """data/conversa_cliente.json (scripts/conversa_virou_cliente.py, so numeros)."""
+    f = REPO / "data" / "conversa_cliente.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def _dia(s):
@@ -96,6 +105,11 @@ def montar() -> list:
         if av:
             lidos["google-avaliacoes-novas"] = (av.get("novas"), _dia(gb.get("atualizado_em") or d.get("gerado_em")),
                                                 parcial(av, "Google: total de avaliações hoje menos o de 30 dias atrás"))
+        cc = (_conversa_cliente().get("lojas") or {}).get(CHAVE[l]) or {}
+        if cc.get("conversas"):
+            lidos["conversa-cliente"] = (cc.get("pct_viraram"), _dia(_conversa_cliente().get("lido_ate")), parcial(
+                cc, f"WhatsApp da loja × vendas do Trinks: {cc.get('viraram_cliente')} de {cc.get('conversas')} conversas de anúncio"
+                    f" ({cc.get('novas')} novas), {cc.get('em_aberto')} ainda no prazo de 30 dias"))
         metas = cfg.get(CHAVE[l]) or {}
         for mid, bloco, ordem, nome, unid, fmt, sent, ch, defin in DEF:
             if mid in lidos and lidos[mid][0] is not None:
@@ -111,8 +125,8 @@ def montar() -> list:
                 "baseline": FALTA, "baseline_data": FALTA, "baseline_fonte": "",
                 "prazo": "2026-12-31", "estado": "aprovada", "aprovado_em": "05/12/2026",
                 "fonte": fonte, "definicao": defin,
-                "nota": "A Meta não entrega o telefone de quem conversou; sem isso não dá para cruzar com o Trinks automaticamente." if mid == "conversa-cliente" else "",
-                "atualizacao": "Automática, 6 vezes por dia" if mid != "conversa-cliente" else "Sem captura automática",
+                "nota": "A Meta não entrega o telefone; o agente que lê o WhatsApp das lojas marca as conversas que chegaram por anúncio e o sistema cruza com as vendas do Trinks (decisão do Rodrigo, 05/12/2026)." if mid == "conversa-cliente" else "",
+                "atualizacao": "Automática, 6 vezes por dia" if mid != "conversa-cliente" else "Automática, 1 vez por dia (rodada do WhatsApp no PC)",
                 "atualizado_em": agora,
             })
     docs += relatorios(agora)
@@ -275,7 +289,7 @@ def relatorios(agora: int) -> list:
                 _it("Investido", pp.get("gasto"), "reais", g(pa, "gasto"), "neutro"),
                 _it("Conversas iniciadas", pp.get("conversas_msg"), ant=g(pa, "conversas_msg")),
                 _it("Custo por conversa", pp.get("cpa_msg"), "reais", g(pa, "cpa_msg"), "descer"),
-                _it("CTR de link", pp.get("link_ctr_pct"), "pct", g(pa, "link_ctr_pct")),
+                _it("CTR de link (todos os anúncios)", pp.get("link_ctr_pct"), "pct", g(pa, "link_ctr_pct")),
                 _it("CPC de link", pp.get("cpc_link"), "reais", g(pa, "cpc_link"), "descer"),
                 _it("CPC médio (todos os cliques)", pp.get("cpc"), "reais", g(pa, "cpc"), "descer"),
                 _it("Cliques no link", pp.get("link_clicks"), ant=g(pa, "link_clicks")),
