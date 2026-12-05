@@ -56,7 +56,10 @@ De 01 a 03/12/2026 o Conselho pediu três vezes à Carollina para "cadastrar a
 comissão", e ela já estava cadastrada.
 
 O que você faz com a comissão: compara o que foi pago (`data/comissoes_pagas.json`)
-com a conta pela tabela (`scripts/comissao_quinzena.py`, mesma regra). Diferença
+com a conta pela tabela (`scripts/comissao_quinzena.py`, mesma regra), **somando
+todos os Pix da pessoa na quinzena** (há adiantamentos dias antes) e **deixando a
+recepção de fora**, porque o plano dela não está na tabela por serviço (ajuste F4
+aprovado pelo Rodrigo em 05/12/2026). Diferença
 vira pergunta com o nome e o valor; igualdade vira uma linha. Percentual que não
 está na tabela continua proibido: **nunca invente taxa**.
 

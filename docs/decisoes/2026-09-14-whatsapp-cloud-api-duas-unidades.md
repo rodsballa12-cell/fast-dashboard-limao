@@ -68,3 +68,7 @@ perdida por falta de caixa de entrada, e se a recepção conseguiu trabalhar.
 ## Resultado
 
 _(em branco até a revisão)_
+
+## Fechamento (05/12/2026, "fila sim" do Rodrigo)
+
+**SUPERADA** pela decisão de 01/12/2026 (WhatsApp oficial por coexistência), que trata o mesmo assunto e segue aberta.

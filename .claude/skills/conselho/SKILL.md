@@ -244,6 +244,11 @@ extrato da Stone foi pedido 7 vezes. Agora:
 - **Não ressuscite uma expirada por inércia.** Só traga de novo se o dia de hoje
   mostrar que ela ainda custa dinheiro, e aí com dono nomeado e hora marcada.
   Pedido repetido sem dono novo é o defeito que esta regra existe para cortar.
+- **Antes de montar as decisões**, confira a lista "Encerrados pelo Rodrigo" no
+  fim do `SULTS.md` e as notas RECUSADA, revertidas ou "não se aplica" em
+  `docs/decisoes/`. Pedido que ele declarou resolvido ou recusou não volta, nem
+  reformulado (ajuste F6 aprovado pelo Rodrigo em 05/12/2026; em 03/12 duas das três decisões partiam de premissa
+  falsa).
 
 Depois da resposta, a **Memória** registra o desfecho real quando ele acontecer.
 Decisão que não vira nota é decisão que vai ser retomada do zero daqui a dois meses.

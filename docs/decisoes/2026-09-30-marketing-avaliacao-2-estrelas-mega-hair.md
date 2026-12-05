@@ -68,3 +68,7 @@ mega hair no Google ou no Trinks?
 ## Resultado
 
 _(em branco até a revisão — preencher com o que aconteceu de verdade)_
+
+## Fechamento (05/12/2026, "fila sim" do Rodrigo)
+
+**SUPERADA** (abandonada): não houve registro do reparo com a cliente; o assunto não volta.

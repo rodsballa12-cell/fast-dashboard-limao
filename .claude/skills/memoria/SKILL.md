@@ -132,7 +132,9 @@ ou aprendizado (`docs/aprendizados/`); como resumir o contexto.
 depois que o Rodrigo decidiu. Quando ele aprova uma decisão do Conselho, complete
 no mesmo dia a nota criada automaticamente, com "Revisar em", o número esperado e
 o nome de quem executa; na rodada seguinte, confira se o número mudou (ajuste F5
-aprovado pelo Rodrigo em 04/12/2026). Aprendizado quando uma regra se prova reutilizável
+aprovado pelo Rodrigo em 04/12/2026). Faça o mesmo com o que ele aprovar **fora**
+do Conselho (preço, regra comercial, ficha alterada). Antes de cobrar uma decisão
+aprovada, confira se ela não foi revertida depois (ajuste F5 aprovado pelo Rodrigo em 05/12/2026). Aprendizado quando uma regra se prova reutilizável
 além do projeto de origem.
 
 **Nunca:** decide no lugar dele, apaga nota antiga, reescreve o passado, toca
