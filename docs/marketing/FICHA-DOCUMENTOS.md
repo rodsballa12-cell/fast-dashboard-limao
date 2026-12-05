@@ -102,15 +102,14 @@ Nunca redesenhar nem recolorir logo.
 
 **Foto de perfil das redes** (05/12/2026, pedido do Rodrigo: o mesmo ícone em Facebook,
 Instagram e WhatsApp). `marca/perfil/escova-perfil-1080.png` (f preto do logo sobre amarelo
-`#FBD300`) e `marca/perfil/spa-perfil-1080.png` (f branco do logo sobre verde-água `#00A6A4`).
+`#FBD300`) e `marca/perfil/spa-perfil-1080.png`
+(f branco na folha verde-água `#3FB1AF` sobre creme `#F1E2D2`; Rodrigo, 05/12/2026).
 O "f" é recortado do próprio arquivo de logo, sem redesenho. 1080×1080, as três plataformas
 recortam em círculo. Troca é manual em cada app (a Meta não deixa trocar a foto do Instagram
 por API).
 
-**Spa no Natal** (05/12/2026, Rodrigo: "use o de Natal para o spa"): `marca/perfil/spa-perfil-natal-1080.png`,
-o mesmo f preto do logo sobre fundo dourado com brilho, refeito a partir do print da versão de
-Natal que já estava no ar (não havia o arquivo original). Vale nas três plataformas do Spa durante
-a campanha de fim de ano; depois volta o `spa-perfil-1080.png`.
+**Spa no Natal:** a foto não muda; usa o mesmo `spa-perfil-1080.png`. O dourado de Natal é só da Escova
+(Rodrigo, 05/12/2026).
 
 ## Pendências para o Marketing no PC
 
