@@ -1004,6 +1004,14 @@ def _fetch_ig_daily(ig_user_id: str, token: str, hoje: date, fim_offset: int = 0
     ]
 
 
+def _hora_brt(ts: str | None) -> str | None:
+    """Timestamp da Meta ('2026-11-19T21:03:11+0000') -> 'AAAA-MM-DD HH' em Brasilia."""
+    try:
+        return datetime.strptime(ts or "", "%Y-%m-%dT%H:%M:%S%z").astimezone(BRT).strftime("%Y-%m-%d %H")
+    except ValueError:
+        return None
+
+
 def _fetch_ig_media(ig_user_id: str, token: str, hoje: date, conhecidos: set | None = None) -> tuple[list[dict[str, Any]], dict[str, Any] | None, int, dict[str, Any]]:
     """Devolve (top_posts_30d, ultimo_post, posts_na_janela, agregado_30d).
 
@@ -1070,15 +1078,20 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date, conhecidos: set | N
         metrics = ["reach", "saved", "shares", "total_interactions"]
         if mprod == "REELS" or mtype == "VIDEO":
             metrics += ["views", "ig_reels_avg_watch_time"]
+        else:
+            # visitas ao perfil vindas do post: a Meta so aceita em post de feed (reel recusa a chamada inteira)
+            metrics += ["views", "profile_visits"]
 
         insights_dict = {"reach": 0, "saved": 0, "shares": 0, "total_interactions": 0,
-                         "views": 0, "ig_reels_avg_watch_time": 0}
+                         "views": 0, "ig_reels_avg_watch_time": 0, "profile_visits": 0}
         try:
-            ins_resp = _graph_get(
-                f"/{p.get('id')}/insights",
-                {"metric": ",".join(metrics)},
-                token,
-            )
+            try:
+                ins_resp = _graph_get(f"/{p.get('id')}/insights", {"metric": ",".join(metrics)}, token)
+            except Exception:
+                # metrica recusada para este tipo de post: repete so com as basicas
+                base_m = [m for m in metrics if m not in ("profile_visits", "views")] + (
+                    ["views"] if mprod == "REELS" or mtype == "VIDEO" else [])
+                ins_resp = _graph_get(f"/{p.get('id')}/insights", {"metric": ",".join(base_m)}, token)
             for m in ins_resp.get("data", []) or []:
                 name = m.get("name")
                 total = 0
@@ -1103,6 +1116,8 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date, conhecidos: set | N
             "views": insights_dict["views"],
             "total_interactions": insights_dict["total_interactions"],
             "avg_watch_time_ms": insights_dict["ig_reels_avg_watch_time"],
+            "profile_visits": insights_dict["profile_visits"],
+            "hora_brt": _hora_brt(p.get("timestamp")),
             "url": p.get("permalink"),
             "caption_curta": cap[:80],
         })
@@ -1112,14 +1127,14 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date, conhecidos: set | N
     feed = [x for x in na_janela if (x.get("produto") or "").upper() != "REELS"]
 
     def _soma(lst: list[dict[str, Any]]) -> dict[str, Any]:
-        t = {k: sum(int(x.get(k) or 0) for x in lst) for k in ("views", "reach", "total_interactions", "likes", "comments", "saved", "shares")}
+        t = {k: sum(int(x.get(k) or 0) for x in lst) for k in ("views", "reach", "total_interactions", "likes", "comments", "saved", "shares", "profile_visits")}
         t["n"] = len(lst)
         t["taxa_interacao_pct"] = round(t["total_interactions"] / t["reach"] * 100, 2) if t["reach"] else None
         return t
 
     def _top(lst: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return [{k: x.get(k) for k in ("data", "tipo", "produto", "views", "reach", "total_interactions", "likes",
-                                       "comments", "saved", "shares", "url", "caption_curta")}
+                                       "comments", "saved", "shares", "profile_visits", "url", "caption_curta")}
                 for x in sorted(lst, key=lambda x: x.get("views") or x.get("reach") or 0, reverse=True)[:5]]
 
     rv = sum(x["views"] for x in reels)
@@ -1152,10 +1167,11 @@ def _fetch_ig_audience_demografia(ig_user_id: str, token: str) -> dict[str, Any]
     de quem foi ALCANCADO, nao de quem SEGUE) + follower_demographics
     (breakdown dos seguidores) — ambos com metric_type=total_value.
     """
-    saida = {"age_gender": [], "cidades_top10": [], "paises_top5": [], "fonte": None}
+    saida = {"age_gender": [], "genero": [], "cidades_top10": [], "paises_top5": [], "fonte": None}
     # Novos endpoints v22+ (follower_demographics precisa breakdown)
     for metric, chave, breakdown in [
         ("follower_demographics", "age_gender", "age"),
+        ("follower_demographics", "genero", "gender"),
         ("follower_demographics", "cidades_top10", "city"),
         ("follower_demographics", "paises_top5", "country"),
     ]:
@@ -1180,6 +1196,8 @@ def _fetch_ig_audience_demografia(ig_user_id: str, token: str) -> dict[str, Any]
                             continue
                         if chave == "age_gender":
                             saida["age_gender"].append({"faixa": dims[0], "n": n})
+                        elif chave == "genero":
+                            saida["genero"].append({"genero": dims[0], "n": n})
                         elif chave == "cidades_top10":
                             saida["cidades_top10"].append({"cidade": dims[0], "n": n})
                         elif chave == "paises_top5":
@@ -1214,16 +1232,18 @@ def _fetch_ig_stories(ig_user_id: str, token: str) -> dict[str, Any] | None:
     if not stories:
         return {"ativas": 0, "impressions": 0, "reach": 0, "replies": 0, "exits": 0, "taps_forward": 0, "taps_back": 0, "detalhes": []}
 
-    agg = {"views": 0, "reach": 0, "replies": 0, "profile_visits": 0, "navigation_exit": 0, "navigation_forward": 0, "navigation_back": 0}
+    agg = {"views": 0, "reach": 0, "replies": 0, "profile_visits": 0, "shares": 0, "total_interactions": 0,
+           "navigation_exit": 0, "navigation_forward": 0, "navigation_next_story": 0, "navigation_back": 0}
     detalhes = []
     for s in stories[:20]:
         s_id = s.get("id")
-        insights = {"views": 0, "reach": 0, "replies": 0, "profile_visits": 0, "navigation_exit": 0, "navigation_forward": 0, "navigation_back": 0, "navigation_lida": False}
+        insights = {"views": 0, "reach": 0, "replies": 0, "profile_visits": 0, "shares": 0, "total_interactions": 0,
+                    "navigation_exit": 0, "navigation_forward": 0, "navigation_next_story": 0, "navigation_back": 0, "navigation_lida": False}
         # v22+ trocou impressions->views e taps_*/exits -> navigation com breakdown story_navigation_action_type
         try:
             ins = _graph_get(
                 f"/{s_id}/insights",
-                {"metric": "views,reach,replies,profile_visits", "metric_type": "total_value"},
+                {"metric": "views,reach,replies,profile_visits,shares,total_interactions", "metric_type": "total_value"},
                 token,
             )
             for m in ins.get("data", []) or []:
@@ -1264,8 +1284,10 @@ def _fetch_ig_stories(ig_user_id: str, token: str) -> dict[str, Any] | None:
                             v = int(v)
                         except (TypeError, ValueError):
                             v = 0
-                        if tipo in ("TAP_FORWARD", "SWIPE_FORWARD"):
+                        if tipo == "TAP_FORWARD":
                             insights["navigation_forward"] += v
+                        elif tipo == "SWIPE_FORWARD":
+                            insights["navigation_next_story"] += v
                         elif tipo == "TAP_BACK":
                             insights["navigation_back"] += v
                         elif tipo == "TAP_EXIT":
@@ -1300,7 +1322,8 @@ def _acumula_stories(ig: dict[str, Any], stories: dict[str, Any], hoje: date) ->
         h = hist.setdefault(sid, {"id": sid, "data": d.get("data")})
         h["tipo"] = d.get("tipo") or h.get("tipo")
         h["url"] = d.get("url") or h.get("url")
-        for k in ("views", "reach", "replies", "profile_visits", "navigation_exit", "navigation_forward", "navigation_back"):
+        for k in ("views", "reach", "replies", "profile_visits", "shares", "total_interactions",
+                  "navigation_exit", "navigation_forward", "navigation_next_story", "navigation_back"):
             h[k] = max(int(h.get(k) or 0), int(d.get(k) or 0))
         h["navigation_lida"] = bool(h.get("navigation_lida") or d.get("navigation_lida"))
     corte = (hoje - timedelta(days=120)).isoformat()
@@ -1320,8 +1343,12 @@ def _acumula_stories(ig: dict[str, Any], stories: dict[str, Any], hoje: date) ->
         "stories": len(j),
         "views": views,
         "reach": sum(h.get("reach", 0) for h in j),
-        "top": [{"data": h.get("data"), "tipo": h.get("tipo"), "url": h.get("url"), "views": h.get("views", 0),
-                 "reach": h.get("reach", 0), "profile_visits": h.get("profile_visits", 0), "retencao_pct": _ret(h)}
+        "interacoes": sum(h.get("total_interactions", 0) for h in j),
+        "respostas": sum(h.get("replies", 0) for h in j),
+        "compartilhamentos": sum(h.get("shares", 0) for h in j),
+        "top": [{**{k: h.get(k, 0) for k in ("views", "reach", "total_interactions", "profile_visits", "replies", "shares",
+                                             "navigation_forward", "navigation_next_story", "navigation_back", "navigation_exit")},
+                 "data": h.get("data"), "tipo": h.get("tipo"), "url": h.get("url"), "retencao_pct": _ret(h)}
                 for h in sorted(j, key=lambda h: h.get("views", 0), reverse=True)[:5]],
         "cliques_perfil": sum(h.get("profile_visits", 0) for h in j),
         "saidas": saidas,
@@ -1874,8 +1901,8 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
             ph = {x["url"]: x for x in (ig.get("posts_hist") or []) if x.get("url")}
             for x in agreg.pop("_todos", []):
                 if x.get("url"):
-                    ph[x["url"]] = {k: x.get(k) for k in ("data", "produto", "views", "reach", "total_interactions",
-                                                          "likes", "comments", "saved", "shares", "url")}
+                    ph[x["url"]] = {k: x.get(k) for k in ("data", "hora_brt", "tipo", "produto", "views", "reach", "total_interactions",
+                                                          "likes", "comments", "saved", "shares", "profile_visits", "url", "caption_curta")}
             corte = (hoje - timedelta(days=120)).isoformat()
             ig["posts_hist"] = sorted((x for x in ph.values() if (x.get("data") or "") >= corte), key=lambda x: x["data"])
         if ultimo:
