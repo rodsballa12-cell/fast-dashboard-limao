@@ -100,6 +100,13 @@ Georgia, porque foram feitas sem a fonte instalada. **A conferir no PC.**
 
 Nunca redesenhar nem recolorir logo.
 
+**Foto de perfil das redes** (05/12/2026, pedido do Rodrigo: o mesmo ícone em Facebook,
+Instagram e WhatsApp). `marca/perfil/escova-perfil-1080.png` (f preto do logo sobre amarelo
+`#FBD300`) e `marca/perfil/spa-perfil-1080.png` (f branco do logo sobre verde-água `#00A6A4`).
+O "f" é recortado do próprio arquivo de logo, sem redesenho. 1080×1080, as três plataformas
+recortam em círculo. Troca é manual em cada app (a Meta não deixa trocar a foto do Instagram
+por API).
+
 ## Pendências para o Marketing no PC
 
 1. Conferir com o vault `14_Marca_Logos_Oficiais.md` e `15_Sistema_Combo_Duas_Marcas.md`, e corrigir esta ficha.
