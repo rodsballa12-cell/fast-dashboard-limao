@@ -126,7 +126,19 @@ def conferir(dias: int) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dias", type=int, default=7, help="dias fechados para tras (padrao 7)")
+    ap.add_argument("--nomes", metavar="AAAA-MM-DD", nargs="?", const="ontem",
+                    help="so imprime na tela os aniversariantes do dia (padrao ontem), por loja, com telefone; "
+                         "nao grava nada. Uso do agente de atendimento no PC (cofre aberto)")
     a = ap.parse_args()
+    if a.nomes:
+        hoje = dt.datetime.now(BRT).date()
+        d = hoje - dt.timedelta(days=1) if a.nomes == "ontem" else dt.date.fromisoformat(a.nomes)
+        for u, sub in LOJAS.items():
+            aniv = [c for c in _base(sub) if c.get("a") == d.strftime("%d/%m")]
+            print(f"== {u} · {d.strftime('%d/%m')} · {len(aniv)} aniversariante(s)")
+            for c in aniv:
+                print(f"   {c['n']} · {c.get('t') or 'sem telefone'}")
+        return
     s = conferir(a.dias)
     SAIDA.write_text(json.dumps(s, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"[aniversarios] registro_ok={s['registro_ok']} {s['registro_erro']}")
