@@ -30,3 +30,19 @@ Marketing, Passo 3.
 
 ## Desfecho
 (a Memória preenche na revisão)
+
+## Atualização 05/12/2026 — tudo capturado, nada de relatório externo
+
+Pedido do Rodrigo: "não quero nada baseado em relatórios externos; você captura
+tudo e atualiza automaticamente". O placar deixou de usar os números de novembro
+da Beleza Boost. Cada meta agora vem de captura automática (6 leituras por dia):
+
+| Meta | De onde vem |
+|---|---|
+| Visualizações por Reel, salvamentos + compartilhamentos | insights de todos os posts de 30 dias (`instagram.organico_posts_30d`) |
+| Cliques no perfil e retenção dos stories | cada story é guardado enquanto está no ar (`instagram.stories_hist` → `stories_30d`) |
+| Avaliações novas no Google | total de hoje menos o de 30 dias atrás (`google_business.reviews_hist`) |
+
+Stories e avaliações começam a guardar histórico agora: até completar 30 dias o
+número é parcial e o Mapa diz desde quando. "Conversa que virou cliente" segue
+sem captura: a Meta não entrega o telefone de quem conversou.

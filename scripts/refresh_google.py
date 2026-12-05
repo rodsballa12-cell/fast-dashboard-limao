@@ -213,6 +213,29 @@ def _agregar_kpis(serie: list[dict]) -> dict:
     }
 
 
+def _historico_reviews(gb: dict, total: int) -> None:
+    """Guarda o total de avaliacoes de cada dia e calcula as novas em 30 dias.
+
+    O Google so entrega o total acumulado. Avaliacao nova no mes = total de hoje
+    menos o total de 30 dias atras. Enquanto o historico tiver menos de 30 dias,
+    conta desde o primeiro dia guardado e diz isso em `desde`.
+    """
+    hoje = datetime.now(BRT).date()
+    hist = {h["data"]: h["total"] for h in (gb.get("reviews_hist") or []) if isinstance(h, dict) and h.get("data")}
+    hist[hoje.isoformat()] = int(total)
+    corte = (hoje - timedelta(days=60)).isoformat()
+    lista = [{"data": d, "total": t} for d, t in sorted(hist.items()) if d >= corte]
+    gb["reviews_hist"] = lista
+    alvo = (hoje - timedelta(days=30)).isoformat()
+    antes = [h for h in lista if h["data"] <= alvo]
+    ref = antes[-1] if antes else lista[0]
+    gb["avaliacoes_novas_30d"] = {
+        "novas": int(total) - ref["total"],
+        "desde": ref["data"],
+        "completo": bool(antes),
+    }
+
+
 def _merge(base: dict, serie: list[dict], reviews: dict, loc_id: str,
            loc_nome: str | None) -> tuple[dict, dict]:
     """Aplica dados no bloco google_business. Retorna (base atualizada, resumo)."""
@@ -235,6 +258,7 @@ def _merge(base: dict, serie: list[dict], reviews: dict, loc_id: str,
         gb["rating"] = reviews
         resumo["reviews"] = reviews["reviews_total"]
         resumo["estrelas"] = reviews["estrelas_media"]
+        _historico_reviews(gb, reviews["reviews_total"])
 
     if serie or reviews:
         gb["conectado"] = True

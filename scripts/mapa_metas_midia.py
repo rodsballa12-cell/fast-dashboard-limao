@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Gera as metas de midia do Mapa de Campanhas (placar igual ao relatorio da agencia).
+"""Gera as metas de midia do Mapa de Campanhas (placar por loja, tudo capturado automaticamente).
 
 Metas aprovadas pelo Rodrigo em 05/12/2026 (data/config.json > metas_marketing).
 O Mapa de Campanhas (artefato) le a colecao "metas" do banco dele; os documentos
@@ -9,8 +9,11 @@ com o campo `bloco` (pago / organico / google) formam o placar por loja.
 Este script so MONTA os documentos a partir do que o repositorio ja leu:
   - pago: data/<loja>/midias_sociais.json > benchmarks (consolida_midias.py)
   - google: google_business.kpis_30d
-  - organico: so existe no relatorio mensal da agencia (Beleza Boost). O que
-    nao foi lido fica "Falta informar" — nunca estimado a partir dos top posts.
+  - organico: instagram.organico_posts_30d (todos os posts de 30 dias) e
+    instagram.stories_30d (stories guardados a cada leitura, refresh_midias.py)
+  - avaliacoes: google_business.avaliacoes_novas_30d (refresh_google.py)
+Nada vem de relatorio externo (Rodrigo, 05/12/2026). O que a API nao devolveu
+fica "Falta informar" — nunca estimado.
 
 Sem nome de cliente nem valor financeiro de faturamento (o Mapa e publico pelo link).
 
@@ -29,22 +32,14 @@ ARQ = {"E": REPO / "data" / "midias_sociais.json", "S": REPO / "data" / "spa" / 
 CHAVE = {"E": "escova", "S": "spa"}
 FALTA = "Falta informar"
 
-# Relatorio de novembro/2026 da Beleza Boost. So a Escova veio; o Spa fica FALTA.
-AGENCIA_NOV = {
-    "E": {"ctr_link": 0.62, "cpm": 13.45, "frequencia": 2.22, "reel_views": 436, "salvos_compart": 24,
-          "stories_cliques": 54, "stories_retencao": 86.35, "google_rotas": 147, "google_ligacoes": 37,
-          "google_avaliacoes_novas": 2},
-    "S": {},
-}
-
 # (id, bloco, ordem, nome, unidade, formato, sentido, chave da meta, definicao)
 DEF = [
     ("custo-cliente", "pago", 1, "Custo por conversa de cliente", "R$ por conversa, 30 dias, sem VAGA", "reais", "descer",
      "cpa_cliente_meta", "Gasto dos anúncios menos as campanhas de vaga, dividido pelas conversas que não são de vaga. Últimos 30 dias."),
     ("conversa-cliente", "pago", 2, "Conversa que virou cliente", "% das conversas", "pct", "subir",
-     "conversa_vira_cliente_meta", "Quantas conversas viraram cliente atendida no Trinks. Medir dezembro antes de fixar a meta."),
+     "conversa_vira_cliente_meta", "Quantas conversas viraram cliente atendida no Trinks."),
     ("ctr-link", "pago", 3, "CTR de link", "% de cliques no link", "pct", "subir",
-     "ctr_link_meta", "Cliques no link dividido pelas impressões. É a régua do relatório da agência."),
+     "ctr_link_meta", "Cliques no link dividido pelas impressões.."),
     ("cpm", "pago", 4, "CPM", "R$ por mil exibições", "reais", "descer", "cpm_meta", "Custo de mil exibições do anuncio."),
     ("frequencia", "pago", 5, "Frequência", "vezes por pessoa, 30 dias", "numero", "teto", "frequency_limite",
      "Quantas vezes, em média, a mesma pessoa viu o anúncio em 30 dias. Acima do limite o público cansa."),
@@ -63,10 +58,6 @@ DEF = [
     ("google-avaliacoes-novas", "google", 3, "Avaliações novas no Google", "no mês", "numero", "subir",
      "google_avaliacoes_novas_mes_meta", "Avaliações que entraram no mês. O pós-venda da recepção pode levar o link."),
 ]
-BASE_CHAVE = {"ctr-link": "ctr_link", "cpm": "cpm", "frequencia": "frequencia", "reel-views": "reel_views",
-              "salvos-compart": "salvos_compart", "stories-cliques": "stories_cliques",
-              "stories-retencao": "stories_retencao", "google-rotas": "google_rotas",
-              "google-ligacoes": "google_ligacoes", "google-avaliacoes-novas": "google_avaliacoes_novas"}
 
 
 def _dia(s):
@@ -91,30 +82,37 @@ def montar() -> list:
             "google-rotas": (k.get("actions_directions"), _dia(gb.get("dados_ate")), "painel: google_business, 30 dias"),
             "google-ligacoes": (k.get("actions_phone"), _dia(gb.get("dados_ate")), "painel: google_business, 30 dias"),
         }
+        ig = d.get("instagram") or {}
+        po, st, av = ig.get("organico_posts_30d") or {}, ig.get("stories_30d") or {}, gb.get("avaliacoes_novas_30d") or {}
+        dia_ig = _dia(d.get("gerado_em"))
+        def parcial(x, txt):
+            return txt if x.get("completo") else f"{txt} (guardando desde {_dia(x.get('historico_desde') or x.get('desde'))}, 30 dias completos em breve)"
+        if po:
+            lidos["reel-views"] = (po.get("reels_views_media"), dia_ig, "Instagram: média de views dos reels de 30 dias")
+            lidos["salvos-compart"] = (po.get("salvos_compart"), dia_ig, "Instagram: salvamentos + compartilhamentos dos posts de 30 dias")
+        if st:
+            lidos["stories-cliques"] = (st.get("cliques_perfil"), dia_ig, parcial(st, "Instagram: visitas ao perfil vindas dos stories"))
+            lidos["stories-retencao"] = (st.get("retencao_pct"), dia_ig, parcial(st, "Instagram: 1 - saídas ÷ visualizações dos stories"))
+        if av:
+            lidos["google-avaliacoes-novas"] = (av.get("novas"), _dia(gb.get("atualizado_em") or d.get("gerado_em")),
+                                                parcial(av, "Google: total de avaliações hoje menos o de 30 dias atrás"))
         metas = cfg.get(CHAVE[l]) or {}
-        ag = AGENCIA_NOV.get(l) or {}
         for mid, bloco, ordem, nome, unid, fmt, sent, ch, defin in DEF:
-            base = ag.get(BASE_CHAVE.get(mid, ""))
-            if mid in lidos:
+            if mid in lidos and lidos[mid][0] is not None:
                 atual, data, fonte = lidos[mid]
-            elif base is not None:  # ultimo numero lido: o relatorio de novembro da agencia
-                atual, data, fonte = base, "2026-11-30", "relatório de novembro/2026 da Beleza Boost"
             else:
-                atual, data, fonte = None, FALTA, "relatório mensal da agência (Beleza Boost)"
+                atual, data, fonte = None, FALTA, (lidos[mid][2] if mid in lidos else "ainda não capturado automaticamente")
             meta = metas.get(ch)
             docs.append({
                 "id": f"{l.lower()}-mk-{mid}", "loja": l, "bloco": bloco, "ordem": ordem, "nome": nome,
                 "tipo": "Resultado", "unidade": unid, "formato": fmt, "sentido": sent,
                 "meta": meta if meta is not None else FALTA,
                 "atual": atual if atual is not None else FALTA, "atual_data": data if atual is not None else FALTA,
-                "baseline": base if base is not None else FALTA,
-                "baseline_data": "2026-11-30" if base is not None else FALTA,
-                "baseline_fonte": "Relatório de novembro/2026 da Beleza Boost" if base is not None else
-                                  ("O relatório de novembro do Spa ainda não chegou" if l == "S" else FALTA),
+                "baseline": FALTA, "baseline_data": FALTA, "baseline_fonte": "",
                 "prazo": "2026-12-31", "estado": "aprovada", "aprovado_em": "05/12/2026",
                 "fonte": fonte, "definicao": defin,
-                "nota": "Medição começa em dezembro, cruzando as conversas com o Trinks." if mid == "conversa-cliente" else "",
-                "atualizacao": "Diária" if mid in lidos else "Mensal, com o relatório da agência",
+                "nota": "A Meta não entrega o telefone de quem conversou; sem isso não dá para cruzar com o Trinks automaticamente." if mid == "conversa-cliente" else "",
+                "atualizacao": "Automática, 6 vezes por dia" if mid != "conversa-cliente" else "Sem captura automática",
                 "atualizado_em": agora,
             })
     return docs

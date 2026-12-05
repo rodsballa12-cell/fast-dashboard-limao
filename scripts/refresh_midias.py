@@ -1003,8 +1003,12 @@ def _fetch_ig_daily(ig_user_id: str, token: str, hoje: date) -> list[dict[str, A
     ]
 
 
-def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[str, Any]], dict[str, Any] | None, int]:
-    """Devolve (top_posts_30d, ultimo_post, posts_na_janela).
+def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[str, Any]], dict[str, Any] | None, int, dict[str, Any]]:
+    """Devolve (top_posts_30d, ultimo_post, posts_na_janela, agregado_30d).
+
+    agregado_30d soma TODOS os posts da janela (nao so o top 10): reels, views
+    dos reels, salvamentos e compartilhamentos. E a fonte do placar de midia do
+    Mapa (decisao do Rodrigo, 05/12/2026: nada de relatorio externo).
 
     Cada post: reach + like_count + comments_count + saved + shares + plays (reels).
     """
@@ -1014,17 +1018,17 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
             f"/{ig_user_id}/media",
             {
                 "fields": "id,media_type,media_product_type,permalink,caption,timestamp,like_count,comments_count",
-                "limit": 25,
+                "limit": 60,
             },
             token,
         )
     except Exception as e:
         print(f"  [WARN] IG media falhou: {e}", file=sys.stderr)
-        return [], None, 0
+        return [], None, 0, {}
 
     posts = resp.get("data", []) or []
     if not posts:
-        return [], None, 0
+        return [], None, 0, {}
 
     # ultimo post
     ultimo = None
@@ -1100,7 +1104,20 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
         })
 
     top10 = sorted(na_janela, key=lambda x: x["reach"], reverse=True)[:10]
-    return top10, ultimo, len(na_janela)
+    reels = [x for x in na_janela if (x.get("produto") or "").upper() == "REELS"]
+    rv = sum(x["views"] for x in reels)
+    agreg = {
+        "janela": f"{inicio.isoformat()} a {hoje.isoformat()}",
+        "posts": len(na_janela),
+        "reels": len(reels),
+        "reels_views_total": rv,
+        "reels_views_media": round(rv / len(reels)) if reels else None,
+        "salvos": sum(x["saved"] for x in na_janela),
+        "compartilhamentos": sum(x["shares"] for x in na_janela),
+        "salvos_compart": sum(x["saved"] + x["shares"] for x in na_janela),
+        "fonte": "Meta Graph API, insights de cada post dos ultimos 30 dias",
+    }
+    return top10, ultimo, len(na_janela), agreg
 
 
 def _fetch_ig_audience_demografia(ig_user_id: str, token: str) -> dict[str, Any] | None:
@@ -1173,16 +1190,16 @@ def _fetch_ig_stories(ig_user_id: str, token: str) -> dict[str, Any] | None:
     if not stories:
         return {"ativas": 0, "impressions": 0, "reach": 0, "replies": 0, "exits": 0, "taps_forward": 0, "taps_back": 0, "detalhes": []}
 
-    agg = {"views": 0, "reach": 0, "replies": 0, "navigation_exit": 0, "navigation_forward": 0, "navigation_back": 0}
+    agg = {"views": 0, "reach": 0, "replies": 0, "profile_visits": 0, "navigation_exit": 0, "navigation_forward": 0, "navigation_back": 0}
     detalhes = []
     for s in stories[:20]:
         s_id = s.get("id")
-        insights = {"views": 0, "reach": 0, "replies": 0, "navigation_exit": 0, "navigation_forward": 0, "navigation_back": 0}
+        insights = {"views": 0, "reach": 0, "replies": 0, "profile_visits": 0, "navigation_exit": 0, "navigation_forward": 0, "navigation_back": 0, "navigation_lida": False}
         # v22+ trocou impressions->views e taps_*/exits -> navigation com breakdown story_navigation_action_type
         try:
             ins = _graph_get(
                 f"/{s_id}/insights",
-                {"metric": "views,reach,replies", "metric_type": "total_value"},
+                {"metric": "views,reach,replies,profile_visits", "metric_type": "total_value"},
                 token,
             )
             for m in ins.get("data", []) or []:
@@ -1216,7 +1233,8 @@ def _fetch_ig_stories(ig_user_id: str, token: str) -> dict[str, Any] | None:
                         dims = r.get("dimension_values") or []
                         if not dims:
                             continue
-                        tipo = dims[0]  # "TAP_FORWARD"/"TAP_BACK"/"TAP_EXIT"/"SWIPE_FORWARD"
+                        tipo = str(dims[0]).upper()  # "TAP_FORWARD"/"TAP_BACK"/"TAP_EXIT"/"SWIPE_FORWARD"
+                        insights["navigation_lida"] = True
                         v = r.get("value") or 0
                         try:
                             v = int(v)
@@ -1228,10 +1246,11 @@ def _fetch_ig_stories(ig_user_id: str, token: str) -> dict[str, Any] | None:
                             insights["navigation_back"] += v
                         elif tipo == "TAP_EXIT":
                             insights["navigation_exit"] += v
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"  [INFO] IG story {s_id} navigation indisponivel: {str(e)[:120]}", file=sys.stderr)
         for k, v in insights.items():
-            agg[k] += v
+            if k in agg:
+                agg[k] += v
         detalhes.append({
             "id": s_id,
             "tipo": s.get("media_type"),
@@ -1240,6 +1259,44 @@ def _fetch_ig_stories(ig_user_id: str, token: str) -> dict[str, Any] | None:
             **insights,
         })
     return {"ativas": len(stories), **agg, "detalhes": detalhes}
+
+
+def _acumula_stories(ig: dict[str, Any], stories: dict[str, Any], hoje: date) -> None:
+    """Guarda cada story visto e soma os ultimos 30 dias.
+
+    Story some em 24h e a API so mostra os ativos. A rotina roda 6 vezes por
+    dia, entao cada story e lido enquanto esta no ar; aqui fica o maior valor
+    lido de cada um (o numero so cresce). Sem isso nao existe mes de stories.
+    """
+    hist = {h["id"]: h for h in (ig.get("stories_hist") or []) if isinstance(h, dict) and h.get("id")}
+    for d in stories.get("detalhes") or []:
+        sid = d.get("id")
+        if not sid:
+            continue
+        h = hist.setdefault(sid, {"id": sid, "data": d.get("data")})
+        for k in ("views", "reach", "replies", "profile_visits", "navigation_exit", "navigation_forward", "navigation_back"):
+            h[k] = max(int(h.get(k) or 0), int(d.get(k) or 0))
+        h["navigation_lida"] = bool(h.get("navigation_lida") or d.get("navigation_lida"))
+    corte = (hoje - timedelta(days=40)).isoformat()
+    lista = sorted((h for h in hist.values() if (h.get("data") or "") >= corte), key=lambda h: h.get("data") or "")
+    ig["stories_hist"] = lista
+    ini = (hoje - timedelta(days=29)).isoformat()
+    j = [h for h in lista if (h.get("data") or "") >= ini]
+    views = sum(h.get("views", 0) for h in j)
+    com_nav = [h for h in j if h.get("navigation_lida")]
+    v_nav = sum(h.get("views", 0) for h in com_nav)
+    saidas = sum(h.get("navigation_exit", 0) for h in com_nav)
+    desde = lista[0]["data"] if lista else None
+    ig["stories_30d"] = {
+        "stories": len(j),
+        "views": views,
+        "cliques_perfil": sum(h.get("profile_visits", 0) for h in j),
+        "saidas": saidas,
+        "retencao_pct": round((1 - saidas / v_nav) * 100, 1) if v_nav and com_nav else None,
+        "historico_desde": desde,
+        "completo": bool(desde and desde <= ini),
+        "nota": "Retencao = 1 - saidas / visualizacoes, so dos stories em que a Meta devolveu a navegacao.",
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1733,9 +1790,11 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
             _set_if_key(ig, "serie_diaria_30d", serie_ig)
 
         # Media / top posts (agora com likes/comments/saved/shares/plays por post)
-        top10, ultimo, na_janela = _fetch_ig_media(ig_id, token, hoje)
+        top10, ultimo, na_janela, agreg = _fetch_ig_media(ig_id, token, hoje)
         if top10:
             ig["top_posts_30d"] = top10
+        if agreg:
+            ig["organico_posts_30d"] = agreg
         if ultimo:
             ig["ultimo_post"] = ultimo
         _set_if_key(ig, "posts_na_janela", na_janela)
@@ -1751,6 +1810,7 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
         stories = _fetch_ig_stories(ig_id, token)
         if stories is not None:
             ig["stories_insights"] = stories
+            _acumula_stories(ig, stories, hoje)
 
     # ---------- Facebook Page ----------
     page_id = ids.get("facebook_page_id")
