@@ -68,3 +68,14 @@ série diária de 90 dias da Meta Ads e do Instagram, histórico acumulado do Go
 (`serie_hist`), dos posts (`posts_hist`, com leitura única de 31 a 90 dias), dos
 stories (`stories_hist`) e uma fotografia diária dos números que a Meta só entrega
 somados (`snap_hist`). Semana que começa antes do primeiro dia guardado fica vazia.
+
+## Conferência item a item com o modelo da agência (05/12/2026)
+
+Rodrigo: "garanta que tenhamos todos". Entraram o que faltava: seguidores por
+gênero; visitas ao perfil vindas dos posts; melhor dia e melhor horário para postar
+(alcance médio por post, pelos posts guardados); stories com interações, respostas,
+compartilhamentos e a navegação completa (avançar, próximo story, voltar, sair);
+CPC médio e cliques no link nos anúncios; tabelas de campanhas, conjuntos e anúncios
+com todas as colunas do relatório; anúncios por idade; Google separado em computador
+e celular (pesquisa e Maps); gráficos dia a dia (cliques e CTR, conversas e
+investimento, alcance e seguidores, visualizações e ações do Google).

@@ -64,6 +64,7 @@ CAMPOS_PERF = [
     "date", "views_total", "views_maps", "views_search",
     "actions_total", "actions_website", "actions_phone",
     "actions_driving_directions", "actions_messages",
+    "views_search_desktop", "views_search_mobile", "views_maps_desktop", "views_maps_mobile",
 ]
 CAMPOS_REVIEWS = ["total_review_count", "total_review_star_rating"]
 
@@ -136,6 +137,8 @@ def _fetch_performance(loc_id: str, api_key: str, team_id: str) -> list[dict]:
         "actions_phone": int(r[6] or 0),
         "actions_directions": int(r[7] or 0),  # driving_directions -> directions
         "actions_messages": int(r[8] or 0) if len(r) > 8 else 0,
+        **{k: int(r[9 + i] or 0) for i, k in enumerate(("views_search_desktop", "views_search_mobile",
+                                                         "views_maps_desktop", "views_maps_mobile")) if len(r) > 9 + i},
     } for r in rows]
 
 
@@ -166,6 +169,8 @@ def _ler_entrada(entrada: dict) -> tuple[list[dict], dict]:
         "actions_website": int(r[5] or 0), "actions_phone": int(r[6] or 0),
         "actions_directions": int(r[7] or 0),
         "actions_messages": int(r[8] or 0) if len(r) > 8 else 0,
+        **{k: int(r[9 + i] or 0) for i, k in enumerate(("views_search_desktop", "views_search_mobile",
+                                                         "views_maps_desktop", "views_maps_mobile")) if len(r) > 9 + i},
     } for r in perf[1:]]
     rev = entrada.get("reviews") or []
     reviews = {}
@@ -209,6 +214,9 @@ def _agregar_kpis(serie: list[dict]) -> dict:
         "actions_directions": s("actions_directions"),
         "actions_website": s("actions_website"),
         "actions_messages": s("actions_messages"),
+        **{k: sum(x.get(k, 0) for x in serie) for k in ("views_search_desktop", "views_search_mobile",
+                                                         "views_maps_desktop", "views_maps_mobile")
+           if any(k in x for x in serie)},
         "taxa_conversao_pct": round(acoes/max(views,1)*100, 2),
     }
 

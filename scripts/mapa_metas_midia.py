@@ -249,6 +249,7 @@ def relatorios(agora: int) -> list:
                 _it("Comentários", to.get("comments")),
                 _it("Salvamentos", to.get("saved", po.get("salvos"))),
                 _it("Compartilhamentos", to.get("shares", po.get("compartilhamentos"))),
+                _it("Visitas ao perfil", to.get("profile_visits")),
             ]},
             {"id": "reels", "ic": "🎬", "titulo": "Reels", "itens": [
                 _it("Reels", rl.get("n", po.get("reels"))),
@@ -266,6 +267,9 @@ def relatorios(agora: int) -> list:
                 _it("Alcance", st.get("reach")),
                 _it("Retenção", st.get("retencao_pct"), "pct"),
                 _it("Visitas ao perfil", st.get("cliques_perfil")),
+                _it("Interações", st.get("interacoes")),
+                _it("Respostas", st.get("respostas")),
+                _it("Compartilhamentos", st.get("compartilhamentos")),
             ]},
             {"id": "ads", "ic": "📣", "titulo": "Meta Ads", "itens": [
                 _it("Investido", pp.get("gasto"), "reais", g(pa, "gasto"), "neutro"),
@@ -273,6 +277,8 @@ def relatorios(agora: int) -> list:
                 _it("Custo por conversa", pp.get("cpa_msg"), "reais", g(pa, "cpa_msg"), "descer"),
                 _it("CTR de link", pp.get("link_ctr_pct"), "pct", g(pa, "link_ctr_pct")),
                 _it("CPC de link", pp.get("cpc_link"), "reais", g(pa, "cpc_link"), "descer"),
+                _it("CPC médio (todos os cliques)", pp.get("cpc"), "reais", g(pa, "cpc"), "descer"),
+                _it("Cliques no link", pp.get("link_clicks"), ant=g(pa, "link_clicks")),
                 _it("CPM", pp.get("cpm"), "reais", g(pa, "cpm"), "descer"),
                 _it("Impressões", pp.get("impressoes"), ant=g(pa, "impressoes")),
                 _it("Alcance", pp.get("reach"), ant=g(pa, "reach")),
@@ -283,6 +289,10 @@ def relatorios(agora: int) -> list:
                 _it("Visualizações", k.get("views_total")),
                 _it("Na pesquisa", k.get("views_search")),
                 _it("No Maps", k.get("views_maps")),
+                _it("Pesquisa no computador", k.get("views_search_desktop")),
+                _it("Pesquisa no celular", k.get("views_search_mobile")),
+                _it("Maps no computador", k.get("views_maps_desktop")),
+                _it("Maps no celular", k.get("views_maps_mobile")),
                 _it("Cliques no site", k.get("actions_website")),
                 _it("Ligações", k.get("actions_phone")),
                 _it("Pedidos de rota", k.get("actions_directions")),
@@ -297,21 +307,27 @@ def relatorios(agora: int) -> list:
             "posts": {"Postagens": W.contagem(ph), "Visualizações": W.somas(ph, "views"), "Alcance": p_r, "Interações": p_i,
                       "Taxa de interação": W.razao(p_i, p_r, 100), "Curtidas": W.somas(ph, "likes"),
                       "Comentários": W.somas(ph, "comments"), "Salvamentos": W.somas(ph, "saved"),
-                      "Compartilhamentos": W.somas(ph, "shares")},
+                      "Compartilhamentos": W.somas(ph, "shares"), "Visitas ao perfil": W.somas(ph, "profile_visits")},
             "reels": {"Reels": r_n, "Visualizações": r_v, "Média por reel": W.razao(r_v, r_n, 1, 0),
                       "Alcance": W.somas(ph, "reach", filtro=ehr), "Curtidas": W.somas(ph, "likes", filtro=ehr),
                       "Comentários": W.somas(ph, "comments", filtro=ehr), "Salvamentos": W.somas(ph, "saved", filtro=ehr),
                       "Compartilhamentos": W.somas(ph, "shares", filtro=ehr)},
             "stories": {"Stories": W.contagem(sh), "Visualizações": W.somas(sh, "views"), "Alcance": W.somas(sh, "reach"),
                         "Retenção": [round((1 - x / v) * 100, 1) if v and x is not None else None for x, v in zip(s_x, s_v)],
-                        "Visitas ao perfil": W.somas(sh, "profile_visits")},
+                        "Visitas ao perfil": W.somas(sh, "profile_visits"), "Interações": W.somas(sh, "total_interactions"),
+                        "Respostas": W.somas(sh, "replies"), "Compartilhamentos": W.somas(sh, "shares")},
             "ads": {"Investido": a_g, "Conversas iniciadas": a_c, "Custo por conversa": W.razao(a_g, a_c),
                     "CTR de link": W.razao(a_l, a_i, 100), "CPC de link": W.razao(a_g, a_l),
-                    "CPM": W.razao(a_g, a_i, 1000), "Impressões": a_i, "Alcance": a_r},
+                    "CPM": W.razao(a_g, a_i, 1000), "Impressões": a_i, "Alcance": a_r,
+                    "CPC médio (todos os cliques)": W.razao(a_g, WA.somas(ads, "cliques")), "Cliques no link": a_l},
             "google": {"Total de ações": WG.somas(gsh, "actions_total"), "Visualizações": WG.somas(gsh, "views_total"),
                        "Na pesquisa": WG.somas(gsh, "views_search"), "No Maps": WG.somas(gsh, "views_maps"),
                        "Cliques no site": WG.somas(gsh, "actions_website"), "Ligações": WG.somas(gsh, "actions_phone"),
-                       "Pedidos de rota": WG.somas(gsh, "actions_directions"), "Avaliações novas": rev_n,
+                       "Pedidos de rota": WG.somas(gsh, "actions_directions"),
+                       "Pesquisa no computador": WG.somas([x for x in gsh if "views_search_desktop" in x], "views_search_desktop"),
+                       "Pesquisa no celular": WG.somas([x for x in gsh if "views_search_mobile" in x], "views_search_mobile"),
+                       "Maps no computador": WG.somas([x for x in gsh if "views_maps_desktop" in x], "views_maps_desktop"),
+                       "Maps no celular": WG.somas([x for x in gsh if "views_maps_mobile" in x], "views_maps_mobile"), "Avaliações novas": rev_n,
                        "Nota média": None},
         }
         for gr in grupos:
@@ -319,23 +335,91 @@ def relatorios(agora: int) -> list:
                 sm = (SEM.get(gr["id"]) or {}).get(it["n"])
                 it["sem"] = [round(x, 2) if isinstance(x, float) else x for x in sm] if sm and any(x is not None for x in sm) else None
         cap = lambda x: (x.get("caption_curta") or x.get("tipo") or "")[:60]  # noqa: E731
+        def dm(x):
+            dd = _dia(x)
+            return f"{dd[8:10]}/{dd[5:7]}" if dd[:2] == "20" else "–"
+
+        def taxa(x):
+            return round(x["total_interactions"] / x["reach"] * 100, 2) if x.get("reach") and x.get("total_interactions") is not None else None
+
+        lp = lambda x, tit: [tit, x.get("views"), x.get("reach"), x.get("total_interactions"), taxa(x), x.get("likes"),  # noqa: E731
+                              x.get("comments"), x.get("saved"), x.get("shares"), x.get("profile_visits"), dm(x.get("data")), x.get("url")]
+        cp = ["Views", "Alcance", "Interações", "Taxa %", "Curtidas", "Coment.", "Salvos", "Compart.", "Visitas perfil", "Data"]
+        lc = lambda c, nome: [c.get(nome), c.get("conversas_msg"), c.get("cpa_msg"), c.get("gasto"), c.get("ctr_pct"),  # noqa: E731
+                              c.get("cpc") if c.get("cpc") is not None else (round(c["gasto"] / c["cliques"], 2) if c.get("cliques") else None),
+                              c.get("cpm") if c.get("cpm") is not None else (round(c["gasto"] / c["impressoes"] * 1000, 2) if c.get("impressoes") else None),
+                              c.get("reach"), c.get("impressoes"), c.get("frequency"), c.get("cliques"), None]
+        cc = ["Conversas", "R$ por conversa", "Investido R$", "CTR %", "CPC R$", "CPM R$", "Alcance", "Impressões", "Frequência", "Cliques"]
+        por_idade = {}
+        for x in ma.get("demografia_30d") or []:
+            f = por_idade.setdefault(x.get("faixa") or "?", {"impressoes": 0, "reach": 0, "conversas_msg": 0, "gasto": 0.0})
+            for kk in f:
+                f[kk] += x.get(kk) or 0
+        ws = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+        dia_sem, hora = {}, {}
+        for x in ph:
+            try:
+                wd = dt.date.fromisoformat(x["data"][:10]).weekday()
+            except (KeyError, ValueError):
+                continue
+            dia_sem.setdefault(wd, []).append(x.get("reach") or 0)
+            if x.get("hora_brt"):
+                hb = int(x["hora_brt"][-2:])
+                faixa = f"{hb // 3 * 3:02d}h–{hb // 3 * 3 + 3:02d}h"
+                hora.setdefault(faixa, []).append(x.get("reach") or 0)
+        med = lambda v: round(sum(v) / len(v)) if v else None  # noqa: E731
         listas = [
-            {"titulo": "Postagens em destaque", "cols": ["Postagem", "Views", "Alcance", "Interações"],
-             "linhas": [[cap(x), x.get("views"), x.get("reach"), x.get("total_interactions"), x.get("url")] for x in po.get("top_posts") or []]},
-            {"titulo": "Reels em destaque", "cols": ["Reel", "Views", "Alcance", "Interações"],
-             "linhas": [[cap(x), x.get("views"), x.get("reach"), x.get("total_interactions"), x.get("url")] for x in po.get("top_reels") or []]},
-            {"titulo": "Stories em destaque", "cols": ["Story", "Views", "Visitas ao perfil", "Retenção %"],
-             "linhas": [[f"{(x.get('tipo') or 'Story').title()} · {_dia(x.get('data'))[8:10]}/{_dia(x.get('data'))[5:7]}", x.get("views"), x.get("profile_visits"), x.get("retencao_pct"), x.get("url")] for x in st.get("top") or []]},
-            {"titulo": "Campanhas", "cols": ["Campanha", "Investido R$", "Conversas", "R$ por conversa"],
-             "linhas": [[c.get("nome"), c.get("gasto"), c.get("conversas_msg"), c.get("cpa_msg"), None]
-                        for c in sorted(ma.get("top_campanhas_30d") or [], key=lambda c: c.get("gasto") or 0, reverse=True)[:6]]},
-            {"titulo": "Anúncios", "cols": ["Anúncio", "Investido R$", "Conversas", "R$ por conversa"],
-             "linhas": [[a.get("ad"), a.get("gasto"), a.get("conversas_msg"), a.get("cpa_msg"), None]
-                        for a in sorted(ma.get("anuncios_30d") or [], key=lambda a: a.get("gasto") or 0, reverse=True)[:6]]},
+            {"titulo": "Postagens em destaque", "cols": ["Postagem"] + cp,
+             "linhas": [lp(x, cap(x)) for x in po.get("top_posts") or []]},
+            {"titulo": "Reels em destaque", "cols": ["Reel"] + cp,
+             "linhas": [lp(x, cap(x)) for x in po.get("top_reels") or []]},
+            {"titulo": "Stories em destaque", "cols": ["Story", "Views", "Alcance", "Interações", "Visitas perfil", "Respostas",
+                                                       "Compart.", "Retenção %", "Avançar", "Próximo story", "Voltar", "Sair"],
+             "linhas": [[f"{(x.get('tipo') or 'Story').title()} · {dm(x.get('data'))}", x.get("views"), x.get("reach"),
+                         x.get("total_interactions"), x.get("profile_visits"), x.get("replies"), x.get("shares"), x.get("retencao_pct"),
+                         x.get("navigation_forward"), x.get("navigation_next_story"), x.get("navigation_back"), x.get("navigation_exit"),
+                         x.get("url")] for x in st.get("top") or []]},
+            {"titulo": "Melhor dia para postar", "cols": ["Dia", "Alcance médio por post", "Posts"],
+             "linhas": [[ws[k], med(v), len(v), None] for k, v in sorted(dia_sem.items(), key=lambda kv: -(med(kv[1]) or 0))]},
+            {"titulo": "Melhor horário para postar", "cols": ["Horário", "Alcance médio por post", "Posts"],
+             "linhas": [[k, med(v), len(v), None] for k, v in sorted(hora.items(), key=lambda kv: -(med(kv[1]) or 0))]},
+            {"titulo": "Campanhas em destaque", "cols": ["Campanha"] + cc,
+             "linhas": [lc(c, "nome") for c in sorted(ma.get("top_campanhas_30d") or [], key=lambda c: c.get("gasto") or 0, reverse=True)[:8]]},
+            {"titulo": "Conjuntos de anúncios em destaque", "cols": ["Conjunto"] + cc,
+             "linhas": [lc(c, "adset") for c in sorted(ma.get("ad_sets_30d") or [], key=lambda c: c.get("gasto") or 0, reverse=True)[:8]]},
+            {"titulo": "Anúncios em destaque", "cols": ["Anúncio"] + cc,
+             "linhas": [lc(c, "ad") for c in sorted(ma.get("anuncios_30d") or [], key=lambda c: c.get("gasto") or 0, reverse=True)[:8]]},
+            {"titulo": "Anúncios: impressões e alcance por idade", "cols": ["Faixa", "Impressões", "Alcance", "Conversas", "Investido R$"],
+             "linhas": [[k, v["impressoes"], v["reach"], v["conversas_msg"], round(v["gasto"], 2), None] for k, v in sorted(por_idade.items())]},
             {"titulo": "Seguidores por idade", "cols": ["Faixa", "Seguidores"],
-             "linhas": [[x.get("faixa"), x.get("n"), None] for x in (demo.get("age_gender") or [])[:6]]},
+             "linhas": [[x.get("faixa"), x.get("n"), None] for x in sorted(demo.get("age_gender") or [], key=lambda x: x.get("faixa") or "")]},
+            {"titulo": "Seguidores por gênero", "cols": ["Gênero", "Seguidores"],
+             "linhas": [[{"F": "Mulheres", "M": "Homens", "U": "Não informado"}.get(x.get("genero"), x.get("genero")), x.get("n"), None]
+                        for x in demo.get("genero") or []]},
             {"titulo": "Cidades dos seguidores", "cols": ["Cidade", "Seguidores"],
-             "linhas": [[(x.get("cidade") or "").split(",")[0], x.get("n"), None] for x in (demo.get("cidades_top10") or [])[:6]]},
+             "linhas": [[(x.get("cidade") or "").split(",")[0], x.get("n"), None] for x in (demo.get("cidades_top10") or [])[:10]]},
+        ]
+        g30 = list(gb.get("serie_diaria_30d") or [])
+        while g30 and not g30[-1].get("views_search"):  # dia que o Google ainda nao fechou nao e zero
+            g30.pop()
+        a30, g30 = ads[-30:], g30[-30:]
+        i30 = igd[-30:]
+        graficos = [
+            {"titulo": "Meta Ads dia a dia: cliques no link e CTR", "x": [dm(x["data"]) for x in a30],
+             "barras": {"n": "Cliques no link", "v": [x.get("link_clicks") for x in a30]},
+             "linha": {"n": "CTR de link %", "v": [round(x["link_clicks"] / x["impressoes"] * 100, 2) if x.get("impressoes") and "link_clicks" in x else None for x in a30]}},
+            {"titulo": "Meta Ads dia a dia: conversas e investimento", "x": [dm(x["data"]) for x in a30],
+             "barras": {"n": "Conversas", "v": [x.get("conversas_msg") for x in a30]},
+             "linha": {"n": "Investido R$", "v": [x.get("gasto") for x in a30]}},
+            {"titulo": "Instagram dia a dia: alcance e novos seguidores", "x": [dm(x["data"]) for x in i30],
+             "barras": {"n": "Alcance", "v": [x.get("reach") for x in i30]},
+             "linha": {"n": "Novos seguidores", "v": [x.get("novos_seguidores") for x in i30]}},
+            {"titulo": "Google dia a dia: visualizações (pesquisa e Maps)", "x": [dm(x["data"]) for x in g30],
+             "barras": {"n": "Pesquisa", "v": [x.get("views_search") for x in g30]},
+             "linha": {"n": "Maps", "v": [x.get("views_maps") for x in g30]}},
+            {"titulo": "Google dia a dia: ações (site, ligações, rotas)", "x": [dm(x["data"]) for x in g30],
+             "barras": {"n": "Total de ações", "v": [x.get("actions_total") for x in g30]},
+             "linha": {"n": "Pedidos de rota", "v": [x.get("actions_directions") for x in g30]}},
         ]
         out.append({"id": f"{l.lower()}-relatorio", "loja": l, "bloco": "_relatorio", "ordem": 0,
                     "nome": "Relatório de mídia", "tipo": "Relatório", "estado": "aprovada",
@@ -343,6 +427,7 @@ def relatorios(agora: int) -> list:
                     "semanas_ate": ref.isoformat(),
                     "dados_de": _dia(d.get("gerado_em")), "grupos": grupos,
                     "listas": [x for x in listas if x["linhas"]],
+                    "graficos": [x for x in graficos if any(v is not None for v in x["barras"]["v"])],
                     "fonte": "Captura automática: Meta Graph API e Google, 6 vezes por dia",
                     "atualizado_em": agora})
     return out

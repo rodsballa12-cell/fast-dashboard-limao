@@ -20,7 +20,7 @@ não existir na sessão, pare, não invente número, não commite e diga isso na
 ## Passos — para CADA loja
 
 1. Performance diária 30d:
-   `data_query(ds_id="GMB", ds_accounts=[<location_id>], fields=["date","views_total","views_maps","views_search","actions_total","actions_website","actions_phone","actions_driving_directions","actions_messages"], date_range_type="last_30_days", settings={"report_type":"Performance"})`
+   `data_query(ds_id="GMB", ds_accounts=[<location_id>], fields=["date","views_total","views_maps","views_search","actions_total","actions_website","actions_phone","actions_driving_directions","actions_messages","views_search_desktop","views_search_mobile","views_maps_desktop","views_maps_mobile"], date_range_type="last_30_days", settings={"report_type":"Performance"})`
    A primeira linha de `data` é o cabeçalho.
 2. Avaliações:
    `data_query(ds_id="GMB", ds_accounts=[<location_id>], fields=["total_review_count","total_review_star_rating"], date_range_type="last_30_days", settings={"report_type":"ReviewsTotals"})` → `[count, avg_rating]`.
