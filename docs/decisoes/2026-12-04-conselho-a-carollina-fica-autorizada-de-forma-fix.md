@@ -31,3 +31,12 @@ Sem prazo automático. Volte a esta decisão no próximo Conselho.
 
 
 **APROVADA** pelo Rodrigo em 05/12/2026 às 07:25. Executar agora é com quem está em `## Executor`.
+
+## Ajuste do Rodrigo (05/12/2026)
+
+O parabéns de aniversário **não passa pela Carollina**: é rotina diária da
+recepção das duas lojas, pela página da recepção, que já manda todo dia. O que
+fica aprovado desta decisão é a mensagem de acompanhamento do Spa ("como você
+ficou?", 10 dias depois da primeira visita). A conferência diária de que o
+parabéns está saindo é `data/aniversarios_conferencia.json`, lida pelo
+Relacionamento toda noite.

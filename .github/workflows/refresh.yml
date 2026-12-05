@@ -313,6 +313,17 @@ jobs:
           python3 -m pip install -q cryptography 2>/dev/null || python3 -m pip install -q --break-system-packages cryptography
           python3 scripts/recepcao_gerar.py
 
+      # Parabens de aniversario (Rodrigo, 05/12/2026): a recepcao manda pela pagina
+      # e toca "Marcar como enviada"; aqui cruzamos esse registro com os
+      # aniversariantes de cada loja. Grava so numeros, sem nome de cliente.
+      - name: Conferencia do parabens de aniversario
+        if: steps.recency.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          FAST_RECEPCAO_SYNC_URL: ${{ secrets.FAST_RECEPCAO_SYNC_URL }}
+          FAST_RECEPCAO_SYNC_TOKEN: ${{ secrets.FAST_RECEPCAO_SYNC_TOKEN }}
+        run: python3 scripts/conferir_aniversarios.py
+
       - name: Commit e push
         if: steps.recency.outputs.skip != 'true'
         run: |
@@ -324,7 +335,7 @@ jobs:
           # apesar do dashboard ter dados novos.
           # Fix: adicionar cada arquivo individualmente (o `|| true` só cobre o
           # próprio git add, não os outros).
-          for f in recepcao.html data/config.json data/recepcao_clientes.json.enc data/dashboard_data.json.enc \
+          for f in recepcao.html data/config.json data/aniversarios_conferencia.json data/recepcao_clientes.json.enc data/dashboard_data.json.enc \
                    data/clientes_detalhes.json.enc \
                    data/recepcao_ontem.json.enc \
                    data/recepcao_resgate.json.enc \

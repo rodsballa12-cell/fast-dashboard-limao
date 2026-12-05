@@ -958,6 +958,27 @@ def conferir_historico_dias_consolidado(achados, esc, spa, cons, ultimos=7):
                 "O Conselho compara o dia com o mesmo dia da semana por esse histórico."))
 
 
+def conferir_aniversarios(achados):
+    """O parabens de aniversario e rotina da recepcao (05/12/2026). A conferencia
+    (scripts/conferir_aniversarios.py) roda no refresh; se o arquivo envelhecer ou
+    o registro compartilhado parar de responder, ninguem fica sabendo sem isto."""
+    import datetime as _dt
+    f = Path("data/aniversarios_conferencia.json")
+    if not f.exists():
+        achados.append(("aviso", "data/aniversarios_conferencia.json ausente: a conferencia do parabens de aniversario nao rodou."))
+        return
+    try:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        idade = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3))) - _dt.datetime.fromisoformat(d["gerado_em"])
+    except Exception:  # noqa: BLE001
+        achados.append(("aviso", "data/aniversarios_conferencia.json ilegivel."))
+        return
+    if idade.days >= 2:
+        achados.append(("aviso", f"conferencia de aniversarios parada ha {idade.days} dias."))
+    if not d.get("registro_ok"):
+        achados.append(("aviso", f"conferencia de aniversarios sem o registro da recepcao: {d.get('registro_erro')}"))
+
+
 def main() -> int:
     achados: list[tuple[str, str]] = []
 
@@ -1006,6 +1027,7 @@ def main() -> int:
             "\u0022Balc\u00e3o por pessoa\u0022 n\u00e3o vai renderizar e as metas nominais "
             "da recep\u00e7\u00e3o ficam sem acompanhamento."))
 
+    conferir_aniversarios(achados)
     conferir_taxa_comissao(achados)
     conferir_comissoes_quinzena(achados, dash)
     conferir_preco_realizado(achados)
