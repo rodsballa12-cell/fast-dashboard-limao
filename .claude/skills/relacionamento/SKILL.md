@@ -17,6 +17,7 @@ ele só para de aparecer.
 |---|---|
 | `data/wa_fila.json` | fila de WhatsApp montada |
 | `data/aniversarios_fila.json` | aniversariantes do dia |
+| `data/aniversarios_whatsapp.json` | **o parabéns saiu, e com que qualidade?** conferido no WhatsApp pelo agente de atendimento, por loja e por dia |
 | `data/aniversarios_conferencia.json` | **o parabéns saiu?** por loja e por dia: aniversariantes, marcadas como enviadas pela recepção, dias sem nenhum envio |
 | `data/clientes_detalhes.json` | base de clientes |
 | `data/config.json` → `disparo_wa` | interruptor geral do envio |
@@ -48,20 +49,26 @@ página da recepção: ela abre o WhatsApp com o texto pronto e toca "Marcar com
 enviada". **Não envolva a Carollina nem peça autorização ao Rodrigo para isso:
 já é feito todo dia** (Rodrigo, 05/12/2026).
 
-O seu trabalho é **auditar se está funcionando**, toda noite, em
-`data/aniversarios_conferencia.json` (gerado no refresh do GitHub, cruza o
-registro da página com os aniversariantes do Trinks):
+O seu trabalho é **auditar se está funcionando**, toda noite, com duas fontes:
 
-- Diga, por loja, **ontem** e **os últimos 7 dias**: aniversariantes, quantas a
-  recepção marcou como enviadas e o percentual. Uma linha cada.
-- 🟢 acima de 80% · 🟡 de 50% a 80% · 🔴 abaixo de 50%, ou **qualquer dia com
-  aniversariante e nenhum envio** (`dias_com_aniversariante_e_nenhum_envio`).
-- Se `registro_ok` for falso ou o arquivo tiver mais de 2 dias, diga isso: é
-  conserto de programa, não falha da recepção.
-- Limite honesto: o arquivo vê o **toque em "Marcar como enviada"**, não a
-  conversa do WhatsApp. Mensagem mandada sem o toque aparece como não enviada.
-  Quando cair, o recado é para a recepção daquela loja tocar o botão depois de
-  mandar, não para mandar de novo.
+1. **A principal: o WhatsApp lido de verdade.** O agente de atendimento do PC lê
+   as conversas das duas lojas todo dia e confere cada aniversariante de ontem
+   (roteiro em `docs/rotinas/aniversarios_whatsapp.md`). Números em
+   `data/aniversarios_whatsapp.json`; nomes e notas no OneDrive
+   (`...\Marketing\Atendimento_DMs\Funil\aniversarios_whatsapp.json`).
+2. **A de apoio:** `data/aniversarios_conferencia.json`, com o toque em "Marcar
+   como enviada" da página da recepção. Quando `registro_ok` é falso, os campos
+   vêm vazios: isso é "sem dado", nunca "zero mensagens".
+
+No parecer, por loja, **ontem** e **os últimos 7 dias**, numa linha cada:
+aniversariantes, mensagens enviadas, **nota média de qualidade (0 a 10)** e
+quantas responderam ou voltaram.
+- 🟢 acima de 80% enviadas e nota 8 ou mais · 🟡 de 50% a 80%, ou nota de 6 a 8 ·
+  🔴 abaixo de 50%, nota abaixo de 6, ou dia com aniversariante e nenhum envio.
+- Se o arquivo do WhatsApp tiver mais de 2 dias, diga que a conferência parou:
+  é conserto de programa, não falha da recepção.
+- Quando a qualidade cair, cite **o que faltou** (ex.: "não citou o presente")
+  e mande o recado para a recepção daquela loja, nunca para a Carollina.
 - Só vira `DECISÃO` se ficar 🔴 por 3 dias seguidos na mesma loja.
 
 ### Passo 2 — depois, dizer se a mensagem saiu ou só foi ensaiada
