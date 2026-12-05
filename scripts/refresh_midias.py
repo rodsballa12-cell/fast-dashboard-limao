@@ -902,7 +902,7 @@ def _fetch_ig_insights_range(ig_user_id: str, token: str, since: date, until: da
     """
     agg: dict[str, int] = {
         "reach": 0, "profile_views": 0, "novos_seguidores": 0,
-        "profile_activity": 0, "website_clicks": 0,
+        "profile_activity": 0, "website_clicks": 0, "views": 0, "total_interactions": 0,
     }
     since_ts = int(datetime.combine(since, datetime.min.time(), tzinfo=BRT).timestamp())
     until_ts = int(datetime.combine(until, datetime.max.time(), tzinfo=BRT).timestamp())
@@ -935,7 +935,7 @@ def _fetch_ig_insights_range(ig_user_id: str, token: str, since: date, until: da
 
     # 2) metricas com metric_type=total_value (profile_views, profile_activity, website_clicks)
     # profile_activity precisa breakdown=action_type pra separar contact_call/email/site/direcao
-    for metric_name in ("profile_views", "profile_activity", "website_clicks"):
+    for metric_name in ("profile_views", "profile_activity", "website_clicks", "views", "total_interactions"):
         try:
             resp2 = _graph_get(
                 f"/{ig_user_id}/insights",
@@ -1018,7 +1018,7 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
             f"/{ig_user_id}/media",
             {
                 "fields": "id,media_type,media_product_type,permalink,caption,timestamp,like_count,comments_count",
-                "limit": 60,
+                "limit": 100,
             },
             token,
         )
@@ -1105,6 +1105,19 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
 
     top10 = sorted(na_janela, key=lambda x: x["reach"], reverse=True)[:10]
     reels = [x for x in na_janela if (x.get("produto") or "").upper() == "REELS"]
+    feed = [x for x in na_janela if (x.get("produto") or "").upper() != "REELS"]
+
+    def _soma(lst: list[dict[str, Any]]) -> dict[str, Any]:
+        t = {k: sum(int(x.get(k) or 0) for x in lst) for k in ("views", "reach", "total_interactions", "likes", "comments", "saved", "shares")}
+        t["n"] = len(lst)
+        t["taxa_interacao_pct"] = round(t["total_interactions"] / t["reach"] * 100, 2) if t["reach"] else None
+        return t
+
+    def _top(lst: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [{k: x.get(k) for k in ("data", "tipo", "produto", "views", "reach", "total_interactions", "likes",
+                                       "comments", "saved", "shares", "url", "caption_curta")}
+                for x in sorted(lst, key=lambda x: x.get("views") or x.get("reach") or 0, reverse=True)[:5]]
+
     rv = sum(x["views"] for x in reels)
     agreg = {
         "janela": f"{inicio.isoformat()} a {hoje.isoformat()}",
@@ -1115,6 +1128,12 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
         "salvos": sum(x["saved"] for x in na_janela),
         "compartilhamentos": sum(x["shares"] for x in na_janela),
         "salvos_compart": sum(x["saved"] + x["shares"] for x in na_janela),
+        "todos": _soma(na_janela),
+        "feed": _soma(feed),
+        "reels_tot": _soma(reels),
+        "top_posts": _top(na_janela),
+        "top_reels": _top(reels),
+        "limite_api": len(posts) >= 100,
         "fonte": "Meta Graph API, insights de cada post dos ultimos 30 dias",
     }
     return top10, ultimo, len(na_janela), agreg
@@ -1274,6 +1293,8 @@ def _acumula_stories(ig: dict[str, Any], stories: dict[str, Any], hoje: date) ->
         if not sid:
             continue
         h = hist.setdefault(sid, {"id": sid, "data": d.get("data")})
+        h["tipo"] = d.get("tipo") or h.get("tipo")
+        h["url"] = d.get("url") or h.get("url")
         for k in ("views", "reach", "replies", "profile_visits", "navigation_exit", "navigation_forward", "navigation_back"):
             h[k] = max(int(h.get(k) or 0), int(d.get(k) or 0))
         h["navigation_lida"] = bool(h.get("navigation_lida") or d.get("navigation_lida"))
@@ -1287,9 +1308,16 @@ def _acumula_stories(ig: dict[str, Any], stories: dict[str, Any], hoje: date) ->
     v_nav = sum(h.get("views", 0) for h in com_nav)
     saidas = sum(h.get("navigation_exit", 0) for h in com_nav)
     desde = lista[0]["data"] if lista else None
+    def _ret(h: dict[str, Any]) -> float | None:
+        return round((1 - h.get("navigation_exit", 0) / h["views"]) * 100, 1) if h.get("navigation_lida") and h.get("views") else None
+
     ig["stories_30d"] = {
         "stories": len(j),
         "views": views,
+        "reach": sum(h.get("reach", 0) for h in j),
+        "top": [{"data": h.get("data"), "tipo": h.get("tipo"), "url": h.get("url"), "views": h.get("views", 0),
+                 "reach": h.get("reach", 0), "profile_visits": h.get("profile_visits", 0), "retencao_pct": _ret(h)}
+                for h in sorted(j, key=lambda h: h.get("views", 0), reverse=True)[:5]],
         "cliques_perfil": sum(h.get("profile_visits", 0) for h in j),
         "saidas": saidas,
         "retencao_pct": round((1 - saidas / v_nav) * 100, 1) if v_nav and com_nav else None,
@@ -1608,6 +1636,20 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
                 pp[chave] = novo
             else:
                 _update_periodo(base_p, novo)
+        # 30 dias anteriores (fora de por_periodo, que outras telas percorrem):
+        # base da comparacao "vs periodo anterior" do placar do Mapa
+        ini_a, fim_a = hoje - timedelta(days=59), hoje - timedelta(days=30)
+        try:
+            resp_a = _graph_get(
+                f"/{act_id}/insights",
+                {"fields": INSIGHT_FIELDS, "level": "account",
+                 "time_range": json.dumps({"since": _iso(ini_a), "until": _iso(fim_a)})},
+                token,
+            )
+            rows_a = resp_a.get("data") or []
+            meta_ads["anterior_30d"] = _row_to_periodo(rows_a[0] if rows_a else None, "30 dias anteriores", ini_a, fim_a, now_iso)
+        except Exception as e:
+            print(f"  [WARN] Ad insights 30d anterior falhou: {e}", file=sys.stderr)
 
         serie = _fetch_serie_diaria(act_id, token, hoje)
         if serie:
@@ -1746,6 +1788,10 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
         inicio7, fim7 = _janela("last_7d", hoje)
         ins30 = _fetch_ig_insights_range(ig_id, token, inicio30, fim30)
         ins7 = _fetch_ig_insights_range(ig_id, token, inicio7, fim7)
+        # 30 dias anteriores, para a comparacao "vs periodo anterior" do placar
+        ins_ant = _fetch_ig_insights_range(ig_id, token, inicio30 - timedelta(days=30), inicio30 - timedelta(days=1))
+        if ins_ant:
+            ig["organico_30d_anterior"] = {**ins_ant, "janela": f"{(inicio30 - timedelta(days=30)).isoformat()} a {(inicio30 - timedelta(days=1)).isoformat()}"}
 
         # organico_30d: ASSIGNMENT DIRETO (garante que TODOS os campos sao atualizados,
         # nao so os que ja existiam — o _set_if_key congelava novos campos)
@@ -1763,6 +1809,8 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
             org30["reach_dia_medio"] = round(ins30["reach"] / dias, 2)
             org30["profile_activity"] = ins30.get("profile_activity", 0)
             org30["website_clicks"] = ins30.get("website_clicks", 0)
+            org30["views"] = ins30.get("views", 0)
+            org30["total_interactions"] = ins30.get("total_interactions", 0)
             # profile_reposts e profile_replies foram descontinuados em v22+:
             # Meta nao expõe repost/reply agregado por conta, so por post individual.
             # Deixa como None (transparente que nao vem mais da API).

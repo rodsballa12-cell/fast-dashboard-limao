@@ -115,7 +115,118 @@ def montar() -> list:
                 "atualizacao": "Automática, 6 vezes por dia" if mid != "conversa-cliente" else "Sem captura automática",
                 "atualizado_em": agora,
             })
+    docs += relatorios(agora)
     return docs
+
+
+def _it(nome, v, f="numero", ant=None, sentido="subir"):
+    """Um quadradinho do relatorio: nome, valor, formato e o periodo anterior."""
+    return {"n": nome, "v": v, "f": f, "a": ant, "s": sentido}
+
+
+def relatorios(agora: int) -> list:
+    """Um documento por loja com TODOS os indicadores do modelo do relatorio da
+    agencia, capturados pelo proprio painel (Instagram, Reels, Stories, Meta Ads,
+    Google). Vai para a colecao "metas" com bloco "_relatorio"."""
+    out = []
+    for l, arq in ARQ.items():
+        d = json.loads(arq.read_text(encoding="utf-8"))
+        ig, gb = d.get("instagram") or {}, d.get("google_business") or {}
+        o30, oan = ig.get("organico_30d") or {}, ig.get("organico_30d_anterior") or {}
+        po, st = ig.get("organico_posts_30d") or {}, ig.get("stories_30d") or {}
+        to, rl = po.get("todos") or {}, po.get("reels_tot") or {}
+        ma = d.get("meta_ads") or {}
+        pp, pa = ((ma.get("por_periodo") or {}).get("30d") or {}), (ma.get("anterior_30d") or {})
+        k, av = gb.get("kpis_30d") or {}, gb.get("avaliacoes_novas_30d") or {}
+        demo = ig.get("audience_demografia") or {}
+        g = lambda dct, key: dct.get(key) if dct else None  # noqa: E731
+        grupos = [
+            {"id": "perfil", "ic": "👤", "titulo": "Instagram · perfil", "itens": [
+                _it("Seguidores", ig.get("followers")),
+                _it("Novos seguidores", o30.get("novos_seguidores"), ant=g(oan, "novos_seguidores")),
+                _it("Visualizações orgânicas", o30.get("views"), ant=g(oan, "views")),
+                _it("Alcance", o30.get("reach"), ant=g(oan, "reach")),
+                _it("Visitas ao perfil", o30.get("profile_views"), ant=g(oan, "profile_views")),
+                _it("Cliques no site", o30.get("website_clicks"), ant=g(oan, "website_clicks")),
+            ]},
+            {"id": "posts", "ic": "🖼️", "titulo": "Postagens (feed + reels)", "itens": [
+                _it("Postagens", to.get("n", po.get("posts"))),
+                _it("Visualizações", to.get("views")),
+                _it("Alcance", to.get("reach")),
+                _it("Interações", to.get("total_interactions")),
+                _it("Taxa de interação", to.get("taxa_interacao_pct"), "pct"),
+                _it("Curtidas", to.get("likes")),
+                _it("Comentários", to.get("comments")),
+                _it("Salvamentos", to.get("saved", po.get("salvos"))),
+                _it("Compartilhamentos", to.get("shares", po.get("compartilhamentos"))),
+            ]},
+            {"id": "reels", "ic": "🎬", "titulo": "Reels", "itens": [
+                _it("Reels", rl.get("n", po.get("reels"))),
+                _it("Visualizações", rl.get("views", po.get("reels_views_total"))),
+                _it("Média por reel", po.get("reels_views_media")),
+                _it("Alcance", rl.get("reach")),
+                _it("Curtidas", rl.get("likes")),
+                _it("Comentários", rl.get("comments")),
+                _it("Salvamentos", rl.get("saved")),
+                _it("Compartilhamentos", rl.get("shares")),
+            ]},
+            {"id": "stories", "ic": "⭕", "titulo": "Stories", "parcial": None if st.get("completo") else (st.get("historico_desde") or "hoje"), "itens": [
+                _it("Stories", st.get("stories")),
+                _it("Visualizações", st.get("views")),
+                _it("Alcance", st.get("reach")),
+                _it("Retenção", st.get("retencao_pct"), "pct"),
+                _it("Visitas ao perfil", st.get("cliques_perfil")),
+            ]},
+            {"id": "ads", "ic": "📣", "titulo": "Meta Ads", "itens": [
+                _it("Investido", pp.get("gasto"), "reais", g(pa, "gasto"), "neutro"),
+                _it("Conversas iniciadas", pp.get("conversas_msg"), ant=g(pa, "conversas_msg")),
+                _it("Custo por conversa", pp.get("cpa_msg"), "reais", g(pa, "cpa_msg"), "descer"),
+                _it("CTR de link", pp.get("link_ctr_pct"), "pct", g(pa, "link_ctr_pct")),
+                _it("CPC de link", pp.get("cpc_link"), "reais", g(pa, "cpc_link"), "descer"),
+                _it("CPM", pp.get("cpm"), "reais", g(pa, "cpm"), "descer"),
+                _it("Impressões", pp.get("impressoes"), ant=g(pa, "impressoes")),
+                _it("Alcance", pp.get("reach"), ant=g(pa, "reach")),
+                _it("Frequência", pp.get("frequency"), "dec", g(pa, "frequency"), "neutro"),
+            ]},
+            {"id": "google", "ic": "📍", "titulo": "Google Meu Negócio", "itens": [
+                _it("Total de ações", k.get("actions_total")),
+                _it("Visualizações", k.get("views_total")),
+                _it("Na pesquisa", k.get("views_search")),
+                _it("No Maps", k.get("views_maps")),
+                _it("Cliques no site", k.get("actions_website")),
+                _it("Ligações", k.get("actions_phone")),
+                _it("Pedidos de rota", k.get("actions_directions")),
+                _it("Avaliações novas", av.get("novas")),
+                _it("Nota média", (gb.get("rating") or {}).get("estrelas_media"), "dec"),
+            ]},
+        ]
+        cap = lambda x: (x.get("caption_curta") or x.get("tipo") or "")[:60]  # noqa: E731
+        listas = [
+            {"titulo": "Postagens em destaque", "cols": ["Postagem", "Views", "Alcance", "Interações"],
+             "linhas": [[cap(x), x.get("views"), x.get("reach"), x.get("total_interactions"), x.get("url")] for x in po.get("top_posts") or []]},
+            {"titulo": "Reels em destaque", "cols": ["Reel", "Views", "Alcance", "Interações"],
+             "linhas": [[cap(x), x.get("views"), x.get("reach"), x.get("total_interactions"), x.get("url")] for x in po.get("top_reels") or []]},
+            {"titulo": "Stories em destaque", "cols": ["Story", "Views", "Visitas ao perfil", "Retenção %"],
+             "linhas": [[f"{(x.get('tipo') or 'Story').title()} · {_dia(x.get('data'))[8:10]}/{_dia(x.get('data'))[5:7]}", x.get("views"), x.get("profile_visits"), x.get("retencao_pct"), x.get("url")] for x in st.get("top") or []]},
+            {"titulo": "Campanhas", "cols": ["Campanha", "Investido R$", "Conversas", "R$ por conversa"],
+             "linhas": [[c.get("nome"), c.get("gasto"), c.get("conversas_msg"), c.get("cpa_msg"), None]
+                        for c in sorted(ma.get("top_campanhas_30d") or [], key=lambda c: c.get("gasto") or 0, reverse=True)[:6]]},
+            {"titulo": "Anúncios", "cols": ["Anúncio", "Investido R$", "Conversas", "R$ por conversa"],
+             "linhas": [[a.get("ad"), a.get("gasto"), a.get("conversas_msg"), a.get("cpa_msg"), None]
+                        for a in sorted(ma.get("anuncios_30d") or [], key=lambda a: a.get("gasto") or 0, reverse=True)[:6]]},
+            {"titulo": "Seguidores por idade", "cols": ["Faixa", "Seguidores"],
+             "linhas": [[x.get("faixa"), x.get("n"), None] for x in (demo.get("age_gender") or [])[:6]]},
+            {"titulo": "Cidades dos seguidores", "cols": ["Cidade", "Seguidores"],
+             "linhas": [[(x.get("cidade") or "").split(",")[0], x.get("n"), None] for x in (demo.get("cidades_top10") or [])[:6]]},
+        ]
+        out.append({"id": f"{l.lower()}-relatorio", "loja": l, "bloco": "_relatorio", "ordem": 0,
+                    "nome": "Relatório de mídia", "tipo": "Relatório", "estado": "aprovada",
+                    "janela": "últimos 30 dias", "comparado_com": "30 dias anteriores",
+                    "dados_de": _dia(d.get("gerado_em")), "grupos": grupos,
+                    "listas": [x for x in listas if x["linhas"]],
+                    "fonte": "Captura automática: Meta Graph API e Google, 6 vezes por dia",
+                    "atualizado_em": agora})
+    return out
 
 
 def main() -> None:
@@ -129,7 +240,7 @@ def main() -> None:
         (out / f"{x['id']}.json").write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"[mapa_metas_midia] {len(docs)} metas em {out}")
     for x in docs:
-        print(f"  {x['id']}: agora {x['atual']} · meta {x['meta']}")
+        print(f"  {x['id']}: agora {x.get('atual', '-')} · meta {x.get('meta', '-')}")
 
 
 if __name__ == "__main__":
