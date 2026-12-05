@@ -119,9 +119,77 @@ def montar() -> list:
     return docs
 
 
-def _it(nome, v, f="numero", ant=None, sentido="subir"):
-    """Um quadradinho do relatorio: nome, valor, formato e o periodo anterior."""
-    return {"n": nome, "v": v, "f": f, "a": ant, "s": sentido}
+def _it(nome, v, f="numero", ant=None, sentido="subir", sem=None):
+    """Um quadradinho do relatorio: nome, valor, formato, periodo anterior e as
+    ultimas 12 semanas (mais antiga primeiro; None = semana sem dado guardado)."""
+    return {"n": nome, "v": v, "f": f, "a": ant, "s": sentido, "sem": sem}
+
+
+SEMANAS = 12
+
+
+class Semanas:
+    """Agrupa series dia a dia em 12 blocos de 7 dias terminando em `ref`."""
+
+    def __init__(self, ref: dt.date):
+        self.ref = ref
+
+    def _cobre(self, linhas, out):
+        """Semana que comeca antes do primeiro dia guardado fica None (semana pela metade)."""
+        datas = [x.get("data") for x in linhas or [] if x.get("data")]
+        if not datas:
+            return [None] * SEMANAS
+        ini = min(datas)[:10]
+        for i in range(SEMANAS):
+            comeco = (self.ref - dt.timedelta(days=7 * (SEMANAS - 1 - i) + 6)).isoformat()
+            if comeco < ini:
+                out[i] = None
+            elif out[i] is None:
+                out[i] = 0
+        return out
+
+    def _k(self, dia: str):
+        try:
+            d = dt.date.fromisoformat((dia or "")[:10])
+        except ValueError:
+            return None
+        k = (self.ref - d).days // 7
+        return SEMANAS - 1 - k if 0 <= k < SEMANAS and d <= self.ref else None
+
+    def somas(self, linhas, *campos, filtro=None):
+        """Soma por semana; semana sem nenhuma linha fica None."""
+        out = [None] * SEMANAS
+        for x in linhas or []:
+            if filtro and not filtro(x):
+                continue
+            k = self._k(x.get("data"))
+            if k is None:
+                continue
+            out[k] = (out[k] or 0) + sum(float(x.get(c) or 0) for c in campos)
+        return self._cobre(linhas, out)
+
+    def contagem(self, linhas, filtro=None):
+        out = [None] * SEMANAS
+        for x in linhas or []:
+            if filtro and not filtro(x):
+                continue
+            k = self._k(x.get("data"))
+            if k is not None:
+                out[k] = (out[k] or 0) + 1
+        return self._cobre(linhas, out)
+
+    def razao(self, a, b, mult=1.0, casas=2):
+        return [round(x / y * mult, casas) if x is not None and y else None for x, y in zip(a, b)]
+
+    def foto(self, linhas, campo):
+        """Ultimo valor guardado ate o fim de cada semana (numeros acumulados)."""
+        out = [None] * SEMANAS
+        for i in range(SEMANAS):
+            fim = (self.ref - dt.timedelta(days=7 * (SEMANAS - 1 - i))).isoformat()
+            antes = [x for x in linhas or [] if (x.get("data") or "") <= fim and x.get(campo) is not None]
+            if antes and antes[-1]["data"] > (dt.date.fromisoformat(fim) - dt.timedelta(days=7)).isoformat():
+                out[i] = antes[-1][campo]
+        return out
 
 
 def relatorios(agora: int) -> list:
@@ -140,6 +208,28 @@ def relatorios(agora: int) -> list:
         k, av = gb.get("kpis_30d") or {}, gb.get("avaliacoes_novas_30d") or {}
         demo = ig.get("audience_demografia") or {}
         g = lambda dct, key: dct.get(key) if dct else None  # noqa: E731
+        ref = dt.date.fromisoformat(_dia(d.get("gerado_em"))) - dt.timedelta(days=1)
+        W = Semanas(ref)
+        ads = ma.get("serie_diaria_90d") or ma.get("serie_diaria_30d") or []
+        ult = lambda lst: Semanas(min(ref, dt.date.fromisoformat(max(x["data"] for x in lst)[:10]))) if lst else W  # noqa: E731
+        WA = ult(ads)
+        a_g, a_i = WA.somas(ads, "gasto"), WA.somas(ads, "impressoes")
+        a_l = WA.somas([x for x in ads if "link_clicks" in x], "link_clicks")
+        a_c, a_r = WA.somas(ads, "conversas_msg"), WA.somas(ads, "reach")
+        igd = ig.get("serie_diaria_90d") or ig.get("serie_diaria_30d") or []
+        WI = ult(igd)
+        ph, sh = ig.get("posts_hist") or [], ig.get("stories_hist") or []
+        snap = ig.get("snap_hist") or []
+        ehr = lambda x: (x.get("produto") or "").upper() == "REELS"  # noqa: E731
+        p_r, p_i = W.somas(ph, "reach"), W.somas(ph, "total_interactions")
+        r_v, r_n = W.somas(ph, "views", filtro=ehr), W.contagem(ph, filtro=ehr)
+        nav = lambda x: x.get("navigation_lida")  # noqa: E731
+        s_v, s_x = W.somas(sh, "views", filtro=nav), W.somas(sh, "navigation_exit", filtro=nav)
+        gsh = gb.get("serie_hist") or gb.get("serie_diaria_30d") or []
+        WG = Semanas(dt.date.fromisoformat(gb["dados_ate"][:10])) if gb.get("dados_ate") else W
+        rh = gb.get("reviews_hist") or []
+        rev = W.foto(rh, "total")
+        rev_n = [None] + [b - a if a is not None and b is not None else None for a, b in zip(rev, rev[1:])]
         grupos = [
             {"id": "perfil", "ic": "👤", "titulo": "Instagram · perfil", "itens": [
                 _it("Seguidores", ig.get("followers")),
@@ -200,6 +290,34 @@ def relatorios(agora: int) -> list:
                 _it("Nota média", (gb.get("rating") or {}).get("estrelas_media"), "dec"),
             ]},
         ]
+        SEM = {
+            "perfil": {"Seguidores": W.foto(snap, "followers"), "Novos seguidores": WI.somas(igd, "novos_seguidores"),
+                       "Visualizações orgânicas": W.foto(snap, "views_30d"), "Alcance": WI.somas(igd, "reach"),
+                       "Visitas ao perfil": W.foto(snap, "profile_views_30d"), "Cliques no site": W.foto(snap, "website_clicks_30d")},
+            "posts": {"Postagens": W.contagem(ph), "Visualizações": W.somas(ph, "views"), "Alcance": p_r, "Interações": p_i,
+                      "Taxa de interação": W.razao(p_i, p_r, 100), "Curtidas": W.somas(ph, "likes"),
+                      "Comentários": W.somas(ph, "comments"), "Salvamentos": W.somas(ph, "saved"),
+                      "Compartilhamentos": W.somas(ph, "shares")},
+            "reels": {"Reels": r_n, "Visualizações": r_v, "Média por reel": W.razao(r_v, r_n, 1, 0),
+                      "Alcance": W.somas(ph, "reach", filtro=ehr), "Curtidas": W.somas(ph, "likes", filtro=ehr),
+                      "Comentários": W.somas(ph, "comments", filtro=ehr), "Salvamentos": W.somas(ph, "saved", filtro=ehr),
+                      "Compartilhamentos": W.somas(ph, "shares", filtro=ehr)},
+            "stories": {"Stories": W.contagem(sh), "Visualizações": W.somas(sh, "views"), "Alcance": W.somas(sh, "reach"),
+                        "Retenção": [round((1 - x / v) * 100, 1) if v and x is not None else None for x, v in zip(s_x, s_v)],
+                        "Visitas ao perfil": W.somas(sh, "profile_visits")},
+            "ads": {"Investido": a_g, "Conversas iniciadas": a_c, "Custo por conversa": W.razao(a_g, a_c),
+                    "CTR de link": W.razao(a_l, a_i, 100), "CPC de link": W.razao(a_g, a_l),
+                    "CPM": W.razao(a_g, a_i, 1000), "Impressões": a_i, "Alcance": a_r},
+            "google": {"Total de ações": WG.somas(gsh, "actions_total"), "Visualizações": WG.somas(gsh, "views_total"),
+                       "Na pesquisa": WG.somas(gsh, "views_search"), "No Maps": WG.somas(gsh, "views_maps"),
+                       "Cliques no site": WG.somas(gsh, "actions_website"), "Ligações": WG.somas(gsh, "actions_phone"),
+                       "Pedidos de rota": WG.somas(gsh, "actions_directions"), "Avaliações novas": rev_n,
+                       "Nota média": None},
+        }
+        for gr in grupos:
+            for it in gr["itens"]:
+                sm = (SEM.get(gr["id"]) or {}).get(it["n"])
+                it["sem"] = [round(x, 2) if isinstance(x, float) else x for x in sm] if sm and any(x is not None for x in sm) else None
         cap = lambda x: (x.get("caption_curta") or x.get("tipo") or "")[:60]  # noqa: E731
         listas = [
             {"titulo": "Postagens em destaque", "cols": ["Postagem", "Views", "Alcance", "Interações"],
@@ -222,6 +340,7 @@ def relatorios(agora: int) -> list:
         out.append({"id": f"{l.lower()}-relatorio", "loja": l, "bloco": "_relatorio", "ordem": 0,
                     "nome": "Relatório de mídia", "tipo": "Relatório", "estado": "aprovada",
                     "janela": "últimos 30 dias", "comparado_com": "30 dias anteriores",
+                    "semanas_ate": ref.isoformat(),
                     "dados_de": _dia(d.get("gerado_em")), "grupos": grupos,
                     "listas": [x for x in listas if x["linhas"]],
                     "fonte": "Captura automática: Meta Graph API e Google, 6 vezes por dia",

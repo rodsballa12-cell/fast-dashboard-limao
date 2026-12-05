@@ -268,9 +268,9 @@ def _fetch_ad_insights(act_id: str, token: str, hoje: date, now_iso: str) -> dic
     return saida
 
 
-def _fetch_serie_diaria(act_id: str, token: str, hoje: date) -> list[dict[str, Any]]:
-    """Serie diaria dos ultimos 30 dias (time_increment=1). Falha -> lista vazia."""
-    inicio, fim = _janela("last_30d", hoje)
+def _fetch_serie_diaria(act_id: str, token: str, hoje: date, dias: int = 30) -> list[dict[str, Any]]:
+    """Serie diaria dos ultimos `dias` dias (time_increment=1). Falha -> lista vazia."""
+    inicio, fim = hoje - timedelta(days=dias - 1), hoje
     try:
         rows: list[dict[str, Any]] = []
         params = {
@@ -283,7 +283,7 @@ def _fetch_serie_diaria(act_id: str, token: str, hoje: date) -> list[dict[str, A
         resp = _graph_get(f"/{act_id}/insights", params, token)
         rows.extend(resp.get("data", []))
         # paginacao caso passe do limit
-        while resp.get("paging", {}).get("next") and len(rows) < 40:
+        while resp.get("paging", {}).get("next") and len(rows) < dias + 10:
             try:
                 if HAS_REQUESTS:
                     r = requests.get(resp["paging"]["next"], timeout=REQ_TIMEOUT)
@@ -318,6 +318,7 @@ def _fetch_serie_diaria(act_id: str, token: str, hoje: date) -> list[dict[str, A
             "reach": reach,
             "conversas_msg": conversas,
             "cpa_msg": cpa,
+            "link_clicks": int(_actions_val(r.get("actions"), "link_click")),
         })
     saida.sort(key=lambda x: x["data"])
     return saida
@@ -961,13 +962,13 @@ def _fetch_ig_insights_range(ig_user_id: str, token: str, since: date, until: da
     return agg
 
 
-def _fetch_ig_daily(ig_user_id: str, token: str, hoje: date) -> list[dict[str, Any]]:
-    """Serie diaria de reach + follower_count nos ultimos 30d.
+def _fetch_ig_daily(ig_user_id: str, token: str, hoje: date, fim_offset: int = 0) -> list[dict[str, Any]]:
+    """Serie diaria de reach + follower_count em 30 dias (terminando `fim_offset` dias antes de hoje).
 
     profile_views nao entra na serie diaria: com metric_type=total_value o Meta
     retorna um unico total pro periodo, sem breakdown por dia.
     """
-    inicio, fim = _janela("last_30d", hoje)
+    inicio, fim = _janela("last_30d", hoje - timedelta(days=fim_offset))
     try:
         resp = _graph_get(
             f"/{ig_user_id}/insights",
@@ -1003,7 +1004,7 @@ def _fetch_ig_daily(ig_user_id: str, token: str, hoje: date) -> list[dict[str, A
     ]
 
 
-def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[str, Any]], dict[str, Any] | None, int, dict[str, Any]]:
+def _fetch_ig_media(ig_user_id: str, token: str, hoje: date, conhecidos: set | None = None) -> tuple[list[dict[str, Any]], dict[str, Any] | None, int, dict[str, Any]]:
     """Devolve (top_posts_30d, ultimo_post, posts_na_janela, agregado_30d).
 
     agregado_30d soma TODOS os posts da janela (nao so o top 10): reels, views
@@ -1043,6 +1044,7 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
 
     # Para cada post na janela, puxa insights (reach + saved + shares + plays/reels)
     na_janela: list[dict[str, Any]] = []
+    antigos: list[dict[str, Any]] = []
     for p in posts:
         ts = (p.get("timestamp") or "")[:10]
         if not ts:
@@ -1051,7 +1053,9 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
             d_post = datetime.strptime(ts, "%Y-%m-%d").date()
         except ValueError:
             continue
-        if d_post < inicio:
+        antigo = d_post < inicio
+        # posts de 31 a 90 dias: le uma vez so (backfill da tendencia semanal) e congela
+        if antigo and (d_post < hoje - timedelta(days=90) or p.get("permalink") in (conhecidos or set())):
             continue
 
         mtype = (p.get("media_type") or "").upper()
@@ -1087,7 +1091,7 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
             print(f"  [WARN] IG insights post {p.get('id')} falhou: {e}", file=sys.stderr)
 
         cap = (p.get("caption") or "").strip().replace("\n", " ")
-        na_janela.append({
+        (antigos if antigo else na_janela).append({
             "data": ts,
             "tipo": p.get("media_type"),
             "produto": p.get("media_product_type"),
@@ -1134,6 +1138,7 @@ def _fetch_ig_media(ig_user_id: str, token: str, hoje: date) -> tuple[list[dict[
         "top_posts": _top(na_janela),
         "top_reels": _top(reels),
         "limite_api": len(posts) >= 100,
+        "_todos": na_janela + antigos,
         "fonte": "Meta Graph API, insights de cada post dos ultimos 30 dias",
     }
     return top10, ultimo, len(na_janela), agreg
@@ -1298,7 +1303,7 @@ def _acumula_stories(ig: dict[str, Any], stories: dict[str, Any], hoje: date) ->
         for k in ("views", "reach", "replies", "profile_visits", "navigation_exit", "navigation_forward", "navigation_back"):
             h[k] = max(int(h.get(k) or 0), int(d.get(k) or 0))
         h["navigation_lida"] = bool(h.get("navigation_lida") or d.get("navigation_lida"))
-    corte = (hoje - timedelta(days=40)).isoformat()
+    corte = (hoje - timedelta(days=120)).isoformat()
     lista = sorted((h for h in hist.values() if (h.get("data") or "") >= corte), key=lambda h: h.get("data") or "")
     ig["stories_hist"] = lista
     ini = (hoje - timedelta(days=29)).isoformat()
@@ -1652,6 +1657,10 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
             print(f"  [WARN] Ad insights 30d anterior falhou: {e}", file=sys.stderr)
 
         serie = _fetch_serie_diaria(act_id, token, hoje)
+        # 90 dias dia a dia: base das tendencias semana a semana do placar do Mapa
+        serie90 = _fetch_serie_diaria(act_id, token, hoje, 90)
+        if serie90:
+            meta_ads["serie_diaria_90d"] = serie90
         if serie:
             meta_ads["serie_diaria_30d"] = serie
         # ad_account_id/nome sempre coerentes com config
@@ -1811,6 +1820,13 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
             org30["website_clicks"] = ins30.get("website_clicks", 0)
             org30["views"] = ins30.get("views", 0)
             org30["total_interactions"] = ins30.get("total_interactions", 0)
+            # fotografia diaria dos numeros que a Meta so entrega somados (sem serie dia a dia)
+            snap = {x["data"]: x for x in (ig.get("snap_hist") or []) if x.get("data")}
+            snap[hoje.isoformat()] = {"data": hoje.isoformat(), "followers": ig.get("followers"),
+                                      "views_30d": org30["views"], "profile_views_30d": org30["profile_views"],
+                                      "website_clicks_30d": org30["website_clicks"]}
+            corte = (hoje - timedelta(days=120)).isoformat()
+            ig["snap_hist"] = [snap[d] for d in sorted(snap) if d >= corte]
             # profile_reposts e profile_replies foram descontinuados em v22+:
             # Meta nao expõe repost/reply agregado por conta, so por post individual.
             # Deixa como None (transparente que nao vem mais da API).
@@ -1834,15 +1850,34 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
 
         # Serie diaria IG
         serie_ig = _fetch_ig_daily(ig_id, token, hoje)
+        # 90 dias de alcance e novos seguidores (a API so devolve 30 por chamada)
+        if serie_ig:
+            s90 = {x["data"]: x for x in (ig.get("serie_diaria_90d") or [])}
+            for off in (60, 30):
+                if not any(d <= (hoje - timedelta(days=off)).isoformat() for d in s90):
+                    for x in _fetch_ig_daily(ig_id, token, hoje, off):
+                        s90[x["data"]] = x
+            for x in serie_ig:
+                s90[x["data"]] = x
+            corte = (hoje - timedelta(days=120)).isoformat()
+            ig["serie_diaria_90d"] = [s90[d] for d in sorted(s90) if d >= corte]
         if serie_ig:
             _set_if_key(ig, "serie_diaria_30d", serie_ig)
 
         # Media / top posts (agora com likes/comments/saved/shares/plays por post)
-        top10, ultimo, na_janela, agreg = _fetch_ig_media(ig_id, token, hoje)
+        top10, ultimo, na_janela, agreg = _fetch_ig_media(
+            ig_id, token, hoje, {x.get("url") for x in (ig.get("posts_hist") or [])})
         if top10:
             ig["top_posts_30d"] = top10
         if agreg:
             ig["organico_posts_30d"] = agreg
+            ph = {x["url"]: x for x in (ig.get("posts_hist") or []) if x.get("url")}
+            for x in agreg.pop("_todos", []):
+                if x.get("url"):
+                    ph[x["url"]] = {k: x.get(k) for k in ("data", "produto", "views", "reach", "total_interactions",
+                                                          "likes", "comments", "saved", "shares", "url")}
+            corte = (hoje - timedelta(days=120)).isoformat()
+            ig["posts_hist"] = sorted((x for x in ph.values() if (x.get("data") or "") >= corte), key=lambda x: x["data"])
         if ultimo:
             ig["ultimo_post"] = ultimo
         _set_if_key(ig, "posts_na_janela", na_janela)

@@ -57,3 +57,14 @@ reels, stories, campanhas, anúncios, idade e cidade dos seguidores). O document
 `{e|s}-relatorio` na coleção "metas" (bloco `_relatorio`), montado por
 `scripts/mapa_metas_midia.py`. Comparação: IG perfil e Meta Ads têm os 30 dias
 anteriores; postagens, stories e Google ainda não.
+
+## Tendência em cada caixinha (05/12/2026)
+
+Pedido do Rodrigo: cada caixinha mostra se o número está melhorando ou piorando.
+Cada indicador ganha as últimas 12 semanas em barrinhas (a mais recente em verde
+quando melhorou, vermelho quando piorou, conforme o sentido da meta) e dois selos:
+semana contra a anterior e mês (30 dias contra os 30 anteriores). Fontes semanais:
+série diária de 90 dias da Meta Ads e do Instagram, histórico acumulado do Google
+(`serie_hist`), dos posts (`posts_hist`, com leitura única de 31 a 90 dias), dos
+stories (`stories_hist`) e uma fotografia diária dos números que a Meta só entrega
+somados (`snap_hist`). Semana que começa antes do primeiro dia guardado fica vazia.

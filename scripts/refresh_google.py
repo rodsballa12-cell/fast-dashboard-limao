@@ -250,6 +250,12 @@ def _merge(base: dict, serie: list[dict], reviews: dict, loc_id: str,
     if serie:
         gb["dados_ate"] = serie[-1]["data"]
         gb["serie_diaria_30d"] = serie
+        # historico dia a dia acumulado (cada leitura traz 30 dias): tendencia semanal do Mapa
+        h = {x["data"]: x for x in (gb.get("serie_hist") or []) if x.get("data")}
+        for x in serie:
+            h[x["data"]] = x
+        corte = (datetime.now(BRT).date() - timedelta(days=120)).isoformat()
+        gb["serie_hist"] = [h[d] for d in sorted(h) if d >= corte]
         gb["kpis_30d"] = _agregar_kpis(serie)
         resumo["views_30d"] = gb["kpis_30d"]["views_total"]
         resumo["acoes_30d"] = gb["kpis_30d"]["actions_total"]
