@@ -36,6 +36,10 @@ Atualize esta tabela sempre que criar, mudar ou desligar uma rotina.
 
 ## Rotina do claude.ai (sem PC, sem chave)
 
+"Piores campanhas da semana" (sextas, 08h33 BRT, criada em 05/12/2026 a pedido do Rodrigo): o Marketing
+ranqueia as 2 piores campanhas de conversa de cada loja e escreve o recado para a Beleza Boost.
+Roteiro em `docs/rotinas/piores_campanhas_sexta.md`; ata em `docs/atas/AAAA-MM-DD-piores-campanhas.md`.
+
 "Conselho FAST Limão · noite" (22h17): **pausada em 18/11/2026**. Repetia o conselho do PC
 sem o cofre e gastava a mesma cota. Para religar: pedir numa sessão "religue o conselho do claude.ai".
 
