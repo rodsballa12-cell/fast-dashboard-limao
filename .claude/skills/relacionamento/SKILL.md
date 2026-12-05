@@ -61,7 +61,9 @@ aniversariantes, fila grande parada.
 ### Passo 3 — o custo do silêncio, em reais
 
 Não basta dizer que está bloqueado. Quantifique: aniversariantes acumulados
-sem mensagem, clientes em janela de reativação que ninguém chamou. O bloqueio
+sem mensagem, clientes em janela de reativação que ninguém chamou, contadas a partir de
+**21 dias sem vir**. Na Escova, a cliente frequente que chega a 14 dias volta
+sozinha até o 21º dia em 9 de cada 10 vezes (base de 04/12/2026; ajuste F3 aprovado pelo Rodrigo em 05/12/2026). O bloqueio
 vira decisão quando tem cifrão do lado.
 
 ### Passo 4 — as travas, quando voltar a funcionar

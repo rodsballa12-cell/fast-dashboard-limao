@@ -52,3 +52,7 @@ apropriado ao CMV mais o saldo em estoque feche sempre com o valor comprado.
 ## Resultado
 
 _(em branco até a revisão — preencher com o que aconteceu de verdade)_
+
+## Fechamento (05/12/2026, "fila sim" do Rodrigo)
+
+**SUPERADA** pela regra de 02/12/2026 (produto de abertura em 12 parcelas). Cumprida.

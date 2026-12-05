@@ -46,3 +46,7 @@ se deveria ser relaxada para ajustes de orçamento dentro de faixa pré-aprovada
 ## Resultado
 
 _(em branco até a revisão)_
+
+## Fechamento (05/12/2026, "fila sim" do Rodrigo)
+
+**SUPERADA** pelo ajuste F3 de 04/12/2026: verba e valor diário dos anúncios são da Beleza Boost; o Marketing não gasta, só audita as mudanças da agência.

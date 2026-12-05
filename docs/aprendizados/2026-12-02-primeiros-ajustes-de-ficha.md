@@ -28,3 +28,14 @@ foi melhor ou pior escolha), **F4** (Pessoas: R$ 0 pode ser pacote), **F5**
 Junto, o Rodrigo **reverteu** a troca da projeção do Spa: a meta de dezembro
 continua R$ 50 mil, decidida com o time. Os agentes não propõem mais baixá-la;
 mostram quanto falta por dia.
+
+## 05/12/2026 · ajustes F1–F6 do Conselho de 04/12
+
+Aprovados pelo Rodrigo ("sim para todas"): **F1** Financeiro conta o ritmo só até
+ontem; **F2** Marketing: recado à agência é auditoria, não pedido de envio;
+**F3** Relacionamento: sumida só a partir de 21 dias; **F4** Pessoas: somar todos
+os Pix da quinzena e deixar a recepção fora da tabela; **F5** Memória: registrar
+também o que é aprovado fora do Conselho e checar reversão antes de cobrar;
+**F6** Conselho: conferir encerrados e recusados antes de montar decisões.
+Junto, "fila sim" fechou 5 decisões antigas (Cloud API, mega hair, gastos de
+abertura, layout, alçada de gasto do Marketing).

@@ -34,3 +34,7 @@ Quem produzir o material, seja qual for o cargo. O Marketing é o dono do padrã
 ## Resultado
 
 _(em branco até a revisão)_
+
+## Fechamento (05/12/2026, "fila sim" do Rodrigo)
+
+**EXECUTADA**: virou regra-mãe do projeto (CLAUDE.md, "Todo material no layout da rede").

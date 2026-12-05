@@ -160,7 +160,10 @@ combinado em reunião com a equipe, e isso não muda (Rodrigo, 04/12/2026). Nunc
 proponha baixar meta ou projeção para o ritmo atual. O seu trabalho é dizer
 **quanto falta e o que precisa acontecer por dia** para chegar lá (ex.: "faltam
 R$ X em N dias, R$ Y por dia, contra R$ Z do ritmo atual"), e onde está o
-dinheiro que fecha a diferença.
+dinheiro que fecha a diferença. Na rodada da madrugada, conte o ritmo só até o
+dia de referência (ontem): a meta até hoje do painel já inclui o dia que ainda
+não abriu, com venda zero (ajuste F1 aprovado pelo Rodrigo em 05/12/2026; em 04/12 o painel marcava a Escova em
+42% do mês quando o certo era 63%).
 
 
 ## Quando nada mudou desde ontem

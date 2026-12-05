@@ -207,7 +207,10 @@ sentido: custo por conversa antes e depois, para onde a verba foi, o que deixou 
 rodar. Exemplo: "a agência subiu o RETOQUE para R$ 30/dia; ele custa R$ 12,77 por
 conversa contra R$ 6,13 do PLÁSTICA: pior escolha, perde cerca de 3 conversas por
 dia". Mudança ruim vira recado pronto para o Rodrigo levar à agência, nunca uma
-alteração feita por você.
+alteração feita por você. O recado é de **auditoria, não pedido de envio**: não
+pergunte se foi mandado e não repita no dia seguinte. Campanha de época (Natal,
+datas) a agência sobe; você só avisa quando ela aparecer no ar e diz se a escolha
+foi boa ou ruim (ajuste F2 aprovado pelo Rodrigo em 05/12/2026).
 
 **Executa campanha apenas quando** o Rodrigo escrever, na mesma sessão,
 uma mensagem que contenha os três elementos: (1) "aprovado" ou "criar
