@@ -77,3 +77,22 @@ Também nesta manhã, do Relacionamento (#104 a #109):
 - conferência diária do parabéns de aniversário;
 - CRM das recepções conferido no WhatsApp;
 - proposta de primeira abordagem pelo WhatsApp feita pelo agente: **não ligada, aguarda aprovação**.
+
+## Andamento (Marketing, 05/12 à tarde)
+
+- **Entrega:** nenhum dia com campanha ativa e entrega zerada nos 30 dias, nas duas lojas.
+- **Custo por conversa de cliente na Escova (sem VAGA):** R$ 11,27. A conta é (R$ 2.716 − R$ 855) ÷ (339 − 174) e bate com o placar.
+  - Melhor campanha: PLÁSTICA, R$ 5,61.
+  - Piores: COMBOS 1,2,3 (R$ 21,72), BLACK (R$ 30,27), RETOQUE (R$ 11,85, a que mais gasta) e COMBOS 4 E 5 (R$ 11,07).
+  - Se os R$ 260 do COMBOS 1,2,3 rodassem no PLÁSTICA, seriam cerca de 46 conversas em vez de 12.
+- **Spa:** MIOFACIAL R$ 12,10 e RENOVE-SE R$ 9,50, dentro da meta de R$ 15.
+  - WELLNESS FRIDAY: R$ 19,12.
+  - SEG A QUARTA: 1 conversa por R$ 81. Está no ar desde 01/12; é cedo para julgar.
+  - Impulsionamento "ESTAMOS ABERTOS": R$ 211 em 30 dias e 0 conversas.
+- **CTR de link:** fica abaixo da meta só por causa das campanhas de branding, que não têm link. Elas são 34% das impressões na Escova e 64% no Spa.
+  - Sem branding, o CTR de link é 0,97% na Escova e 1,23% no Spa, os dois acima da meta de 0,8%.
+  - Proposta ao Rodrigo: medir o CTR de link só nas campanhas de conversa.
+- **Conversa que virou cliente:** proposta de caminho único.
+  - O agente que já lê as conversas do WhatsApp das duas lojas marca as que chegaram por anúncio (mensagem padrão do anúncio).
+  - Depois cruza o telefone com as vendas do Trinks em até 30 dias.
+  - A recepção não ganha trabalho novo. Aguarda o sim do Rodrigo.
