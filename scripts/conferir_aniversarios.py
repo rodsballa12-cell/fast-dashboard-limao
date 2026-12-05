@@ -99,20 +99,23 @@ def conferir(dias: int) -> dict:
                 q = toques[u].get(_norm(c["n"]))
                 if q and d - dt.timedelta(days=7) <= q.date() <= d + dt.timedelta(days=1):
                     env += 1
+            if registros is None:  # sem registro nao ha como saber: None, nunca zero
+                env = None
             linhas.append({"data": d.isoformat(), "aniversariantes": len(aniv), "com_telefone": len(com_tel),
-                           "marcadas_enviadas": env, "sem_registro": len(aniv) - env,
+                           "marcadas_enviadas": env, "sem_registro": None if env is None else len(aniv) - env,
                            "dia_em_curso": d == hoje})
         fechados = [x for x in linhas if not x["dia_em_curso"]]
         tot = sum(x["aniversariantes"] for x in fechados)
-        envs = sum(x["marcadas_enviadas"] for x in fechados)
+        envs = None if registros is None else sum(x["marcadas_enviadas"] for x in fechados)
         tel = sum(x["com_telefone"] for x in fechados)
-        dias_zero = sum(1 for x in fechados if x["aniversariantes"] and not x["marcadas_enviadas"])
+        dias_zero = None if registros is None else sum(
+            1 for x in fechados if x["aniversariantes"] and not x["marcadas_enviadas"])
         saida["lojas"][u] = {
             "dias": linhas,
             "periodo": {"de": fechados[0]["data"] if fechados else None, "ate": fechados[-1]["data"] if fechados else None,
                         "aniversariantes": tot, "com_telefone": tel, "marcadas_enviadas": envs,
-                        "pct_enviadas": round(100 * envs / tot) if tot else None,
-                        "pct_sobre_com_telefone": round(100 * envs / tel) if tel else None,
+                        "pct_enviadas": round(100 * envs / tot) if tot and envs is not None else None,
+                        "pct_sobre_com_telefone": round(100 * envs / tel) if tel and envs is not None else None,
                         "dias_com_aniversariante_e_nenhum_envio": dias_zero},
             "ultimo_toque_de_aniversario": max(toques[u].values()).isoformat(timespec="minutes") if toques[u] else None,
         }
