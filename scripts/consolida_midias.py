@@ -77,6 +77,43 @@ def recalcula_vagas(m):
     return True
 
 
+def carrega_metas():
+    """Metas de midia aprovadas pelo Rodrigo (config.json > metas_marketing, 05/12/2026)."""
+    try:
+        return json.loads((REPO / "data" / "config.json").read_text(encoding="utf-8")).get("metas_marketing") or {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def aplica_metas(dados, mt):
+    """Copia as metas aprovadas para `benchmarks` e calcula os dois numeros novos.
+
+    cpa_msg_meta passa a ser a meta do custo por conversa de CLIENTE (sem VAGA), e o
+    realizado comparavel vai em cpa_cliente_atual_30d. ctr_link_* e a regua da
+    agencia (clique no link), que o CTR de todos os cliques nao substitui.
+    Retorna True se mudou algo.
+    """
+    if not mt:
+        return False
+    m = dados.get("meta_ads") or {}
+    b = dados.setdefault("benchmarks", {})
+    antes = json.dumps(b, sort_keys=True)
+    p30 = (m.get("por_periodo") or {}).get("30d") or {}
+    vg = m.get("vagas_30d") or {}
+    g = (p30.get("gasto") or 0) - (vg.get("gasto_total") or 0)
+    cv = (p30.get("conversas_msg") or 0) - (vg.get("conversas") or 0)
+    im, lk = p30.get("impressoes") or 0, p30.get("link_clicks")
+    b.update(cpa_msg_meta=mt.get("cpa_cliente_meta"), cpm_meta=mt.get("cpm_meta"),
+             ctr_link_meta=mt.get("ctr_link_meta"), frequency_limite=mt.get("frequency_limite"),
+             cpa_cliente_atual_30d=razao(g, cv) if p30 else None,
+             ctr_link_atual_30d=r2(lk / im * 100) if im and lk is not None else None,
+             _metas_origem="config.json > metas_marketing (Rodrigo, 05/12/2026)")
+    f = b.get("frequency_atual_30d") or 0
+    lim = mt.get("frequency_limite") or 3
+    b["frequency_alerta"] = "critico" if f >= lim + 1 else "atencao" if f >= lim else "ok"
+    return json.dumps(b, sort_keys=True) != antes
+
+
 def por_loja(m):
     """Janelas da loja + serviço × vaga (a vaga só existe em 30d)."""
     pp = m.get("por_periodo") or {}
@@ -105,8 +142,11 @@ def main():
     S = json.loads(SPA.read_text(encoding="utf-8"))
     C = json.loads(DST.read_text(encoding="utf-8")) if DST.exists() else {}
     em, sm = E["meta_ads"], S["meta_ads"]
-    for caminho, dados, m in ((ESC, E, em), (SPA, S, sm)):
-        if recalcula_vagas(m):
+    metas = carrega_metas()
+    for caminho, dados, m, u in ((ESC, E, em, "escova"), (SPA, S, sm, "spa")):
+        mudou = recalcula_vagas(m)
+        mudou = aplica_metas(dados, metas.get(u)) or mudou
+        if mudou:
             caminho.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
 
     pp = {k: somar_periodo(k, em["por_periodo"][k], sm["por_periodo"][k]) for k in JANELAS}
@@ -203,6 +243,21 @@ def main():
     }
     C["_frescor"] = {"escova": E.get("gerado_em"), "spa": S.get("gerado_em"),
                      "fonte_escova": E.get("fonte"), "fonte_spa": S.get("fonte")}
+    # Metas do consolidado: custo pela soma das duas lojas (conversas que cada meta
+    # compraria), CTR de link e frequencia pela soma de impressoes. Nunca digitado.
+    eb, sb = E.get("benchmarks") or {}, S.get("benchmarks") or {}
+    cb = C.setdefault("benchmarks", {})
+    if eb.get("cpa_msg_meta") and sb.get("cpa_msg_meta"):
+        se_, ss_ = (por_loja(em).get("30d_servico") or {}), (por_loja(sm).get("30d_servico") or {})
+        ge, gs = se_.get("gasto") or 0, ss_.get("gasto") or 0
+        q = ge / eb["cpa_msg_meta"] + gs / sb["cpa_msg_meta"]
+        cb["cpa_msg_meta"] = r2((ge + gs) / q) if q else None
+        cb["cpa_cliente_atual_30d"] = razao(ge + gs, (se_.get("conversas") or 0) + (ss_.get("conversas") or 0))
+        cb["cpm_meta"] = eb.get("cpm_meta")
+        cb["ctr_link_meta"] = eb.get("ctr_link_meta")
+        cb["ctr_link_atual_30d"] = pp["30d"].get("link_ctr_pct")
+        cb["frequency_limite"] = eb.get("frequency_limite")
+        cb["_metas_origem"] = "config.json > metas_marketing, combinado pelas duas lojas em scripts/consolida_midias.py"
     C["gerado_em"] = max(E.get("gerado_em") or "", S.get("gerado_em") or "")
     C["fonte"] = "consolidado (escova + spa) · scripts/consolida_midias.py"
     DST.write_text(json.dumps(C, ensure_ascii=False, indent=2), encoding="utf-8")

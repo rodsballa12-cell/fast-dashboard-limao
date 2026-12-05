@@ -388,6 +388,46 @@
       "custo_por_unidade": 2012.5
     }
   },
+  "metas_marketing": {
+    "_desc": "Metas de midia aprovadas pelo Rodrigo em 05/12/2026 ('metas sim'), a partir do relatorio de novembro da Beleza Boost. Fonte unica: scripts/consolida_midias.py copia para benchmarks das duas lojas a cada refresh. Mudar so com ordem do Rodrigo. Revisar em 05/01/2027.",
+    "aprovado_em": "2026-12-05",
+    "revisar_em": "2027-01-05",
+    "escova": {
+      "cpa_cliente_meta": 8.0,
+      "ctr_link_meta": 0.8,
+      "cpm_meta": 13.0,
+      "frequency_limite": 3.0,
+      "conversa_vira_cliente_meta": null,
+      "reel_views_media_meta": 1000,
+      "salvos_compart_mes_meta": 60,
+      "stories_cliques_perfil_mes_meta": 100,
+      "stories_retencao_min_pct": 85,
+      "google_rotas_mes_meta": 180,
+      "google_ligacoes_mes_meta": 45,
+      "google_avaliacoes_novas_mes_meta": 10
+    },
+    "spa": {
+      "cpa_cliente_meta": 15.0,
+      "ctr_link_meta": 0.8,
+      "cpm_meta": 13.0,
+      "frequency_limite": 3.0,
+      "conversa_vira_cliente_meta": null,
+      "reel_views_media_meta": 1000,
+      "salvos_compart_mes_meta": 60,
+      "stories_cliques_perfil_mes_meta": 100,
+      "stories_retencao_min_pct": 85,
+      "google_rotas_mes_meta": 180,
+      "google_ligacoes_mes_meta": 45,
+      "google_avaliacoes_novas_mes_meta": 10
+    },
+    "_notas": {
+      "cpa_cliente_meta": "custo por conversa de CLIENTE: (gasto 30d - vagas_30d.gasto_total) / (conversas 30d - vagas_30d.conversas). E a que vira cpa_msg_meta no painel.",
+      "ctr_link_meta": "CTR de clique no LINK (a regua da Beleza Boost; em nov/2026 0,62%). O CTR de 'todos os cliques' do painel nao e comparavel.",
+      "conversa_vira_cliente_meta": "null de proposito: medir dezembro/2026 primeiro e so entao fixar a meta.",
+      "spa": "o Spa ainda nao mandou relatorio da agencia; metas organicas e de Google copiadas da Escova ate o primeiro relatorio do Spa.",
+      "conversas_agencia": "a Beleza Boost contou 544 conversas em nov (R$ 5,10) e o painel 299 no mesmo gasto: definicao de 'conversa' a alinhar com a agencia antes de comparar."
+    }
+  },
   "metas_franqueadora": {
     "_desc": "Metas mensais oficiais fornecidas pela franqueadora, POR RECEPCIONISTA. Multiplicadas por `recepcionistas` pra chegar no total da loja. Resto (META_MENSAL - subtotal) vira 'servicos_gerais'.",
     "recepcionistas": 2,
