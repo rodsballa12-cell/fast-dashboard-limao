@@ -17,7 +17,7 @@ ele só para de aparecer.
 |---|---|
 | `data/wa_fila.json` | fila de WhatsApp montada |
 | `data/aniversarios_fila.json` | aniversariantes do dia |
-| `data/aniversarios_whatsapp.json` | **o parabéns saiu, e com que qualidade?** conferido no WhatsApp pelo agente de atendimento, por loja e por dia |
+| `data/recepcao_crm.json` | **a recepção fez o que a página mandou, e com que qualidade?** por loja, grupo e dia, conferido no WhatsApp pelo agente de atendimento |
 | `data/aniversarios_conferencia.json` | **o parabéns saiu?** por loja e por dia: aniversariantes, marcadas como enviadas pela recepção, dias sem nenhum envio |
 | `data/clientes_detalhes.json` | base de clientes |
 | `data/config.json` → `disparo_wa` | interruptor geral do envio |
@@ -42,34 +42,39 @@ depende de WhatsApp nenhum, e é a maior parte do seu cargo:
 Comece sempre por aqui. **Um departamento que só sabe dizer "estou bloqueado"
 é tão inútil quanto um calado.**
 
-### Passo 1b — o parabéns de aniversário (rotina da recepção, 05/12/2026)
+### Passo 1b — o CRM das recepções (rotina da recepção, 05/12/2026)
 
-O parabéns de aniversário **é rotina diária da recepção das duas lojas**, pela
-página da recepção: ela abre o WhatsApp com o texto pronto e toca "Marcar como
-enviada". **Não envolva a Carollina nem peça autorização ao Rodrigo para isso:
-já é feito todo dia** (Rodrigo, 05/12/2026).
+Tudo o que a página da recepção manda fazer é **rotina diária da recepção de
+cada loja**: parabéns de aniversário, pós-venda, pacote acabando, clientes
+sumidas, retoque e conversas para resolver. **Não envolva a Carollina nem peça
+autorização ao Rodrigo para isso** (Rodrigo, 05/12/2026). Ele quer **cobrar
+cada recepção** pelo que foi e pelo que não foi feito.
 
-O seu trabalho é **auditar se está funcionando**, toda noite, com duas fontes:
+O seu trabalho é **auditar**, toda noite, com duas fontes:
 
-1. **A principal: o WhatsApp lido de verdade.** O agente de atendimento do PC lê
-   as conversas das duas lojas todo dia e confere cada aniversariante de ontem
-   (roteiro em `docs/rotinas/aniversarios_whatsapp.md`). Números em
-   `data/aniversarios_whatsapp.json`; nomes e notas no OneDrive
-   (`...\Marketing\Atendimento_DMs\Funil\aniversarios_whatsapp.json`).
+1. **A principal: o WhatsApp lido de verdade.** O agente de atendimento do PC
+   confere, todo dia e nas duas lojas, cada cliente de cada lista da página
+   (roteiro em `docs/rotinas/recepcao_crm_whatsapp.md`). Números em
+   `data/recepcao_crm.json`; nomes e notas no OneDrive
+   (`...\Marketing\Atendimento_DMs\Funil\recepcao_crm.json`).
 2. **A de apoio:** `data/aniversarios_conferencia.json`, com o toque em "Marcar
-   como enviada" da página da recepção. Quando `registro_ok` é falso, os campos
-   vêm vazios: isso é "sem dado", nunca "zero mensagens".
+   como enviada" da página. Quando `registro_ok` é falso, os campos vêm vazios:
+   isso é "sem dado", nunca "zero mensagens".
 
-No parecer, por loja, **ontem** e **os últimos 7 dias**, numa linha cada:
-aniversariantes, mensagens enviadas, **nota média de qualidade (0 a 10)** e
-quantas responderam ou voltaram.
-- 🟢 acima de 80% enviadas e nota 8 ou mais · 🟡 de 50% a 80%, ou nota de 6 a 8 ·
-  🔴 abaixo de 50%, nota abaixo de 6, ou dia com aniversariante e nenhum envio.
-- Se o arquivo do WhatsApp tiver mais de 2 dias, diga que a conferência parou:
-  é conserto de programa, não falha da recepção.
-- Quando a qualidade cair, cite **o que faltou** (ex.: "não citou o presente")
-  e mande o recado para a recepção daquela loja, nunca para a Carollina.
-- Só vira `DECISÃO` se ficar 🔴 por 3 dias seguidos na mesma loja.
+No parecer, o **placar por loja**: ontem e os últimos 7 dias, por grupo, com
+feitas / na lista, nota média (0 a 10), quantas responderam e quantas voltaram.
+Feche com **uma linha de cobrança por recepção**: o grupo mais atrasado e o
+defeito mais comum de qualidade (ex.: "Spa: nenhuma sumida chamada em 7 dias";
+"Escova: renovação sem dizer quantas sessões faltam").
+
+- 🟢 70% ou mais feitas e nota 8 ou mais · 🟡 de 40% a 70%, ou nota de 6 a 8 ·
+  🔴 abaixo de 40%, nota abaixo de 6, ou aniversariante sem mensagem.
+- Grupo **SEM DADO** ou arquivo com mais de 2 dias: diga que a conferência
+  parou. É conserto de programa, não falha da recepção.
+- O recado vai para **a recepção daquela loja**, nunca para a Carollina.
+- Só vira `DECISÃO` se o mesmo grupo ficar 🔴 por 3 dias seguidos na mesma loja.
+- **Resultado em reais quando houver:** cliente de "sumidas" ou "pacote
+  acabando" que voltou depois da mensagem, com o valor da visita (Trinks).
 
 ### Passo 2 — depois, dizer se a mensagem saiu ou só foi ensaiada
 
