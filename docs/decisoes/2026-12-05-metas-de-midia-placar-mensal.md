@@ -46,3 +46,14 @@ da Beleza Boost. Cada meta agora vem de captura automática (6 leituras por dia)
 Stories e avaliações começam a guardar histórico agora: até completar 30 dias o
 número é parcial e o Mapa diz desde quando. "Conversa que virou cliente" segue
 sem captura: a Meta não entrega o telefone de quem conversou.
+
+## Relatório completo no Mapa (05/12/2026)
+
+Pedido do Rodrigo: todos os indicadores do modelo da agência, visualmente práticos.
+Abaixo do placar, na aba Metas, o Mapa mostra por loja (botão Escova/Spa) seis grupos
+de indicadores — perfil do Instagram, postagens, reels, stories, Meta Ads e Google —
+com a variação contra os 30 dias anteriores, e as listas de destaque (postagens,
+reels, stories, campanhas, anúncios, idade e cidade dos seguidores). O documento é
+`{e|s}-relatorio` na coleção "metas" (bloco `_relatorio`), montado por
+`scripts/mapa_metas_midia.py`. Comparação: IG perfil e Meta Ads têm os 30 dias
+anteriores; postagens, stories e Google ainda não.
