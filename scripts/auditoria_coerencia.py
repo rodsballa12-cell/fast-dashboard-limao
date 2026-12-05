@@ -958,6 +958,34 @@ def conferir_historico_dias_consolidado(achados, esc, spa, cons, ultimos=7):
                 "O Conselho compara o dia com o mesmo dia da semana por esse histórico."))
 
 
+def conferir_metas_marketing(achados):
+    """Metas de midia aprovadas em 05/12/2026 (config.json > metas_marketing).
+
+    scripts/consolida_midias.py copia as metas para `benchmarks` e calcula o custo
+    por conversa de cliente e o CTR de link. Se um refresh reescrever os benchmarks
+    sem passar por ele, o painel volta a comparar a regua errada sem avisar.
+    """
+    try:
+        mt = json.loads(Path("data/config.json").read_text(encoding="utf-8")).get("metas_marketing") or {}
+    except Exception:  # noqa: BLE001
+        return
+    if not mt:
+        return
+    for u, arq in (("escova", "data/midias_sociais.json"), ("spa", "data/spa/midias_sociais.json"),
+                   ("consolidado", "data/consolidado/midias_sociais.json")):
+        try:
+            b = json.loads(Path(arq).read_text(encoding="utf-8")).get("benchmarks") or {}
+        except Exception:  # noqa: BLE001
+            continue
+        faltam = [k for k in ("ctr_link_meta", "ctr_link_atual_30d", "cpa_cliente_atual_30d", "frequency_limite") if b.get(k) is None]
+        if faltam:
+            achados.append(("erro", f"{u}: benchmarks sem {', '.join(faltam)} - rode python3 scripts/consolida_midias.py "
+                                    "(metas de midia de 05/12 fora do painel)."))
+        if u in mt and b.get("cpa_msg_meta") != (mt[u] or {}).get("cpa_cliente_meta"):
+            achados.append(("erro", f"{u}: cpa_msg_meta {b.get('cpa_msg_meta')} diferente da meta aprovada "
+                                    f"{(mt[u] or {}).get('cpa_cliente_meta')} (config.json > metas_marketing)."))
+
+
 def conferir_aniversarios(achados):
     """O parabens de aniversario e rotina da recepcao (05/12/2026). A conferencia
     (scripts/conferir_aniversarios.py) roda no refresh; se o arquivo envelhecer ou
@@ -1040,6 +1068,7 @@ def main() -> int:
             "da recep\u00e7\u00e3o ficam sem acompanhamento."))
 
     conferir_aniversarios(achados)
+    conferir_metas_marketing(achados)
     conferir_taxa_comissao(achados)
     conferir_comissoes_quinzena(achados, dash)
     conferir_preco_realizado(achados)
