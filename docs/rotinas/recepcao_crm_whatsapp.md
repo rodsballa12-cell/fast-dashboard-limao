@@ -123,3 +123,50 @@ loja. No mesmo relatório, uma linha por loja:
 - Lead de mensagem **sem resposta há mais de 24 h**: destaque, com quantas horas.
 - Se a rodada não rodou (PC desligado, Chrome sem login na Meta, permissão da
   página perdida), diga isso na primeira linha.
+
+## Passo 7: conversas que chegaram por anúncio (Marketing, 05/12/2026)
+
+**Decisão do Rodrigo, 05/12/2026 ("2 sim").** A Meta não entrega o telefone de
+quem conversou pelo anúncio, então o placar de mídia não sabia quantas conversas
+viravam cliente. Quem vê o telefone é você, que já lê o WhatsApp das duas lojas.
+A recepção **não ganha trabalho novo**.
+
+1. No WhatsApp **de cada loja**, ache as conversas **novas do dia anterior que
+   chegaram por anúncio**. Elas têm pelo menos um destes sinais:
+   - o cartão do anúncio no topo da conversa ("Respondendo a um anúncio" ou a
+     imagem do anúncio);
+   - a primeira mensagem é o texto pronto do botão do anúncio (por exemplo,
+     "Olá! Tenho interesse e queria mais informações, por favor.").
+   Conversa que começou por indicação, Instagram orgânico ou cliente antiga
+   puxando assunto **não entra**.
+2. Anote cada uma, sem apagar as dos dias anteriores (mantenha 60 dias), em
+   `...\Claude\Marketing\Atendimento_DMs\Funil\conversas_anuncio.json` (OneDrive,
+   fora do repositório):
+
+   ```json
+   {"lido_ate": "2026-12-05T03:00",
+    "escova": [{"telefone": "11 9xxxx-xxxx", "data": "2026-12-04", "campanha": "PLASTICA"}],
+    "spa":    [{"telefone": "...", "data": "...", "campanha": "MIOFACIAL"}]}
+   ```
+
+   `campanha` é o nome que aparece no cartão do anúncio. Se não der para saber,
+   deixe vazio; não adivinhe.
+3. Depois de `git pull` e `python scripts/cofre.py abrir`:
+
+   ```
+   python scripts/conversa_virou_cliente.py
+   ```
+
+   O script cruza o telefone com as vendas do Trinks de cada loja (conta quem
+   comprou até 30 dias depois da conversa) e grava **só números** em
+   `data/conversa_cliente.json`. Envie com `git add data/conversa_cliente.json`
+   (só esse arquivo). O Mapa de Campanhas lê daí o indicador "Conversa que
+   virou cliente".
+4. No relatório do dia, uma linha por loja:
+
+   ```
+   🎯 Anúncio → cliente · Escova: 4 conversas ontem · 30 dias: 12 de 60 viraram cliente (20%), 9 novas, 25 ainda no prazo
+   ```
+
+Telefone **nunca** vai para o repositório nem para o relatório. A auditoria
+avisa se `data/conversa_cliente.json` ficar mais de 2 dias parado.

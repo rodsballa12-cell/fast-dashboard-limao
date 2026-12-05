@@ -995,6 +995,31 @@ def conferir_metas_marketing(achados):
                                     f"{(mt[u] or {}).get('cpa_cliente_meta')} (config.json > metas_marketing)."))
 
 
+def conferir_conversa_cliente(achados):
+    """Conversa de anuncio que virou cliente (Rodrigo, 05/12/2026). O agente do
+    WhatsApp no PC anota as conversas de anuncio e scripts/conversa_virou_cliente.py
+    grava so numeros. Se parar, o indicador do Mapa volta para 'Falta informar'."""
+    import datetime as _dt
+    f = Path("data/conversa_cliente.json")
+    if not f.exists():
+        achados.append(("aviso", "data/conversa_cliente.json ausente: 'conversa que virou cliente' sem medicao "
+                                 "(Passo 7 de docs/rotinas/recepcao_crm_whatsapp.md, no PC)."))
+        return
+    try:
+        j = json.loads(f.read_text(encoding="utf-8"))
+        g = _dt.date.fromisoformat(str(j.get("gerado_em"))[:10])
+    except Exception:  # noqa: BLE001
+        achados.append(("aviso", "data/conversa_cliente.json ilegivel."))
+        return
+    idade = (_dt.date.today() - g).days
+    if idade > 2:
+        achados.append(("aviso", f"data/conversa_cliente.json parado ha {idade} dias: a rodada do WhatsApp no PC "
+                                 "nao gravou as conversas de anuncio."))
+    import re as _re
+    if _re.search(r"\d{10,13}|\d{4,5}-\d{4}\b", f.read_text(encoding="utf-8")):
+        achados.append(("erro", "data/conversa_cliente.json parece ter numero de telefone: o arquivo publico e so de numeros."))
+
+
 def conferir_aniversarios(achados):
     """O parabens de aniversario e rotina da recepcao (05/12/2026). A conferencia
     (scripts/conferir_aniversarios.py) roda no refresh; se o arquivo envelhecer ou
@@ -1077,6 +1102,7 @@ def main() -> int:
             "da recep\u00e7\u00e3o ficam sem acompanhamento."))
 
     conferir_aniversarios(achados)
+    conferir_conversa_cliente(achados)
     conferir_metas_marketing(achados)
     conferir_taxa_comissao(achados)
     conferir_comissoes_quinzena(achados, dash)

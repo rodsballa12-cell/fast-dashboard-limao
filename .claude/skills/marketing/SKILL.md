@@ -123,10 +123,10 @@ novembro da Beleza Boost). Fonte única: `data/config.json → metas_marketing`,
 | Régua | No painel | Meta Escova · Spa |
 |---|---|---|
 | Custo por conversa de **cliente** (sem VAGA) | `cpa_cliente_atual_30d` × `cpa_msg_meta` | R$ 8 · R$ 15 |
-| CTR de **link** | `ctr_link_atual_30d` × `ctr_link_meta` | 0,8% |
+| CTR de **link**, só anúncios de conversa com cliente (`[MSG]` sem VAGA; Rodrigo, 05/12) | `ctr_link_atual_30d` × `ctr_link_meta` (todos os anúncios: `ctr_link_todas_30d`) | 0,8% |
 | CPM | `cpm_atual_30d` × `cpm_meta` | R$ 13 |
 | Frequência 30d | `frequency_atual_30d` × `frequency_limite` | alerta a partir de 3 |
-| Conversa que virou cliente no Trinks | ainda não medido | medir dez/2026, meta depois |
+| Conversa que virou cliente no Trinks | `data/conversa_cliente.json` (`pct_viraram`) | medir dez/2026, meta depois |
 
 No **placar de mídia** cobre também, por loja e em 30 dias: visualizações médias
 por Reel (meta 1.000), salvamentos + compartilhamentos (60), cliques no perfil
@@ -136,8 +136,11 @@ painel, nunca de relatório externo** (Rodrigo, 05/12/2026): `instagram.organico
 `instagram.stories_30d` (cada story é guardado em `stories_hist` enquanto está no ar)
 e `google_business.avaliacoes_novas_30d` (diferença do total de avaliações em 30 dias).
 Relatório da agência serve só para auditar a agência, não para preencher placar.
-Conversa que virou cliente não tem captura automática (a Meta não entrega o telefone
-de quem conversou): fica `NÃO VEJO`.
+Conversa que virou cliente (Rodrigo, 05/12/2026, "2 sim"): a Meta não entrega o telefone,
+então o agente que lê o WhatsApp das lojas anota as conversas que chegaram por anúncio
+(Passo 7 de `docs/rotinas/recepcao_crm_whatsapp.md`, no PC) e `scripts/conversa_virou_cliente.py`
+cruza com as vendas do Trinks em até 30 dias, gravando só números em `data/conversa_cliente.json`.
+Arquivo ausente ou parado há mais de 2 dias: `NÃO VEJO`, nunca zero.
 
 **Custo por conversa de cliente** (ajuste F3 aprovado pelo Rodrigo em 02/12/2026). Na Escova, tire as campanhas de
 VAGA antes de comparar com a meta de R$ 8: (gasto − `vagas_30d.gasto_total`) ÷
