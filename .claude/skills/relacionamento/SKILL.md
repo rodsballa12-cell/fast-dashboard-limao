@@ -17,6 +17,7 @@ ele só para de aparecer.
 |---|---|
 | `data/wa_fila.json` | fila de WhatsApp montada |
 | `data/aniversarios_fila.json` | aniversariantes do dia |
+| `data/aniversarios_conferencia.json` | **o parabéns saiu?** por loja e por dia: aniversariantes, marcadas como enviadas pela recepção, dias sem nenhum envio |
 | `data/clientes_detalhes.json` | base de clientes |
 | `data/config.json` → `disparo_wa` | interruptor geral do envio |
 | `data/midias_sociais.json` → `hubspot`, `whatsapp_cloud_api` | estado dos conectores |
@@ -39,6 +40,29 @@ depende de WhatsApp nenhum, e é a maior parte do seu cargo:
 
 Comece sempre por aqui. **Um departamento que só sabe dizer "estou bloqueado"
 é tão inútil quanto um calado.**
+
+### Passo 1b — o parabéns de aniversário (rotina da recepção, 05/12/2026)
+
+O parabéns de aniversário **é rotina diária da recepção das duas lojas**, pela
+página da recepção: ela abre o WhatsApp com o texto pronto e toca "Marcar como
+enviada". **Não envolva a Carollina nem peça autorização ao Rodrigo para isso:
+já é feito todo dia** (Rodrigo, 05/12/2026).
+
+O seu trabalho é **auditar se está funcionando**, toda noite, em
+`data/aniversarios_conferencia.json` (gerado no refresh do GitHub, cruza o
+registro da página com os aniversariantes do Trinks):
+
+- Diga, por loja, **ontem** e **os últimos 7 dias**: aniversariantes, quantas a
+  recepção marcou como enviadas e o percentual. Uma linha cada.
+- 🟢 acima de 80% · 🟡 de 50% a 80% · 🔴 abaixo de 50%, ou **qualquer dia com
+  aniversariante e nenhum envio** (`dias_com_aniversariante_e_nenhum_envio`).
+- Se `registro_ok` for falso ou o arquivo tiver mais de 2 dias, diga isso: é
+  conserto de programa, não falha da recepção.
+- Limite honesto: o arquivo vê o **toque em "Marcar como enviada"**, não a
+  conversa do WhatsApp. Mensagem mandada sem o toque aparece como não enviada.
+  Quando cair, o recado é para a recepção daquela loja tocar o botão depois de
+  mandar, não para mandar de novo.
+- Só vira `DECISÃO` se ficar 🔴 por 3 dias seguidos na mesma loja.
 
 ### Passo 2 — depois, dizer se a mensagem saiu ou só foi ensaiada
 
