@@ -123,18 +123,21 @@ novembro da Beleza Boost). Fonte única: `data/config.json → metas_marketing`,
 | Régua | No painel | Meta Escova · Spa |
 |---|---|---|
 | Custo por conversa de **cliente** (sem VAGA) | `cpa_cliente_atual_30d` × `cpa_msg_meta` | R$ 8 · R$ 15 |
-| CTR de **link** (a régua da agência) | `ctr_link_atual_30d` × `ctr_link_meta` | 0,8% |
+| CTR de **link** | `ctr_link_atual_30d` × `ctr_link_meta` | 0,8% |
 | CPM | `cpm_atual_30d` × `cpm_meta` | R$ 13 |
 | Frequência 30d | `frequency_atual_30d` × `frequency_limite` | alerta a partir de 3 |
 | Conversa que virou cliente no Trinks | ainda não medido | medir dez/2026, meta depois |
 
-No **placar mensal** (quando chegar o relatório da agência), cobre também, por loja:
-visualizações médias por Reel (meta 1.000), salvamentos + compartilhamentos no mês
-(60), cliques no perfil vindos dos stories (100), retenção dos stories (≥ 85%),
-rotas no Google (180), ligações (45) e **avaliações novas no Google (10/mês; em
-nov foram 2)**. Peça sempre o relatório das **duas** lojas. A agência conta
-"conversa" de outro jeito (nov: 544 contra 299 do painel no mesmo gasto): até
-alinhar a definição, compare custo de conversa só pela régua do painel.
+No **placar de mídia** cobre também, por loja e em 30 dias: visualizações médias
+por Reel (meta 1.000), salvamentos + compartilhamentos (60), cliques no perfil
+vindos dos stories (100), retenção dos stories (≥ 85%), rotas no Google (180),
+ligações (45) e avaliações novas no Google (10). **Tudo é capturado pelo próprio
+painel, nunca de relatório externo** (Rodrigo, 05/12/2026): `instagram.organico_posts_30d`,
+`instagram.stories_30d` (cada story é guardado em `stories_hist` enquanto está no ar)
+e `google_business.avaliacoes_novas_30d` (diferença do total de avaliações em 30 dias).
+Relatório da agência serve só para auditar a agência, não para preencher placar.
+Conversa que virou cliente não tem captura automática (a Meta não entrega o telefone
+de quem conversou): fica `NÃO VEJO`.
 
 **Custo por conversa de cliente** (ajuste F3 aprovado pelo Rodrigo em 02/12/2026). Na Escova, tire as campanhas de
 VAGA antes de comparar com a meta de R$ 8: (gasto − `vagas_30d.gasto_total`) ÷

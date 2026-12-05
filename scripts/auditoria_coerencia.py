@@ -981,6 +981,15 @@ def conferir_metas_marketing(achados):
         if faltam:
             achados.append(("erro", f"{u}: benchmarks sem {', '.join(faltam)} - rode python3 scripts/consolida_midias.py "
                                     "(metas de midia de 05/12 fora do painel)."))
+        if u != "consolidado":
+            dd = json.loads(Path(arq).read_text(encoding="utf-8"))
+            ig, gb = dd.get("instagram") or {}, dd.get("google_business") or {}
+            sem = [n for n, v in (("instagram.organico_posts_30d", ig.get("organico_posts_30d")),
+                                  ("instagram.stories_30d", ig.get("stories_30d")),
+                                  ("google_business.avaliacoes_novas_30d", gb.get("avaliacoes_novas_30d"))) if not v]
+            if sem:
+                achados.append(("aviso", f"{u}: sem {', '.join(sem)} - o placar de midia do Mapa fica sem dado "
+                                         "(refresh_midias.py / refresh_google.py nao gravaram)."))
         if u in mt and b.get("cpa_msg_meta") != (mt[u] or {}).get("cpa_cliente_meta"):
             achados.append(("erro", f"{u}: cpa_msg_meta {b.get('cpa_msg_meta')} diferente da meta aprovada "
                                     f"{(mt[u] or {}).get('cpa_cliente_meta')} (config.json > metas_marketing)."))
