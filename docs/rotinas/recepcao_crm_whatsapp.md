@@ -105,3 +105,21 @@ Uma linha por loja, todos os grupos, e uma linha de cobrança:
 
 Em destaque: grupo com **3 dias seguidos abaixo de 50%** ou com **nota média
 abaixo de 6**. O agente de Relacionamento leva ao Conselho.
+
+## Passo 6: comentários e mensagens das redes (junto, no mesmo placar)
+
+O agente de atendimento também responde as redes, pelo Business Suite de cada
+loja. No mesmo relatório, uma linha por loja:
+
+```
+💬 Redes ontem · Escova: comentários 7 respondidos / 2 para o Rodrigo (o mais antigo há 3 dias) · Direct+Messenger 15 lidas, 5 esperando · resposta de story 1
+💬 Redes ontem · Spa: ...
+```
+
+- **Comentários** de Reels, Feed e anúncios, no Instagram e no Facebook:
+  respondidos, pendentes em `COMENTARIOS_PARA_VOCE.md` e a idade do mais antigo.
+- **Resposta a story** chega como mensagem no Direct: conte junto das mensagens.
+- **Reclamação pública sem resposta** entra sempre em destaque, com a data.
+- Lead de mensagem **sem resposta há mais de 24 h**: destaque, com quantas horas.
+- Se a rodada não rodou (PC desligado, Chrome sem login na Meta, permissão da
+  página perdida), diga isso na primeira linha.
