@@ -826,6 +826,13 @@ document.addEventListener('visibilitychange', () => {
   .m-fold:not(.aberto)>.m-fold-head{margin-bottom:12px!important;}
   .m-fold:not(.aberto):hover{border-color:var(--ink-3);}
   .m-fold{margin-bottom:12px!important;}
+  /* 08/12/2026: bloco fechado = só o título, numa linha. A explicação aparece ao abrir. */
+  .m-fold:not(.aberto)>.cap{display:none!important;}
+  .m-fold:not(.aberto)>.m-fold-head{margin-bottom:4px!important;}
+  .m-fold:not(.aberto)>.m-fold-head h2,.m-fold:not(.aberto)>h2.m-fold-head,.m-fold:not(.aberto)>.m-fold-head h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .m-fold:not(.aberto) h2 .hi{display:none;}
+  .m-det-sep{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);}
+  .m-det-sep::after{content:"";flex:1;height:1px;background:var(--border);}
   .m-tudo{flex-shrink:0;margin-left:auto;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--surface);cursor:pointer;min-height:0!important;}
 
   @media (max-width:820px){.ab-nums{grid-template-columns:1fr 1fr;}.ab-grid2{grid-template-columns:1fr;}}
@@ -851,6 +858,12 @@ document.addEventListener('visibilitychange', () => {
   .kpi .value,.rs-num .v,.ab-nums .v,td.num,.num{white-space:nowrap;}
   /* No artefato do claude.ai os botões de baixar/imprimir não funcionam: somem lá e ficam no site. */
   html.artefato .so-web{display:none!important;}
+  /* Cards nunca alargam a página: coluna da grade pode encolher abaixo do conteúdo. */
+  .kpi{min-width:0;}
+  @media (max-width:820px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media (max-width:520px){.kpi .value{font-size:21px!important;letter-spacing:-0.02em;}.kpi{padding:14px 12px!important;}}
+  .fonte-tag{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;}
+  .rs-box h3 .fonte-tag{margin:0 0 0 6px;font-weight:600;text-transform:none;letter-spacing:0;}
   .rs-oh{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 var(--rs-gap,14px);}
   .rs-oh-c{padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);}
   .rs-oh-l{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);}
@@ -1249,10 +1262,18 @@ function deltaChip(delta_pct, invert){
 // caso alguém queira reativar; por enquanto fica silencioso.
 function renderAvisoBase(_kpis_id, _k){ /* no-op */ }
 
+// Data da fonte em cada card (08/12/2026): "Trinks · 05/12 23:46". Diz de quando é
+// o número sem precisar subir até o topo, e denuncia dado parado.
+function fonteTag(nome, iso){
+  if(!iso) return '';
+  const t = String(iso), dm = t.slice(8,10)+'/'+t.slice(5,7), hm = t.length > 11 ? ' '+t.slice(11,16) : '';
+  return `<span class="fonte-tag">${nome} · ${dm}${hm}</span>`;
+}
 function kpiCard(cls_,label,value,foot,accent,delta_pct,delta_label){
   const chip = deltaChip(delta_pct);
   const foot_full = delta_label ? `${chip} <span style="color:var(--muted)">${delta_label}</span> · ${foot}` : (chip ? `${chip} · ${foot}` : foot);
-  return `<div class="kpi ${cls_}"><div class="label">${label}</div><div class="value${accent?' '+accent:''}">${value}</div><div class="foot">${foot_full}</div></div>`;
+  const tag = (typeof TRINKS !== 'undefined' && TRINKS && TRINKS.gerado_em) ? fonteTag('Trinks', TRINKS.gerado_em) : '';
+  return `<div class="kpi ${cls_}"><div class="label">${label}</div><div class="value${accent?' '+accent:''}">${value}</div><div class="foot">${foot_full}</div>${tag}</div>`;
 }
 
 // ============= RENDER GENÉRICOS =============
@@ -11020,7 +11041,37 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   }
   function comparativo(){
     if(typeof TRINKS_ESC==='undefined'||!TRINKS_ESC||typeof TRINKS_SPA==='undefined'||!TRINKS_SPA) return '';
-    return '<div class="rs-secao">Escova × Spa · quem puxa e quem segura</div><div class="rs-lados">'+lado(TRINKS_ESC,'FAST Escova','#FBD300')+lado(TRINKS_SPA,'FAST Spa','#00A6A4')+'</div>';
+    return '<div class="rs-secao">Escova × Spa · quem puxa e quem segura</div><div class="rs-lados">'+lado(TRINKS_ESC,'FAST Escova','#FBD300')+lado(TRINKS_SPA,'FAST Spa','#00A6A4')+'</div>'+porDiaSemana();
+  }
+  /* ---- Escova × Spa pelo mesmo dia da semana (08/12/2026) ----
+     Cada loja contra a PRÓPRIA meta do dia, no mês corrente; e o R$ médio de cada
+     dia da semana nas últimas 4 semanas fechadas. Assim um sábado da Escova não
+     é comparado com uma terça do Spa. */
+  function porDiaSemana(){
+    var DS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'], JS=[6,0,1,2,3,4,5]; // getDay → índice em DS
+    function daLoja(Tu){
+      var mpd=(Tu.sazonalidade||{}).meta_por_data||{}, hj=Tu.hoje||'', ym=hj.slice(0,7), hd=parseInt(hj.slice(8,10),10)||0;
+      var mes=DS.map(function(){return {v:0,m:0,n:0};}), sem=DS.map(function(){return {v:0,n:0};});
+      (((Tu.abas||{}).mensal||{}).por_dia_mes||[]).forEach(function(x){
+        if(x.d>=hd) return; var iso=ym+'-'+String(x.d).padStart(2,'0'), mt=mpd[iso]; if(!mt) return;
+        var i=JS[new Date(iso+'T12:00:00').getDay()]; mes[i].v+=x.v||0; mes[i].m+=mt; mes[i].n++; });
+      var dias=((Tu.historico||{}).dias)||{}, ini=new Date(hj+'T12:00:00'); ini.setDate(ini.getDate()-28);
+      var iniIso=ini.toISOString().slice(0,10);
+      Object.keys(dias).forEach(function(iso){ if(iso<iniIso||iso>=hj) return; var v=((dias[iso]||{}).kpis||{}).caixa; if(v==null) return;
+        var i=JS[new Date(iso+'T12:00:00').getDay()]; sem[i].v+=v; sem[i].n++; });
+      return {mes:mes, sem:sem};
+    }
+    var E=daLoja(TRINKS_ESC), S=daLoja(TRINKS_SPA);
+    var pc=function(x){ if(!x.n||!x.m) return '<span style="color:var(--ink-3)">—</span>'; var p=x.v/x.m*100; return '<b class="'+(p>=100?'bom':'mau')+'">'+P(p,0)+'</b><small style="color:var(--ink-3)"> '+x.n+'d</small>'; };
+    var md=function(x){ return x.n?R$(x.v/x.n):'—'; };
+    var linhas=DS.map(function(d,i){
+      if(!E.mes[i].n&&!S.mes[i].n&&!E.sem[i].n&&!S.sem[i].n) return '';
+      return '<tr><td>'+d+'</td><td class="num">'+pc(E.mes[i])+'</td><td class="num">'+pc(S.mes[i])+'</td><td class="num">'+md(E.sem[i])+'</td><td class="num">'+md(S.sem[i])+'</td></tr>';
+    }).join('');
+    if(!linhas) return '';
+    return '<div class="rs-box" style="margin-top:var(--rs-gap,14px)"><h3>Mesmo dia da semana, cada loja contra a própria meta</h3><p class="rs-sub">Dias já fechados; o dia de hoje entra amanhã.</p>'+
+      '<div style="overflow-x:auto"><table class="simple rs-dow"><thead><tr><th></th><th class="num">Escova<br><small>% da meta · mês</small></th><th class="num">Spa<br><small>% da meta · mês</small></th><th class="num">Escova<br><small>média · 4 sem.</small></th><th class="num">Spa<br><small>média · 4 sem.</small></th></tr></thead><tbody>'+linhas+'</tbody></table></div>'+
+      '<div class="rs-fonte">"% da meta" soma o vendido nos dias daquele dia da semana neste mês contra a meta desses mesmos dias (o número pequeno diz quantos dias). A média é o faturamento médio daquele dia da semana nas 4 semanas antes de '+dataBR(TRINKS_ESC.hoje||'')+'.</div></div>';
   }
   /* ---- ações com acompanhamento ----
      No artefato do claude.ai (celular e computador) o status fica no banco
@@ -11130,7 +11181,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var eq=(F&&F.equilibrio)||null, mc0=eq&&eq.cenarios&&eq.cenarios[0]&&eq.cenarios[0].mc;
     var pe=(eq&&eq.custo_fixo_mes&&mc0)?eq.custo_fixo_mes/mc0:null;
     var pePct=(pe&&meta.meta)?pe/meta.meta*100:null;
-    h+='<div class="rs-hero"><div class="rs-box rs-gauge"><h3>Meta do mês <a href="#" '+irPara('painel')+'>detalhe →</a></h3>'+gauge(pct,pctEsp)+
+    h+='<div class="rs-hero"><div class="rs-box rs-gauge"><h3>Meta do mês'+fonteTag('Trinks',T.gerado_em)+' <a href="#" '+irPara('painel')+'>detalhe →</a></h3>'+gauge(pct,pctEsp)+
        '<div class="rs-barra" title="o traço é onde deveria estar hoje"><span class="rs-barra-v" style="width:'+Math.min(100,Math.max(0,pct||0)).toFixed(1)+'%"></span><span class="rs-barra-t" style="left:'+Math.min(100,Math.max(0,pctEsp||0)).toFixed(1)+'%"></span>'+(pePct!=null&&pePct<=100?'<span class="rs-barra-pe" style="left:'+pePct.toFixed(1)+'%" title="ponto de empate"></span>':'')+'<span class="rs-barra-p">'+P(pct,0)+' da meta</span></div>'+
        '<div class="rs-g-num">'+R$(meta.realizado)+'</div><div class="rs-g-de">de '+R$(meta.meta)+' · o traço marca onde deveria estar hoje ('+P(pctEsp,0)+')</div>'+
        '<div class="rs-linhas">'+
@@ -11157,25 +11208,25 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     '</div>'+avisoBase+(CONS?comparativo():'')+tendencia(T);
 
     h+='<div class="rs-secao">Como está cada área</div><div class="rs-areas">';
-    h+='<div class="rs-box"><h3>Dinheiro <a href="#" '+irPara('financeiro')+'>financeiro →</a></h3><div class="rs-num-grid">'+
+    h+='<div class="rs-box"><h3>Dinheiro'+fonteTag('planilha',F&&F.baseline)+' <a href="#" '+irPara('financeiro')+'>financeiro →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Caixa em conta</div><div class="v">'+R$(fk.caixa_conta)+'</div><div class="n">'+(F&&F.baseline?'posição de '+dataBR(F.baseline):'não vejo')+'</div></div>'+
        '<div class="rs-num"><div class="l">A receber Stone</div><div class="v">'+R$(fk.a_receber_stone)+'</div><div class="n">'+(fk.a_receber_ate?'extrato até '+dataBR(fk.a_receber_ate):'não vejo')+'</div></div>'+
        '<div class="rs-num"><div class="l">Reserva Stone</div><div class="v">'+R$(res.saldo_aplicado)+'</div><div class="n">aplicado</div></div>'+
        '<div class="rs-num"><div class="l">Vendas sem extrato</div><div class="v">'+R$((st.gap_trinks_stone||{}).vendas_trinks_apos_v)+'</div><div class="n">'+N((st.gap_trinks_stone||{}).vendas_trinks_apos_n)+' vendas após o último extrato</div></div>'+
        '</div><div class="rs-fonte">Dois relógios: o caixa vem da planilha (até '+(F&&F.baseline?dataBR(F.baseline):'—')+'), o a receber vem do extrato Stone (até '+dataBR(fk.a_receber_ate)+'). Venda depois disso ainda não aparece aqui.</div></div>';
-    h+='<div class="rs-box"><h3>Clientes <a href="#" '+irPara('clientes')+'>clientes →</a></h3><div class="rs-num-grid">'+
+    h+='<div class="rs-box"><h3>Clientes'+fonteTag('Trinks',T.gerado_em)+' <a href="#" '+irPara('clientes')+'>clientes →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Base total</div><div class="v">'+N(snap.total_base)+'</div><div class="n">desde a abertura</div></div>'+
        '<div class="rs-num"><div class="l">Vieram em 30 dias</div><div class="v">'+N(snap.ativos_30d)+'</div><div class="n">'+(snap.total_base?P(snap.ativos_30d/snap.total_base*100,0)+' da base':'')+'</div></div>'+
        '<div class="rs-num"><div class="l">Sumiram</div><div class="v mau">'+N(churn.n_alerta!=null?churn.n_alerta:snap.n_alerta_churn)+'</div><div class="n">'+(churn.ltv_em_risco!=null?R$(churn.ltv_em_risco)+' de histórico em risco':'')+'</div></div>'+
        '<div class="rs-num"><div class="l">Aniversário em 14 dias</div><div class="v">'+N(snap.n_aniv_14d)+'</div><div class="n">contato com brinde</div></div>'+
        '</div><div class="rs-fonte">'+(snap.pct_recorrentes!=null?P(snap.pct_recorrentes,0)+' da base já voltou mais de uma vez.':'')+'</div></div>';
-    h+='<div class="rs-box"><h3>Mídia · mês <a href="#" '+irPara('midias')+'>mídias →</a></h3><div class="rs-num-grid">'+
+    h+='<div class="rs-box"><h3>Mídia · mês'+fonteTag('Meta',M&&M.gerado_em)+' <a href="#" '+irPara('midias')+'>mídias →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Investido Meta Ads</div><div class="v">'+R$(ma&&ma.gasto,0)+'</div><div class="n">'+(ma?esc(String(ma.label||'mês corrente').replace(/^Mes corrente$/i,'mês corrente')):'não vejo')+'</div></div>'+
        '<div class="rs-num"><div class="l">Conversas no WhatsApp</div><div class="v">'+N(ma&&ma.conversas_msg)+'</div><div class="n">iniciadas pelos anúncios</div></div>'+
        '<div class="rs-num"><div class="l">Custo por conversa</div><div class="v">'+R$(ma&&ma.cpa_msg,2)+'</div><div class="n">métrica-chave da rede</div></div>'+
        '<div class="rs-num"><div class="l">Seguidores Instagram</div><div class="v">'+N(ig&&ig.followers)+'</div><div class="n">'+(ig&&ig.organico_30d&&ig.organico_30d.novos_seguidores!=null?'+'+N(ig.organico_30d.novos_seguidores)+' em 30 dias':'')+'</div></div>'+
        '</div></div>';
-    h+='<div class="rs-box"><h3>Quem mais vendeu · mês <a href="#" '+irPara('painel')+'>equipe →</a></h3><p class="rs-sub">Faturamento por pessoa do time</p>'+rank(m.ranking_prof,'nome','v',6,curto)+'</div>';
+    h+='<div class="rs-box"><h3>Quem mais vendeu · mês'+fonteTag('Trinks',T.gerado_em)+' <a href="#" '+irPara('painel')+'>equipe →</a></h3><p class="rs-sub">Faturamento por pessoa do time</p>'+rank(m.ranking_prof,'nome','v',6,curto)+'</div>';
     h+='<div class="rs-box"><h3>Serviços que mais faturam <a href="#" '+irPara('painel')+'>detalhe →</a></h3><p class="rs-sub">'+N(k.atend_fin)+' serviços feitos no mês</p>'+rank(m.ranking_serv,'nome','v',6,titulo)+'</div>';
     h+='<div class="rs-box"><h3>De onde vem a receita</h3><p class="rs-sub">Serviço avulso, pacote e produto</p>'+
        (ctot?'<div class="rs-stack" style="height:14px;margin:4px 0 14px"><span style="width:'+(cs/ctot*100).toFixed(1)+'%;background:var(--accent)"></span><span style="width:'+(cp/ctot*100).toFixed(1)+'%;background:var(--ink-2)"></span><span style="width:'+(cpr/ctot*100).toFixed(1)+'%;background:var(--ink-3)"></span></div>'+
