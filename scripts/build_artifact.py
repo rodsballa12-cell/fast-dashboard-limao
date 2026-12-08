@@ -69,6 +69,10 @@ ARQUIVOS = [
     ("data/notas_profissionais.json", False),
     # Pix de comissão pagos (conciliacao_comissoes.py, só no PC): coluna "Pago".
     ("data/comissoes_pagas.json", False),
+    # Configuracao publica da loja (08/12/2026): sem ela o artefato nao tinha o
+    # plano de comissao da recepcao, o link do Forms das notas nem o endereco do
+    # Spa, e caia em valores de reserva.
+    ("data/config.json", False),
 ]
 
 

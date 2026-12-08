@@ -276,8 +276,11 @@ def _insights_mensal(aba, mes_anterior=None):
                     acao_txt))
 
     # 3. Ticket médio
-    if k.get("ticket_trans", 0) > 0 and k.get("n_trans", 0) >= 20:
-        tkt = k["ticket_trans"]
+    # 08/12/2026: o card do painel mostra ticket_medio (total recebido / comandas,
+    # bate com o Trinks). Este alerta usava ticket_trans (caixa / toda transacao)
+    # e dizia R$ 90,98 ao lado de um card com R$ 126,58. Mesma regua dos dois lados.
+    tkt = k.get("ticket_medio") or k.get("ticket_trans") or 0
+    if tkt > 0 and k.get("n_trans", 0) >= 20:
         n = k["n_trans"]
         if tkt < META_TICKET_MIN:
             upside = 20 * n
