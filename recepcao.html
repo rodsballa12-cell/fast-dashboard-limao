@@ -8,7 +8,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#F5B800" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#FBD300" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B0B0F" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -81,7 +81,7 @@ document.addEventListener('visibilitychange', () => {
   :root{
     --bg:#FAFAFA; --surface:#FFFFFF; --surface-2:#F5F5F7; --border:#E7E7EA;
     --ink:#0A0A0C; --ink-2:#4B4B54; --ink-3:#6B6B75;
-    --accent:#F5B800; --accent-ink:#8A6A00; --accent-2:#B88A00; --accent-soft:#FEF3C7;
+    --accent:#FBD300; --accent-ink:#8A6A00; --accent-2:#B88A00; --accent-soft:#FEF3C7;
     --good:#047857; --good-soft:#D1FAE5; --warn:#B45309; --warn-soft:#FEF3C7; --crit:#B91C1C; --crit-soft:#FEE2E2;
     --grid:#EEEEF0;
     --shadow-sm:0 1px 2px rgba(15,15,20,.04);
@@ -114,7 +114,7 @@ document.addEventListener('visibilitychange', () => {
   :root[data-theme="light"]{
     --bg:#FAFAFA; --surface:#FFFFFF; --surface-2:#F5F5F7; --border:#E7E7EA;
     --ink:#0A0A0C; --ink-2:#4B4B54; --ink-3:#6B6B75;
-    --accent:#F5B800; --accent-ink:#8A6A00; --accent-2:#B88A00; --accent-soft:#FEF3C7;
+    --accent:#FBD300; --accent-ink:#8A6A00; --accent-2:#B88A00; --accent-soft:#FEF3C7;
     --good:#047857; --good-soft:#D1FAE5; --warn:#B45309; --warn-soft:#FEF3C7; --crit:#B91C1C; --crit-soft:#FEE2E2;
     --grid:#EEEEF0;
     --shadow-sm:0 1px 2px rgba(15,15,20,.04);
@@ -208,7 +208,7 @@ document.addEventListener('visibilitychange', () => {
   .progress-pace::after{content:"";position:absolute;top:-4px;left:-3px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--ink-2);}
   .pace-line{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:10px;padding:9px 12px;
     background:var(--surface-2);border-radius:8px;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;}
-  .pace-line b{font-size:15px;font-family:Georgia,serif;}
+  .pace-line b{font-size:15px;}
   .pace-line b.good{color:var(--good);} .pace-line b.warn{color:var(--warn);} .pace-line b.crit{color:var(--crit);}
   /* Aviso de janelas com composição de dia-da-semana diferente. Sábado vale
      41,9% do faturamento da semana e terça 4,3%, então "01-03 deste mês vs
@@ -826,6 +826,13 @@ document.addEventListener('visibilitychange', () => {
   .m-fold:not(.aberto)>.m-fold-head{margin-bottom:12px!important;}
   .m-fold:not(.aberto):hover{border-color:var(--ink-3);}
   .m-fold{margin-bottom:12px!important;}
+  /* 08/12/2026: bloco fechado = só o título, numa linha. A explicação aparece ao abrir. */
+  .m-fold:not(.aberto)>.cap{display:none!important;}
+  .m-fold:not(.aberto)>.m-fold-head{margin-bottom:4px!important;}
+  .m-fold:not(.aberto)>.m-fold-head h2,.m-fold:not(.aberto)>h2.m-fold-head,.m-fold:not(.aberto)>.m-fold-head h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .m-fold:not(.aberto) h2 .hi{display:none;}
+  .m-det-sep{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);}
+  .m-det-sep::after{content:"";flex:1;height:1px;background:var(--border);}
   .m-tudo{flex-shrink:0;margin-left:auto;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--surface);cursor:pointer;min-height:0!important;}
 
   @media (max-width:820px){.ab-nums{grid-template-columns:1fr 1fr;}.ab-grid2{grid-template-columns:1fr;}}
@@ -845,6 +852,61 @@ document.addEventListener('visibilitychange', () => {
   html[data-unidade="consolidado"] .mg-head>span{color:var(--surface);background:var(--ink);}
   .mg-head strong{display:block;font-size:17px;font-weight:900;letter-spacing:-.01em;color:var(--ink);text-transform:uppercase;}
   .mg-head small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px;}
+
+  /* ===== Ajustes de leitura (revisão de design, 08/12/2026) ===== */
+  /* Valor nunca quebra no meio ("R$" sozinho numa linha). */
+  .kpi .value,.rs-num .v,.ab-nums .v,td.num,.num{white-space:nowrap;}
+  /* No artefato do claude.ai os botões de baixar/imprimir não funcionam: somem lá e ficam no site. */
+  html.artefato .so-web{display:none!important;}
+  /* Cards nunca alargam a página: coluna da grade pode encolher abaixo do conteúdo. */
+  .kpi{min-width:0;}
+  @media (max-width:820px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media (max-width:520px){.kpi .value{font-size:21px!important;letter-spacing:-0.02em;}.kpi{padding:14px 12px!important;}}
+  .fonte-tag{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;}
+  .rs-box h3 .fonte-tag{margin:0 0 0 6px;font-weight:600;text-transform:none;letter-spacing:0;}
+  .rs-oh{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 var(--rs-gap,14px);}
+  .rs-oh-c{padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);}
+  .rs-oh-l{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);}
+  .rs-oh-v{font-size:22px;font-weight:800;margin-top:2px;white-space:nowrap;}
+  .rs-oh-v.bom{color:var(--good);} .rs-oh-v.mau{color:var(--crit);}
+  .rs-oh-n{font-size:12.5px;color:var(--ink-3);margin-top:2px;}
+  .rs-barra-pe{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--crit);}
+  /* No artefato o botão de atualizar só redesenha o mesmo dado: some lá. */
+  html.artefato #btn-reload{display:none!important;}
+  @media (max-width:520px){
+    #chip-cota.fresh{display:none!important;}
+    header:has(#chip-age:not([style*="none"])) #chip-updated{display:none!important;}
+  }
+  /* Resumo no celular: barra com o traço do ritmo no lugar do medidor redondo; topo enxuto. */
+  .rs-barra{display:none;position:relative;height:26px;border-radius:8px;background:var(--surface-2);margin:8px 0 10px;overflow:visible;}
+  .rs-barra-v{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--accent);}
+  .rs-barra-t{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px;}
+  .rs-barra-p{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--ink-2);}
+  @media (max-width:520px){
+    .rs-gauge svg{display:none;}
+    .rs-gauge .rs-barra{display:block;}
+    .rs-gauge .rs-g-num{font-size:26px;margin-top:0;}
+    .rs-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;}
+    .rs-kpis .rs-kpi{padding:10px!important;}
+    .rs-kpis .rs-k-v{font-size:18px!important;white-space:nowrap;}
+    .rs-kpis .rs-k-l{font-size:10.5px!important;}
+  }
+  /* Placar do negócio: abre com este mês × o anterior; os meses mais antigos ficam recolhidos. */
+  .placar-mais{margin:0 0 8px;padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font-size:12px;cursor:pointer;}
+  .card:not(.placar-tudo) .placar-antigo{display:none;}
+  .placar-tudo .placar-tab{min-width:560px;}
+  /* Mídias: tira as bordas laterais coloridas decorativas; ficam só as de alerta. */
+  #tab-midias .card[style*="border-left"]:not([style*="--crit"]):not([style*="--warn"]){border-left:1px solid var(--border)!important;}
+  @media (max-width:520px){
+    body{font-size:14px;}
+    .cap,.kpi .foot,.kpi .lbl,.kpi .label,small,td,th{font-size:13px!important;}
+    /* Abas: rolam de lado, com dica de que há mais à direita */
+    .tabs{flex-wrap:nowrap!important;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);}
+    .tab-btn{flex:0 0 auto;}
+    /* Nota e previsão em cima do texto, não espremidos ao lado */
+    #midias-kpis section.card > div:first-child{grid-template-columns:1fr!important;}
+    .m-indice{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);}
+  }
 </style>
 <style>
 #content > .tabs{display:none!important}
@@ -1091,23 +1153,42 @@ var s=document.getElementById('brand-sub');if(s)s.textContent='Clientes · recep
       <section class="mg" id="mg-3"><div class="mg-head"><span>3</span><div><strong>Orgânico e Google</strong><small>Instagram, Facebook e Google Meu Negócio: o que traz gente sem pagar anúncio.</small></div></div><div id="midias-instagram"></div><div id="midias-google-dow"></div></section>
       <section class="mg" id="mg-4"><div class="mg-head"><span>4</span><div><strong>Público e região</strong><small>Quem segue, quem o anúncio atinge e quem compra; bairros e raio de alcance.</small></div></div><div id="midias-demo"></div><div id="midias-geo"></div></section>
       <section class="mg" id="mg-5"><div class="mg-head"><span>5</span><div><strong>De onde vêm os clientes</strong><small>Canal informado na recepção, custo por cliente novo e o caminho do anúncio até a visita.</small></div></div><div id="midias-canal-aquisicao"></div><div id="midias-crossings"></div><div id="midias-funil"></div></section>
-      <section class="mg" id="mg-6"><div class="mg-head"><span>6</span><div><strong>Plano de ação</strong><small>Tudo o que está pendente em mídia, em ordem de urgência.</small></div></div><div id="midias-direcionamentos"></div><div id="midias-recomendacoes"></div><div id="midias-insights"></div></section>
+      <section class="mg" id="mg-6"><div class="mg-head"><span>6</span><div><strong>Plano de ação</strong><small>Tudo o que está pendente em mídia, em ordem de urgência.</small></div></div><div id="midias-direcionamentos"></div><div id="midias-recomendacoes"></div><div id="midias-insights"></div>
+        <details class="card glossario" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">📖 O que quer dizer cada sigla</summary>
+          <div style="font-size:13px;line-height:1.7;margin-top:8px">
+            <b>CTR</b> · de cada 100 pessoas que viram o anúncio, quantas clicaram.<br>
+            <b>CPM</b> · quanto custa mostrar o anúncio para mil pessoas.<br>
+            <b>CPC</b> · quanto custa cada clique.<br>
+            <b>Custo por conversa</b> · quanto custa cada conversa iniciada no WhatsApp.<br>
+            <b>CAC</b> · quanto custa trazer um cliente novo que de fato foi atendido.<br>
+            <b>LTV</b> · quanto, em média, cada cliente já deixou na loja desde a primeira visita.<br>
+            <b>Frequência</b> · quantas vezes, em média, a mesma pessoa viu o anúncio.<br>
+            <b>ROAS</b> · quantos reais voltaram em venda para cada real de anúncio.
+          </div></details></section>
       <div id="midias-trend" hidden style="display:none"></div><!-- repetia o gráfico diário da abertura -->
       <div style="text-align:right;margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
-        <button id="midias-export-btn" style="background:var(--surface-2);color:var(--ink);border:1px solid var(--ink-3);padding:8px 14px;font-size:12px;border-radius:6px;cursor:pointer">⬇️ Exportar CSV</button>
-        <button id="midias-print-btn" style="background:var(--surface-2);color:var(--ink);border:1px solid var(--ink-3);padding:8px 14px;font-size:12px;border-radius:6px;cursor:pointer">🖨️ Imprimir/PDF</button>
+        <button id="midias-export-btn" class="so-web" style="background:var(--surface-2);color:var(--ink);border:1px solid var(--ink-3);padding:8px 14px;font-size:12px;border-radius:6px;cursor:pointer">⬇️ Exportar CSV</button>
+        <button id="midias-print-btn" class="so-web" style="background:var(--surface-2);color:var(--ink);border:1px solid var(--ink-3);padding:8px 14px;font-size:12px;border-radius:6px;cursor:pointer">🖨️ Imprimir/PDF</button>
       </div>
     </div>
 
     <footer>
-      <div><strong>Fonte:</strong> API Trinks (<code>api.trinks.com/v1</code>) · <strong>Refresh automático:</strong> de hora em hora, 11h→21h BRT (11×/dia) via GitHub Actions</div>
-      <div style="margin-top:4px;">Faturamento = <code>Σ(transacoes.formasPagamentos.valor)</code> · categorias = decomposição de <code>pacotes[] + servicos[] + produtos[]</code></div>
-      <div style="margin-top:4px;"><strong>Loja abriu 23/07/2026 · Meta Ago R$ 60.000</strong></div>
+      <div>Vendas, clientes e agenda: Trinks, atualizado de hora em hora das 10h às 21h. Custos: planilha financeira. Recebimentos: extrato da Stone.</div>
+      <div id="rodape-loja" style="margin-top:4px;"></div>
     </footer>
   </div>
 </div>
 
 <script>
+// Primeiro dia com venda paga no Trinks (Rodrigo, 02/12/2026). Inauguração é outro evento.
+if(window.__INLINE_DATA__) document.documentElement.classList.add('artefato');
+const ABERTURA_LOJA = { escova: '2026-07-23', spa: '2026-09-25' };
+function tempoDeLoja(iso){
+  const dias = Math.floor((Date.now() - new Date(iso + 'T12:00:00').getTime()) / 86400000);
+  const m = Math.floor(dias / 30.44), resto = dias - m * 30.44;
+  if (m < 1) return dias + (dias === 1 ? ' dia de loja' : ' dias de loja');
+  return m + (m === 1 ? ' mês' : ' meses') + (resto >= 15 ? ' e meio' : '') + ' de loja';
+}
 // ============= BUSCA DE DADOS À PROVA DE EXTENSÃO =============
 // 12/11/2026: uma extensão do navegador (antivírus) trocava window.fetch depois
 // que a página abria. O primeiro carregamento passava pelo cofre; ao trocar de
@@ -1177,13 +1258,42 @@ function deltaChip(delta_pct, invert){
 // caso alguém queira reativar; por enquanto fica silencioso.
 function renderAvisoBase(_kpis_id, _k){ /* no-op */ }
 
+// Data da fonte em cada card (08/12/2026): "Trinks · 05/12 23:46". Diz de quando é
+// o número sem precisar subir até o topo, e denuncia dado parado.
+function fonteTag(nome, iso){
+  if(!iso) return '';
+  const t = String(iso), dm = t.slice(8,10)+'/'+t.slice(5,7), hm = t.length > 11 ? ' '+t.slice(11,16) : '';
+  return `<span class="fonte-tag">${nome} · ${dm}${hm}</span>`;
+}
 function kpiCard(cls_,label,value,foot,accent,delta_pct,delta_label){
   const chip = deltaChip(delta_pct);
   const foot_full = delta_label ? `${chip} <span style="color:var(--muted)">${delta_label}</span> · ${foot}` : (chip ? `${chip} · ${foot}` : foot);
-  return `<div class="kpi ${cls_}"><div class="label">${label}</div><div class="value${accent?' '+accent:''}">${value}</div><div class="foot">${foot_full}</div></div>`;
+  const tag = (typeof TRINKS !== 'undefined' && TRINKS && TRINKS.gerado_em) ? fonteTag('Trinks', TRINKS.gerado_em) : '';
+  return `<div class="kpi ${cls_}"><div class="label">${label}</div><div class="value${accent?' '+accent:''}">${value}</div><div class="foot">${foot_full}</div>${tag}</div>`;
 }
 
 // ============= RENDER GENÉRICOS =============
+// 08/12/2026: "mês contra mês" com a mesma janela de dias compara dias da semana
+// diferentes (1 a 5/12 foi de terça a sábado; 1 a 5/11, de domingo a quinta, sem
+// sábado). Sábado pesa 34% da semana e terça 6%: o +32% bruto era -26% de verdade.
+// Esta conta divide cada lado pelo peso dos dias da semana que ele teve.
+function _pesoJanelaDow(ano, mes0, n, pw){
+  const nomes = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  let s = 0;
+  for(let d = 1; d <= n; d++) s += pw[nomes[new Date(ano, mes0, d).getDay()]] || 0;
+  return s;
+}
+function deltaAjustadoDow(data, atual, ant){
+  const ref = (((data.abas||{}).mensal||{}).kpis||{}).periodo_ant_ref || {};
+  const n = ref.janela_dias, pw = (data.sazonalidade||{}).peso_dow;
+  if(!n || !pw || !ant || !ref.periodo_ini) return null;
+  const [ya, ma] = String(ref.periodo_ini).split('-').map(Number);
+  const pa = _pesoJanelaDow(ya, ma-1, n, pw);
+  const cur = new Date(ya, ma, 1);
+  const pc = _pesoJanelaDow(cur.getFullYear(), cur.getMonth(), n, pw);
+  if(!pa || !pc) return null;
+  return Math.round(((atual/pc) / (ant/pa) - 1) * 1000) / 10;
+}
 function renderKPIs(container_id, kpis){
   document.getElementById(container_id).innerHTML='<section class="kpi-grid">'+kpis.map((k,i)=>kpiCard('k'+(i+1)||'',k.label,k.value,k.foot,k.accent,k.delta_pct,k.delta_label)).join('')+'</section>';
 }
@@ -1363,8 +1473,8 @@ function renderTicketMeta(container_id, periodo_label, kpis, aba_nome){
   let breakdownCons = '';
   let acaoCons = '';
   if(aba_nome && _consBreak()){
-    const COR_ESC_T = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#F5B800';
-    const COR_SPA_T = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#24B3A6';
+    const COR_ESC_T = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#FBD300';
+    const COR_SPA_T = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#00A6A4';
     const kE = (((TRINKS_ESC||{}).abas||{})[aba_nome]||{}).kpis || {};
     const kS = (((TRINKS_SPA||{}).abas||{})[aba_nome]||{}).kpis || {};
     const tE = kE.ticket_medio || 0;
@@ -1434,8 +1544,8 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
   let barFill;
   let realEscCons = 0, realSpaCons = 0;
   if(_stackedMeta){
-    const COR_ESC_M = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#F5B800';
-    const COR_SPA_M = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#24B3A6';
+    const COR_ESC_M = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#FBD300';
+    const COR_SPA_M = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#00A6A4';
     realEscCons = ((((TRINKS_ESC||{}).abas||{})[aba_nome]||{}).meta||{}).realizado || 0;
     realSpaCons = ((((TRINKS_SPA||{}).abas||{})[aba_nome]||{}).meta||{}).realizado || 0;
     const tot = realEscCons + realSpaCons;
@@ -1463,7 +1573,7 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
   const projMetodoTxt = ({
     'meta_por_data': '(meta do dia)',
     'ritmo_do_mes_corrente': '(ritmo do mês)',
-    'ponderado': '(DOW)',
+    'ponderado': '(por dia da semana)',
   })[meta.projecao_metodo] || '(linear)';
   // "Projeção %" e "% do ritmo" sao a MESMA divisao quando a projecao e so o
   // ritmo-ate-agora aplicado a janela inteira. Mostrar os dois como se fossem
@@ -1576,7 +1686,7 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
         <div class="meta-cell"><div class="l">Projeção %${projMesmaConta?' <span style="font-size:9px;color:var(--muted);font-weight:400" title="É a mesma divisão de &quot;% do ritmo&quot; acima, aplicada à janela inteira — não é uma segunda medição.">= o ritmo acima</span>':''}</div><div class="v ${meta.projecao_pct>=90?'good':(meta.projecao_pct>=70?'warn':'crit')}">${pct(meta.projecao_pct)}</div></div>
         <div class="meta-cell"><div class="l">Dias operados</div><div class="v">${meta.dias_realizados}/${meta.dias_total}</div></div>
       </div>
-      ${meta.baixa_confianca ? `<div class="cap" style="margin-top:6px;padding:8px 10px;background:var(--warn-soft);border-radius:6px;font-size:11.5px"><strong>⚠ Projeção de baixa confiança.</strong> Amostra pequena (${meta.dias_realizados} dia${meta.dias_realizados===1?'':'s'} corrido${meta.dias_realizados===1?'':'s'}${meta.peso_realizado!=null?`, cobrindo ${((meta.peso_realizado/((meta.peso_realizado||0)+(meta.peso_restante||0))*100)||0).toFixed(0)}% do peso do período`:''}). ${meta.projecao_metodo==='ritmo_do_mes_corrente'?'O ritmo do mês corrente é a melhor referência que existe, mas':(meta.projecao_metodo==='meta_por_data'?'A meta dia a dia corrige o dia da semana, mas':(meta.projecao_metodo==='ponderado'?'A ponderação por DOW ajuda, mas':'A projeção linear'))} ainda pode variar bastante até o período maturar.</div>` : ''}
+      ${meta.baixa_confianca ? `<div class="cap" style="margin-top:6px;padding:8px 10px;background:var(--warn-soft);border-radius:6px;font-size:11.5px"><strong>⚠ Projeção de baixa confiança.</strong> Amostra pequena (${meta.dias_realizados} dia${meta.dias_realizados===1?'':'s'} corrido${meta.dias_realizados===1?'':'s'}${meta.peso_realizado!=null?`, cobrindo ${((meta.peso_realizado/((meta.peso_realizado||0)+(meta.peso_restante||0))*100)||0).toFixed(0)}% do peso do período`:''}). ${meta.projecao_metodo==='ritmo_do_mes_corrente'?'O ritmo do mês corrente é a melhor referência que existe, mas':(meta.projecao_metodo==='meta_por_data'?'A meta dia a dia corrige o dia da semana, mas':(meta.projecao_metodo==='ponderado'?'A ponderação por dia da semana ajuda, mas':'A projeção linear'))} ainda pode variar bastante até o período maturar.</div>` : ''}
       ${intraday_html}
     </section>`;
   document.getElementById(container_id).innerHTML=html;
@@ -1784,9 +1894,9 @@ function renderCategoriasMeta(container_id, titulo, categorias, meta_valor, meta
     const gt_proj_pct = gt_meta > 0 ? gt_proj/gt_meta*100 : 0;
     const cor_gt_proj = gt_proj_pct >= 90 ? 'up' : (gt_proj_pct >= 70 ? 'warn' : 'dn');
     const desc_row = '';  // linha removida — descontos diluídos proporcionalmente em cada row
-    const grand_total_row = meta_outros > 0 ? `<tr style="font-weight:700;background:var(--accent-soft,rgba(245,184,0,.15));color:var(--ink)"><td>TOTAL META (NATIVAS + PROD + PAC)</td><td>${brl0(gt_meta)}</td><td>${brl0(gt_real)}</td><td class="${cor_gt}">${pct(gt_pct)}</td><td>${brl0(Math.max(gt_meta-gt_real,0))}</td><td class="${cor_gt_proj}">${brl0(gt_proj)} (${pct(gt_proj_pct)})</td></tr>` : '';
+    const grand_total_row = meta_outros > 0 ? `<tr style="font-weight:700;background:var(--accent-soft,rgba(251,211,0,.15));color:var(--ink)"><td>TOTAL META (NATIVAS + PROD + PAC)</td><td>${brl0(gt_meta)}</td><td>${brl0(gt_real)}</td><td class="${cor_gt}">${pct(gt_pct)}</td><td>${brl0(Math.max(gt_meta-gt_real,0))}</td><td class="${cor_gt_proj}">${brl0(gt_proj)} (${pct(gt_proj_pct)})</td></tr>` : '';
 
-    const fonte = usaConfig ? 'shares OFICIAIS · config.json → meta_categoria_nativa_share' : 'mix do próprio período (fallback)';
+    const fonte = usaConfig ? 'divisão oficial da franqueadora' : 'mix do próprio período (fallback)';
     const totalPacClassificado = Object.values(pacCat).reduce((s,v)=>s+v,0);
     const infoPac = totalPacClassificado > 0
       ? ` · pacotes classificados por keyword (${brl0(totalPacClassificado)}) distribuídos nas nativas acima` : '';
@@ -1962,7 +2072,7 @@ function _detectarRecordes(data, periodo){
   const recordes = [];
 
   if(periodo === 'diario'){
-    // Recorde do DIA: olha so o dia atual (hoje). Se top 1 por DOW ou absoluto, banner.
+    // Recorde do DIA: olha so o dia atual (hoje). Se top 1 por dia da semana ou absoluto, banner.
     const alvo = todos.find(x => x.data === hoje);
     if(!alvo) return [];
     const porDow = todos.filter(x => x.dow === alvo.dow).sort((a,b) => b.v - a.v);
@@ -2221,7 +2331,7 @@ function renderRentabilidade(container_id, titulo, periodo_label, lista){
   const totalAddonN = addons.reduce((s,x)=>s+x.n, 0);
   const tblAddons = addons.length ? `
     <div style="margin-top:18px;padding-top:14px;border-top:1px dashed var(--border)">
-      <h3 style="font-family:Georgia,serif;font-size:14px;margin:0 0 4px;color:var(--ink)">🧴 Add-ons e aplicações rápidas <span style="color:var(--ink-3);font-size:11px;font-weight:400">(rodam em paralelo · não bloqueiam cadeira)</span></h3>
+      <h3 style="font-size:14px;margin:0 0 4px;color:var(--ink)">🧴 Add-ons e aplicações rápidas <span style="color:var(--ink-3);font-size:11px;font-weight:400">(rodam em paralelo · não bloqueiam cadeira)</span></h3>
       <div class="cap">R$/hora não se aplica — são vendas casadas com o serviço principal. Mostrando volume total.</div>
       <table class="simple">
         <thead><tr><th>Add-on</th><th>Qtd</th><th>Min/atend</th><th>Ticket</th><th>Valor total</th><th>% faturamento</th></tr></thead>
@@ -2334,7 +2444,7 @@ function renderTopClientes(container_id, titulo, subtitle, clientes, insight){
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0">${tituloFinal}</h2>
-        <button id="${_csvId}" class="btn-refresh" title="Baixa a lista COMPLETA (${clientes.length} clientes), nao so os ${EXP_VISIBLE} visiveis">⬇ Excel</button>
+        <button id="${_csvId}" class="btn-refresh so-web" title="Baixa a lista COMPLETA (${clientes.length} clientes), nao so os ${EXP_VISIBLE} visiveis">⬇ Excel</button>
       </div>
       <div class="cap">${subtitle} · Perder um destes machuca o LTV. Aniversário e WhatsApp direto pra facilitar contato pessoal.</div>
       <table class="simple">
@@ -3144,7 +3254,7 @@ function renderProfExecutor(container_id, exec_ranking){
   }).join('');
   el.innerHTML = `<div class="card">
     <h2>🛠 Executores reais dos serviços</h2>
-    <div class="cap">Quem <strong>executou</strong> o serviço no Trinks (campo <code>idProfissionalQueRealizouServico</code>), não quem estava na comanda. <strong>Profs "desligados"</strong> = ID que não existe mais no cadastro do Trinks (foram deletados, provavelmente equipe da fase inicial).</div>
+    <div class="cap">Quem <strong>executou</strong> o serviço no Trinks (o campo "profissional que realizou"), não quem estava na comanda. <strong>Profs "desligados"</strong> = ID que não existe mais no cadastro do Trinks (foram deletados, provavelmente equipe da fase inicial).</div>
     <div class="categ-grid">
       ${tile('','Ativos', ativos.length+'', brl0(total_ativ), 'accent')}
       ${tile('c3','Desligados', desligados.length+'', `${brl0(total_desl)} · ${pct_desl}% do total`)}
@@ -3301,7 +3411,7 @@ function renderProfComissoes(container_id, periodo_label, ranking_prof, ranking_
   const catFatRow = '';
   const catBlock = catBreak.length ? `
     <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12.5px;color:var(--ink-2);padding:8px 12px;background:var(--surface-2);border-radius:6px;font-weight:600">🧮 Categorias que compõem a taxa efetiva (${taxaEfetiva.toFixed(1)}%)</summary>
-      <div class="cap" style="margin-top:8px">Taxa oficial Trinks BackOffice por categoria (<code>data/comissoes.json</code>). Ponderada pelo mix real do período. Sobre faturamento total (${brl0(caixa)}) = ${pctSobreCaixa.toFixed(1)}%.</div>
+      <div class="cap" style="margin-top:8px">Taxa oficial do Trinks por tipo de serviço. Ponderada pelo mix real do período. Sobre faturamento total (${brl0(caixa)}) = ${pctSobreCaixa.toFixed(1)}%.</div>
       <div style="overflow-x:auto"><table class="simple">
         <thead><tr><th>Categoria</th><th style="text-align:right">Atend</th><th style="text-align:right">Taxa</th><th style="text-align:right">Ticket médio</th><th style="text-align:right">Receita</th><th style="text-align:right">% serviços</th><th style="text-align:right">Comissão</th></tr></thead>
         <tbody>${catRows}${catTotalRow}${catAjusteRow}${catFatRow}</tbody>
@@ -3309,7 +3419,7 @@ function renderProfComissoes(container_id, periodo_label, ranking_prof, ranking_
     </details>` : '';
 
   const badgeTaxa = cfg && taxaEfetiva > 0
-    ? ` <span class="hi">(taxa efetiva ${taxaEfetiva.toFixed(1)}% · comissão R$ ${totalComEquipe.toLocaleString('pt-BR',{maximumFractionDigits:0})})</span>` : '';
+    ? ` <span class="hi">(taxa efetiva ${taxaEfetiva.toFixed(1)}% · comissão estimada R$ ${totalComEquipe.toLocaleString('pt-BR',{maximumFractionDigits:0})})</span>` : '';
 
   // Reconciliação: soma prof foi ESCALADA pra bater com caixa (scale factor
   // aplicado nas linhas acima). Total EQUIPE = caixa exato · sem gap.
@@ -3387,7 +3497,7 @@ function renderComissoesPer(container_id, periodo_label, categoria_native, ranki
 
   el.innerHTML = `<div class="card" style="border-left:4px solid var(--good)">
     <h2>💰 Comissões · ${periodo_label} <span class="hi">(taxa efetiva ${taxaEfetiva.toFixed(1)}%)</span></h2>
-    <div class="cap">Taxa oficial por categoria (Trinks BackOffice · <code>data/comissoes.json</code>). Ponderada pelo mix real do período. Sobre faturamento total (${brl0(caixa)}) = ${pctSobreCaixa.toFixed(1)}%.</div>
+    <div class="cap">Taxa oficial do Trinks por tipo de serviço. Ponderada pelo mix real do período. Sobre faturamento total (${brl0(caixa)}) = ${pctSobreCaixa.toFixed(1)}%.</div>
     <div style="overflow-x:auto;margin-top:10px"><table class="simple">
       <thead><tr><th>Categoria</th><th style="text-align:right">Atend</th><th style="text-align:right">Receita</th><th style="text-align:right">Taxa</th><th style="text-align:right">Comissão</th></tr></thead>
       <tbody>${rows}${totalRow}</tbody>
@@ -3461,7 +3571,7 @@ function renderComissoes(container_id, comissoes, prof_meta, data){
 
     el.innerHTML = `<div class="card" style="border-left:4px solid var(--good)">
       <h2>💰 Comissões · taxas reais do Trinks BackOffice</h2>
-      <div class="cap">${cfg ? `Regras cadastradas em <code>data/comissoes.json</code> — fonte: <em>${cfg.fonte||'Trinks'}</em> · atualizado em ${cfg.atualizado_em||'?'}. Taxa varia por CATEGORIA de serviço, não por profissional.` : 'Aguardando carregar data/comissoes.json...'}</div>
+      <div class="cap">${cfg ? `Regras copiadas do Trinks — fonte: <em>${cfg.fonte||'Trinks'}</em> · atualizado em ${cfg.atualizado_em||'?'}. Taxa varia por CATEGORIA de serviço, não por profissional.` : 'Aguardando carregar data/comissoes.json...'}</div>
 
       ${cfg ? `<div style="margin-top:14px;padding:12px;background:rgba(4,120,87,.06);border-left:3px solid var(--good);border-radius:6px;font-size:12px;color:var(--ink-2)">
         <strong style="color:var(--good)">✓ Taxas oficiais carregadas do BackOffice:</strong>
@@ -3710,8 +3820,8 @@ function renderAncora(container_id, categoria_native, kpis){
   const caixa_ano = (kpis||{}).caixa || 0;
   // Rodrigo (03/10): no consolidado, cada barra fica empilhada entre Escova
   // (amarelo) e SPA (teal). v_escova / v_spa vem do consolida_dashboard.
-  const COR_ESC_A = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#F5B800';
-  const COR_SPA_A = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#24B3A6';
+  const COR_ESC_A = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#FBD300';
+  const COR_SPA_A = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#00A6A4';
   const isStacked_a = top3.some(c => typeof c.v_escova === 'number' || typeof c.v_spa === 'number');
   const bars = top3.map((c, i) => {
     const w = Math.min(100, c.pct_receita || 0);
@@ -3789,7 +3899,7 @@ function renderHeatmapMeta(container_id, saz, por_dia_mes, hoje_iso){
   }
   el.innerHTML = `<div class="card">
     <h2>🗓 Calendário de metas · ${String(mm).padStart(2,'0')}/${yy}</h2>
-    <div class="cap">Meta de cada dia (sazonalidade DOW + peso da semana no mês) vs realizado. <span style="color:rgba(4,120,87,1)">verde</span>=bateu · <span style="color:rgba(255,203,5,1)">amarelo</span>=70-99% · <span style="color:rgba(185,28,28,1)">vermelho</span>=abaixo de 70%. Hoje contornado em amarelo.</div>
+    <div class="cap">Meta de cada dia (peso de cada dia da semana + peso da semana no mês) vs realizado. <span style="color:rgba(4,120,87,1)">verde</span>=bateu · <span style="color:rgba(255,203,5,1)">amarelo</span>=70-99% · <span style="color:rgba(185,28,28,1)">vermelho</span>=abaixo de 70%. Hoje contornado em amarelo.</div>
     <style>
       .hm-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;}
       .hm-head{text-align:center;font-size:10.5px;color:var(--ink-3);padding:4px 0;font-weight:700;}
@@ -3926,15 +4036,15 @@ function renderClientesCadastro(container_id, cad){
     {k:'data_nasc', nome:'Data nascimento', ctx:'aniversariantes'},
     {k:'genero', nome:'Gênero', ctx:'segmentação demográfica'},
     {k:'email', nome:'E-mail', ctx:'campanhas escaladas'},
-    {k:'canal_aquisicao', nome:'Canal aquisição (comoNosConheceu)', ctx:'saber onde investir marketing'},
+    {k:'canal_aquisicao', nome:'Canal de aquisição (como nos conheceu)', ctx:'saber onde investir marketing'},
     {k:'bairro', nome:'Bairro (endereço)', ctx:'geolocalização + panfleto local'},
   ];
   // Consolidado: cada linha mostra barra total (cobertura ponderada) +
   // divisao empilhada Escova (amarelo) × SPA (teal) proporcional a quantos
   // clientes de cada unidade preencheram esse campo. Rodrigo (03/10): antes
   // o merge somava leaf-by-leaf e dava > 100%.
-  const COR_ESC = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#F5B800';
-  const COR_SPA = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#24B3A6';
+  const COR_ESC = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#FBD300';
+  const COR_SPA = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#00A6A4';
   const cobEsc = cad.cobertura_escova || null;
   const cobSpa = cad.cobertura_spa || null;
   const totEsc = cad.total_escova || 0;
@@ -4003,8 +4113,8 @@ function renderSegmentacao(container_id, titulo, subtitulo, seg, sem_dado_label)
   // cego mantinha pct_receita da Escova — recalculado em consolida_dashboard.
   // Quando o item tem receita_escova/receita_spa, pinta empilhada no esquema
   // de cores oficial (amarelo Escova + teal SPA).
-  const COR_ESC = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#F5B800';
-  const COR_SPA = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#24B3A6';
+  const COR_ESC = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#FBD300';
+  const COR_SPA = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#00A6A4';
   const isConsolidado = seg.top.some(t => typeof t.receita_escova === 'number' || typeof t.receita_spa === 'number');
   function barraStacked(t){
     const w = Math.min(100, Math.max(0, t.pct_receita || 0));
@@ -4048,7 +4158,7 @@ function renderSegmentacao(container_id, titulo, subtitulo, seg, sem_dado_label)
   el.innerHTML = `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
       <h2 style="margin:0">${titulo}</h2>
-      <button id="${_csvId}" class="btn-refresh" title="Baixa a lista COMPLETA (${seg.top.length}), nao so as 10 visiveis">⬇ Excel</button>
+      <button id="${_csvId}" class="btn-refresh so-web" title="Baixa a lista COMPLETA (${seg.top.length}), nao so as 10 visiveis">⬇ Excel</button>
     </div>
     <div class="cap">${subtitulo} · Cobertura: ${seg.cobertura_pct}% da base ativa · ${seg.sem_dado.n} clientes sem ${sem_dado_label} (R$ ${seg.sem_dado.receita.toFixed(0)} de receita)</div>
     ${legenda}
@@ -4135,7 +4245,7 @@ function renderAniversariantes(container_id, lista){
   el.innerHTML = `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
       <h2 style="margin:0">🎂 Aniversariantes próximos <span class="hi">(${headN})</span></h2>
-      <button id="${_csvId}" class="btn-refresh" title="Baixa a lista COMPLETA (${lista.length}), nao so os ${EXP_VISIBLE} visiveis">⬇ Excel</button>
+      <button id="${_csvId}" class="btn-refresh so-web" title="Baixa a lista COMPLETA (${lista.length}), nao so os ${EXP_VISIBLE} visiveis">⬇ Excel</button>
     </div>
     <div class="cap">Clientes ativos que fazem aniversário em breve. Clica no WhatsApp e manda mensagem pessoal + cortesia — retenção máxima com esforço mínimo.</div>
     <table class="simple">
@@ -4193,8 +4303,8 @@ function renderMigracaoCruzada(container_id, mig){
   const el = document.getElementById(container_id);
   if(!el) return;
   if(!mig){ el.innerHTML = ''; return; }
-  const COR_ESC = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#F5B800';
-  const COR_SPA = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#24B3A6';
+  const COR_ESC = (typeof COR_ESCOVA !== 'undefined') ? COR_ESCOVA : '#FBD300';
+  const COR_SPA = (typeof window.COR_SPA !== 'undefined') ? window.COR_SPA : '#00A6A4';
   const waLink = (tel, msg) => {
     if(!tel) return '<span style="color:var(--muted)">—</span>';
     const url = waUrl(tel, msg);
@@ -4216,7 +4326,7 @@ function renderMigracaoCruzada(container_id, mig){
     const vis = c.n_visitas || 0;
     const ltv = c.ltv || 0;
     const ticket = vis > 0 ? ltv / vis : 0;
-    const vipTag = ltv >= 500 ? ' <span style="background:rgba(245,184,0,.15);color:#F5B800;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:4px;vertical-align:middle">VIP</span>' : '';
+    const vipTag = ltv >= 500 ? ' <span style="background:rgba(251,211,0,.15);color:#FBD300;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:4px;vertical-align:middle">VIP</span>' : '';
     return `<tr>
       <td>${_ico(c)}${vipTag}</td>
       <td style="text-align:right">${vis}</td>
@@ -4328,7 +4438,7 @@ function renderChurn(container_id, churn){
   el.innerHTML = `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
       <h2 style="margin:0">🛟 Clientes que sumiram <span class="hi">(${headN})</span></h2>
-      <button id="${_csvId}" class="btn-refresh" title="Baixa a lista COMPLETA (${topArr.length}), nao so os ${EXP_VISIBLE} visiveis">⬇ Excel</button>
+      <button id="${_csvId}" class="btn-refresh so-web" title="Baixa a lista COMPLETA (${topArr.length}), nao so os ${EXP_VISIBLE} visiveis">⬇ Excel</button>
     </div>
     <div class="cap">Já vieram 3+ vezes e não voltam há 14+ dias. Ordenados por LTV. Manda WhatsApp pessoal citando o último serviço — resgate típico 30-40%.</div>
     <table class="simple">
@@ -4492,8 +4602,8 @@ function renderAnual(data){
   renderTicketMeta('per-ticket-meta', 'ano', k, 'anual');
   {
     const mf = data.metas_franqueadora || {};
-    const mm = mf.meta_mensal_total || 60000;
-    const esc = (a.meta.meta||0) / mm;
+    const mm = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
+    const esc = mm ? (a.meta.meta||0) / mm : 0;
     renderCategoriasMeta('per-categorias','2026',a.categorias,a.meta.meta||0,k.caixa,a.meta.projecao||0, mf, esc, a.categoria_native, a.categoria_native, a.pacotes_por_categoria, a.pacotes_sem_categoria_v, a.pacotes_por_categoria, a.pacotes_sem_categoria_v, a.descontos, data.unidade_config);
     renderBalcaoUnificado('per-balcao', data.balcao_vendedor, a.categorias, a.categorias, k, k, mf, esc, 'ano', (CONFIG||{}).plano_comissao_recepcao, undefined, a);
   }
@@ -4590,11 +4700,27 @@ function renderMensal(data){
     const scale = k.caixa > 0 ? (k.caixa / somaRaw) : 1;
     return rpeM.reduce((s,p)=>s + ((p.comissao||0) * scale), 0);
   })();
-  const _comPct = k.caixa > 0 ? (_comMTD / k.caixa * 100) : 0;
+  // 08/12/2026: o card dizia R$ 3.401 (estimativa pelo ranking) e a aba Comissões
+  // R$ 4.061 (regra do Trinks por serviço) para os mesmos dias. Vale a do Trinks:
+  // soma das quinzenas deste mês, na unidade ativa. A estimativa só entra sem ela.
+  const _comOficial = (() => {
+    const cq = data.comissoes_quinzena;
+    if(!cq || !(cq.quinzenas||[]).length) return null;
+    const mes = String(cq.trinks_ate || data.gerado_em || '').slice(0,7);
+    const uni = UNIDADE_ATIVA === 'consolidado' ? ['escova','spa'] : [UNIDADE_ATIVA === 'spa' ? 'spa' : 'escova'];
+    const qs = cq.quinzenas.filter(q => String(q.id||'').startsWith(mes));
+    if(!qs.length) return null;
+    return qs.reduce((s,q) => s + (q.profissionais||[]).filter(p => uni.includes(p.unidade)).reduce((a,p) => a + (p.comissao||0), 0), 0);
+  })();
+  const _comVal = _comOficial != null ? _comOficial : _comMTD;
+  const _ant = k.periodo_ant_ref || {};
+  const _adjCx = ((k.base_comparacao||{}).caixa_delta_ajustado_pct != null) ? k.base_comparacao.caixa_delta_ajustado_pct : deltaAjustadoDow(data, k.caixa, _ant.caixa);
+  const _adjVis = deltaAjustadoDow(data, k.cliente_dia, _ant.cliente_dia);
+  const _comPct = k.caixa > 0 ? (_comVal / k.caixa * 100) : 0;
   renderKPIs('per-kpis',[
-    {label:'Faturamento · mês',value:brl0(k.caixa),foot:`${k.n_trans} trans · ritmo ${brl0(m.meta.ritmo_dia)}/dia`,accent:'accent', delta_pct:k.caixa_delta_pct, delta_label:`vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
-    {label:'Comissão apurada · mês',value:brl0(_comMTD),foot:`${_comPct.toFixed(1)}% do faturamento · base ranking prof executor × taxa oficial da categoria`},
-    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} únicos`, delta_pct:k.cliente_dia_delta_pct, delta_label:`vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
+    {label:'Faturamento · mês',value:brl0(k.caixa),foot:`${k.n_trans} trans · ritmo ${brl0(m.meta.ritmo_dia)}/dia`,accent:'accent', delta_pct:_adjCx != null ? _adjCx : k.caixa_delta_pct, delta_label:_adjCx != null ? `vs mês passado, pelos mesmos dias da semana · conta direta ${k.caixa_delta_pct>0?'+':''}${String(k.caixa_delta_pct).replace('.',',')}%` : `vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
+    {label:'Comissão · mês',value:brl0(_comVal),foot:_comOficial != null ? `${_comPct.toFixed(1)}% do faturamento · regra do Trinks por serviço (a mesma da aba Comissões)` : `${_comPct.toFixed(1)}% do faturamento · estimativa: o fechamento por quinzena ainda não chegou`},
+    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} únicos`, delta_pct:_adjVis != null ? _adjVis : k.cliente_dia_delta_pct, delta_label:_adjVis != null ? `vs mês passado, pelos mesmos dias da semana · conta direta ${k.cliente_dia_delta_pct>0?'+':''}${String(k.cliente_dia_delta_pct).replace('.',',')}%` : `vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
     {label:'Ticket médio',value:brl(k.ticket_medio||0),foot:`total recebido ÷ comandas · bate com Trinks${(k.periodo_ant_ref||{}).ticket_medio ? ' · mês passado '+brl(k.periodo_ant_ref.ticket_medio) : ''}`, delta_pct:k.ticket_delta_pct, delta_label:`vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
     {label:'R$/hora salão',value:brl(k.rs_hora_salao||0),foot:`${k.horas_operacao_periodo||0}h operação · ${k.dias_op}d de ${data.dias_op_mes}`}
   ]);
@@ -4605,9 +4731,9 @@ function renderMensal(data){
   renderUtilizacao('per-utilizacao', 'mês', k, m, data.unidade_config);
   {
     const mf = data.metas_franqueadora || {};
-    const mm = mf.meta_mensal_total || 60000;
-    renderCategoriasMeta('per-categorias','mês',m.categorias,m.meta.meta,m.meta.realizado,m.meta.projecao, mf, m.meta.meta/mm, m.categoria_native, (data.abas.anual||{}).categoria_native, m.pacotes_por_categoria, m.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, m.descontos, data.unidade_config);
-    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, m.categorias, (data.abas.anual||{}).categorias, m.kpis, (data.abas.anual||{}).kpis, mf, m.meta.meta/mm, 'mes', (CONFIG||{}).plano_comissao_recepcao, m.meta.dias_restantes, m);
+    const mm = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
+    renderCategoriasMeta('per-categorias','mês',m.categorias,m.meta.meta,m.meta.realizado,m.meta.projecao, mf, (mm ? m.meta.meta/mm : 0), m.categoria_native, (data.abas.anual||{}).categoria_native, m.pacotes_por_categoria, m.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, m.descontos, data.unidade_config);
+    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, m.categorias, (data.abas.anual||{}).categorias, m.kpis, (data.abas.anual||{}).kpis, mf, (mm ? m.meta.meta/mm : 0), 'mes', (CONFIG||{}).plano_comissao_recepcao, m.meta.dias_restantes, m);
   }
 
   // CONSOLIDAÇÃO C · Novos vs Recorr agora só em Clientes
@@ -4634,21 +4760,21 @@ function renderSemanal(data){
     {label:'Dias operados',value:k.dias_op+'',foot:`de ${s.meta.dias_total} da semana`}
   ]);
   renderAvisoBase('per-kpis', k);
-  renderMetaProgress('per-meta','Meta Semanal',s.meta,'Soma das metas diárias dos dias da semana (cada dia ponderado pelo peso histórico do DOW)', null, null, 'semanal');
+  renderMetaProgress('per-meta','Meta Semanal',s.meta,'Soma das metas diárias dos dias da semana (cada dia ponderado pelo peso histórico do dia da semana)', null, null, 'semanal');
   renderTicketMeta('per-ticket-meta', 'semana', k, 'semanal');
   // Removido renderComparacaoSemana — duplicava info que ja aparece nos KPIs
   // do topo (Faturamento com delta_pct, Visitas com delta_pct, Ticket delta).
   renderUtilizacao('per-utilizacao', 'semana', k, s, data.unidade_config);
   {
     const mf = data.metas_franqueadora || {};
-    const mm = mf.meta_mensal_total || 60000;
-    renderCategoriasMeta('per-categorias','semana',s.categorias,s.meta.meta,s.meta.realizado,s.meta.projecao, mf, s.meta.meta/mm, s.categoria_native, (data.abas.anual||{}).categoria_native, s.pacotes_por_categoria, s.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, s.descontos, data.unidade_config);
-    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, s.categorias, (data.abas.anual||{}).categorias, s.kpis, (data.abas.anual||{}).kpis, mf, s.meta.meta/mm, 'semana', (CONFIG||{}).plano_comissao_recepcao, s.meta.dias_restantes, s);
+    const mm = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
+    renderCategoriasMeta('per-categorias','semana',s.categorias,s.meta.meta,s.meta.realizado,s.meta.projecao, mf, (mm ? s.meta.meta/mm : 0), s.categoria_native, (data.abas.anual||{}).categoria_native, s.pacotes_por_categoria, s.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, s.descontos, data.unidade_config);
+    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, s.categorias, (data.abas.anual||{}).categorias, s.kpis, (data.abas.anual||{}).kpis, mf, (mm ? s.meta.meta/mm : 0), 'semana', (CONFIG||{}).plano_comissao_recepcao, s.meta.dias_restantes, s);
   }
   // CONSOLIDAÇÃO C · Novos vs Recorr agora só em Clientes
   renderRentabilidade('per-rentabilidade', '💰 Rentabilidade · R$/hora da semana', 'onde priorizar equipe pra render mais no fim de semana', s.rentabilidade_hora || []);
   renderBarsDow('per-dow','📊 Onde o caixa se concentra na semana','Distribuição por dia · decide onde reforçar equipe e campanha',s.por_dow,'','semanal');
-  // Cruzamento Google × Faturamento por DOW: movido pra aba Mídia (renderMidiasGoogleDow)
+  // Cruzamento Google × Faturamento por dia da semana: movido pra aba Mídia (renderMidiasGoogleDow)
   renderEscalaFluxo('per-escala-fluxo', data.densidade_dow, s.hora_media, 'semana · '+k.dias_op+'d op.');
   // UNIFICADO · Profissionais + Comissões num único card
   renderProfComissoes('per-prof', 'semana', mergeRankingProf(s.ranking_prof, s.ranking_prof_executor), s.ranking_prof_total_n, s.categoria_native, k.caixa || 0, data.unidade_config);
@@ -4668,7 +4794,7 @@ function renderDiario(data){
     {label:'Meta do dia',value:pct(d.meta.pct),foot:`falta ${brl0(d.meta.falta)}`}
   ]);
   renderAvisoBase('per-kpis', k);
-  renderMetaProgress('per-meta','Meta Diária',d.meta,'Meta específica do dia da semana atual (peso histórico do DOW × META_MENSAL, respeitando jornada)', k.pace_intraday, (data.sazonalidade||{}).curva_horaria, 'diario');
+  renderMetaProgress('per-meta','Meta Diária',d.meta,'Meta específica do dia da semana atual (peso histórico do dia da semana × META_MENSAL, respeitando jornada)', k.pace_intraday, (data.sazonalidade||{}).curva_horaria, 'diario');
   // Pace agora dentro do card Meta Diaria (fusao 03/10 a pedido do Rodrigo).
   // Mantem container limpo pra nao renderizar card vazio.
   const pacePane = document.getElementById('per-pace'); if(pacePane) pacePane.innerHTML = '';
@@ -4676,9 +4802,9 @@ function renderDiario(data){
   renderUtilizacao('per-utilizacao', 'hoje', k, d, data.unidade_config);
   {
     const mf = data.metas_franqueadora || {};
-    const mm = mf.meta_mensal_total || 60000;
-    renderCategoriasMeta('per-categorias','hoje',d.categorias,d.meta.meta,d.meta.realizado,d.meta.projecao, mf, d.meta.meta/mm, d.categoria_native, (data.abas.anual||{}).categoria_native, d.pacotes_por_categoria, d.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, d.descontos, data.unidade_config);
-    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, d.categorias, (data.abas.anual||{}).categorias, d.kpis, (data.abas.anual||{}).kpis, mf, d.meta.meta/mm, 'dia', (CONFIG||{}).plano_comissao_recepcao, undefined, d);
+    const mm = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
+    renderCategoriasMeta('per-categorias','hoje',d.categorias,d.meta.meta,d.meta.realizado,d.meta.projecao, mf, (mm ? d.meta.meta/mm : 0), d.categoria_native, (data.abas.anual||{}).categoria_native, d.pacotes_por_categoria, d.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, d.descontos, data.unidade_config);
+    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, d.categorias, (data.abas.anual||{}).categorias, d.kpis, (data.abas.anual||{}).kpis, mf, (mm ? d.meta.meta/mm : 0), 'dia', (CONFIG||{}).plano_comissao_recepcao, undefined, d);
   }
   renderRentabilidade('per-rentabilidade', '💰 Rentabilidade · R$/hora HOJE', 'sinal em tempo real do mix — dá pra empurrar serviço mais rentável no restante do dia', d.rentabilidade_hora || []);
   // Escala do dia (heatmap dow×hora) — hoje sem curva agregada (1 dia so nao faz media)
@@ -5060,7 +5186,7 @@ function renderAuditoria(data){
     }).join('');
     profEl.innerHTML = `<div class="card" style="border-left:4px solid var(--warn)">
       <h2>👤 Cancelamentos por profissional × produtividade</h2>
-      <div class="cap">Cruzamento aba Auditoria × Painel(Mensal ranking_prof). Alta taxa de cancelamento + baixa produtividade = sinal pra conversar. Só cancelamento e zero atendimento pago = investigar.</div>
+      <div class="cap">Cruzamento da aba Auditoria com o ranking do mês no Painel. Alta taxa de cancelamento + baixa produtividade = sinal pra conversar. Só cancelamento e zero atendimento pago = investigar.</div>
       <div style="overflow-x:auto;margin-top:12px"><table style="width:100%;font-size:12px;border-collapse:collapse">
       <thead><tr style="background:var(--surface-2);color:var(--ink-2)">
         <th style="text-align:left;padding:8px">Profissional</th>
@@ -5137,7 +5263,7 @@ function renderAuditoria(data){
   listaEl.innerHTML = `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
       <h2 style="margin:0">Lista completa · ${totalTitulo}</h2>
-      <button id="btn-csv-audit" class="btn-refresh">⬇ Baixar CSV</button>
+      <button id="btn-csv-audit" class="btn-refresh so-web">⬇ Baixar CSV</button>
     </div>
     <div class="cap">Ordenado por risco (crítico→revisar→atenção→ok→sem valor). Linhas vermelhas exigem ação hoje.</div>
     <table class="simple">
@@ -5250,7 +5376,7 @@ function renderStone(data){
 
     bloco_antecipacao = `<div class="card" style="border-left:4px solid var(--accent-2)">
       <h2>💡 Antecipar ou esperar? <span class="hi">análise de decisão</span></h2>
-      <div class="cap">Você tem <strong>${brl0(brutoTotal)}</strong> em cartão vendido, aguardando liberação Stone. Antecipar hoje custa taxa da Stone (${taxaAM.toFixed(2)}%/mês pro-rata pelos dias que faltam) — só faz sentido se o dinheiro vai render mais que isso em outro lugar.</div>
+      <div class="cap">Você tem <strong>${brl0(brutoTotal)}</strong> em cartão vendido, aguardando liberação Stone (valor de venda; depois da taxa da maquininha caem ${brl0(liqEspera)}, o número do topo). Antecipar hoje custa taxa da Stone (${taxaAM.toFixed(2)}%/mês pro-rata pelos dias que faltam) — só faz sentido se o dinheiro vai render mais que isso em outro lugar.</div>
 
       <!-- 2 CENÁRIOS LADO A LADO -->
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:14px">
@@ -5927,8 +6053,8 @@ function atualizarHeaderUnidade(){
   const consolidadoClaro = { accent:'#0A0A0A', accent2:'#000000', accentSoft:'rgba(10,10,12,.06)', tint:'rgba(10,10,12,.04)' };
   const consolidadoEscuro = { accent:'#F4F4F7', accent2:'#FFFFFF', accentSoft:'rgba(244,244,247,.10)', tint:'rgba(244,244,247,.06)' };
   const paletas = {
-    escova:      { accent:'#F5B800', accent2:'#B88A00', accentSoft:'rgba(245,184,0,.15)',  tint:'rgba(245,184,0,.08)' },
-    spa:         { accent:'#24B3A6', accent2:'#1A8578', accentSoft:'rgba(36,179,166,.15)', tint:'rgba(36,179,166,.08)' },
+    escova:      { accent:'#FBD300', accent2:'#B88A00', accentSoft:'rgba(251,211,0,.15)',  tint:'rgba(251,211,0,.08)' },
+    spa:         { accent:'#00A6A4', accent2:'#006C6B', accentSoft:'rgba(0,166,164,.15)', tint:'rgba(0,166,164,.08)' },
     consolidado: temaAtual === 'dark' ? consolidadoEscuro : consolidadoClaro,
   };
   const p = paletas[UNIDADE_ATIVA] || paletas.escova;
@@ -5948,11 +6074,17 @@ function atualizarHeaderUnidade(){
     if(UNIDADE_ATIVA === 'consolidado'){
       sub.textContent = 'FAST Limão · Escova + SPA consolidados';
     } else {
-      const dInaug = info.data_inauguracao;
-      const dTxt = dInaug ? fmtDate(dInaug) : '?';
-      const id = info.trinks_estabelecimento_id;
-      sub.textContent = `${info.cidade || ''} · ${id ? 'id '+id : 'sem id Trinks ainda'} · abertura ${dTxt}`;
+      // Abertura = primeiro dia com venda paga no Trinks (decisão do Rodrigo, 02/12/2026).
+      // Nunca "?" nem "sem id": campo vazio no dado não vira texto de programa na tela.
+      const ab = ABERTURA_LOJA[UNIDADE_ATIVA];
+      sub.textContent = ab ? `Aberta em ${fmtDate(ab)} · ${tempoDeLoja(ab)}` : (info.cidade || 'FAST Limão');
     }
+  }
+  const rod = document.getElementById('rodape-loja');
+  if(rod){
+    rod.textContent = UNIDADE_ATIVA === 'consolidado'
+      ? `Escova aberta em ${fmtDate(ABERTURA_LOJA.escova)} · Spa aberto em ${fmtDate(ABERTURA_LOJA.spa)}`
+      : (ABERTURA_LOJA[UNIDADE_ATIVA] ? `${UNIDADE_ATIVA === 'spa' ? 'Spa aberto' : 'Escova aberta'} em ${fmtDate(ABERTURA_LOJA[UNIDADE_ATIVA])}` : '');
   }
   // Atualiza classe ativa nos botões
   document.querySelectorAll('.unid-btn').forEach(b=>{
@@ -5988,7 +6120,7 @@ function renderPlaceholderUnidade(){
       <span>🛡 Auditoria</span><span>👥 Clientes</span><span>📣 Mídia</span>
     </div>
     <div style="font-size:11px;color:var(--ink-3);margin-top:24px">
-      Para começar a coletar: preencher <code>data/config.json → unidades.${UNIDADE_ATIVA}.trinks_estabelecimento_id</code> e rodar o refresh backend.
+      Para começar a coletar falta cadastrar o código da loja no Trinks; peça ao Claude.
     </div>
   </div>`;
   // Esconde todas as abas e mostra o placeholder num contêiner dedicado
@@ -6037,7 +6169,7 @@ function renderScaffoldingBanner(){
     && ((TRINKS.abas?.anual?.kpis?.caixa || 0) > 0 || !UNIDADE_SCAFFOLDING);
   if(payloadReal) return;
   const info = unidadeInfo(UNIDADE_ATIVA);
-  const cor = { spa: '#24B3A6', consolidado: '#0A0A0A' }[UNIDADE_ATIVA] || 'var(--accent)';
+  const cor = { spa: '#00A6A4', consolidado: '#0A0A0A' }[UNIDADE_ATIVA] || 'var(--accent)';
   let msg;
   if(UNIDADE_ATIVA === 'consolidado'){
     msg = `<strong>📊 Consolidado · preview</strong> — mostrando somente os números da <strong>Escova</strong> por enquanto. Quando as conexões da SPA subirem, o consolidado passa a somar as duas unidades automaticamente.`;
@@ -6419,8 +6551,8 @@ window.reloadAllTabs = typeof reloadAllTabs !== 'undefined' ? reloadAllTabs : nu
 // ---------- ABA FINANCEIRO ----------
 let FIN = null, TRINKS = null, TRINKS_ESC = null, TRINKS_SPA = null;
 // Cores oficiais por unidade (barras empilhadas no consolidado)
-const COR_ESCOVA = '#F5B800';  // amarelo
-const COR_SPA    = '#24B3A6';  // teal
+const COR_ESCOVA = '#FBD300';  // amarelo
+const COR_SPA    = '#00A6A4';  // teal
 // Helper: detecta se estamos renderizando no modo consolidado com breakdown disponível
 function _consBreak(){ return UNIDADE_ATIVA === 'consolidado' && TRINKS_ESC && TRINKS_SPA; }
 
@@ -6572,8 +6704,8 @@ function renderFinanceiro(){
     const hoje = new Date();
     const dAlvo = dInaug ? new Date(dInaug + 'T00:00:00-03:00') : null;
     const dDias = dAlvo ? Math.max(0, Math.ceil((dAlvo - hoje)/86400000)) : null;
-    const metaMes = (FIN.kpis && FIN.kpis.meta_mes) || 60000;
-    const cor = info.cor_accent || '#24B3A6';
+    const metaMes = (FIN.kpis && FIN.kpis.meta_mes) || 0;
+    const cor = info.cor_accent || '#00A6A4';
     const ico = ICO_UNIDADE_MINI[UNIDADE_ATIVA] || '';
     document.getElementById('fin-content').innerHTML = `
       <div class="card" style="border-left:4px solid ${cor}">
@@ -6587,7 +6719,7 @@ function renderFinanceiro(){
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px">
           <div style="padding:14px;background:var(--surface-2);border-radius:10px">
             <div class="cap" style="margin-bottom:4px">Meta franqueadora mensal</div>
-            <div style="font-size:22px;font-weight:700">${brl0(metaMes)}</div>
+            <div style="font-size:22px;font-weight:700">${metaMes ? brl0(metaMes) : 'sem meta'}</div>
             <div class="cap" style="font-size:11px;margin-top:2px">definida pela franqueadora · valor por unidade</div>
           </div>
           <div style="padding:14px;background:var(--surface-2);border-radius:10px">
@@ -6705,7 +6837,7 @@ function renderFinanceiro(){
   const dias_op_mes = TRINKS && TRINKS.dias_op_mes ? TRINKS.dias_op_mes : 26;
   // Meta mensal ÚNICA = franqueadora Trinks (mesmo número em todos os cards)
   const tMensalM = (TRINKS && TRINKS.abas && TRINKS.abas.mensal && TRINKS.abas.mensal.meta) || {};
-  const mesMetaOfi = tMensalM.meta || 60000;
+  const mesMetaOfi = tMensalM.meta || 0;  // 08/12/2026: sem meta lida, mostra 'sem meta' (antes inventava R$ 60.000)
   const meta_mes = mesMetaOfi;
   // Projeção do mês: painel usa DOW ponderado (fonte certa). Se o calc_meta
   // nao expos projecao ponderada, cai no linear simples.
@@ -6828,13 +6960,13 @@ function renderFinanceiro(){
           <div style="font-size:10.5px;color:var(--ink-3)">${dias_op_atual}d operados · Trinks live</div>
         </div>
         <div style="padding:8px 10px;background:var(--surface);border-radius:6px;border-left:3px solid var(--good)">
-          <div style="font-size:10.5px;color:var(--ink-3);font-weight:600">Projeção painel (${proj_metodo_mes === 'ponderado' ? 'DOW' : 'linear'})${proj_baixa_conf?' <span title="amostra pequena" style="color:var(--warn)">⚠</span>':''}</div>
+          <div style="font-size:10.5px;color:var(--ink-3);font-weight:600">Projeção painel (${proj_metodo_mes === 'ponderado' ? 'dia da semana' : 'linear'})${proj_baixa_conf?' <span title="amostra pequena" style="color:var(--warn)">⚠</span>':''}</div>
           <div style="font-size:17px;font-weight:800">${brl0(proj_painel_mes)}</div>
-          <div style="font-size:10.5px;color:var(--ink-3)">${proj_metodo_mes === 'ponderado' ? 'ritmo atual ponderado pelos DOW restantes' : 'ritmo atual × dias restantes'}</div>
+          <div style="font-size:10.5px;color:var(--ink-3)">${proj_metodo_mes === 'ponderado' ? 'ritmo atual ponderado pelos dias da semana que faltam' : 'ritmo atual × dias restantes'}</div>
         </div>
         <div style="padding:8px 10px;background:var(--surface);border-radius:6px;border-left:3px solid ${mesMetaOfi>0 && proj_painel_mes >= mesMetaOfi ? 'var(--good)' : 'var(--warn)'}">
           <div style="font-size:10.5px;color:var(--ink-3);font-weight:600">Meta franquia</div>
-          <div style="font-size:17px;font-weight:800">${brl0(mesMetaOfi)}</div>
+          <div style="font-size:17px;font-weight:800">${mesMetaOfi > 0 ? brl0(mesMetaOfi) : 'sem meta'}</div>
           <div style="font-size:10.5px;color:var(--ink-3)">${mesMetaOfi > 0 ? ((proj_painel_mes/mesMetaOfi*100).toFixed(0) + '% projetado') : 'sem meta'} · faturamento Excel = meta mensal</div>
         </div>
       </div>
@@ -6842,7 +6974,7 @@ function renderFinanceiro(){
         <strong>${divergenciaExcel > 0 ? '🔼' : '🔽'} Projeção painel ${divergenciaExcel > 0 ? 'ACIMA' : 'ABAIXO'} da meta franquia em ${Math.abs(divergenciaExcel*100).toFixed(0)}%</strong> (${brl0(proj_painel_mes)} vs ${brl0(proj_do_excel)}). ${divergenciaExcel > 0 ? 'Ritmo real está superando a meta — resultado melhor que o planejado.' : 'Ritmo real abaixo da meta — resultado abaixo do planejado se o padrão continuar.'}</div>` : ''}
     </div>
     <div class="insight" style="margin-top:12px">
-      <strong>Como ler:</strong> <em>Realizado</em> = Trinks ao vivo. <em>Projeção painel</em> = extrapola o ritmo pelos dias que faltam, respeitando sazonalidade DOW — é o cenário mais provável de fechar. <em>Meta franquia</em> = o número da planilha (meta mensal da franqueadora, mesma estrutura em todas as unidades).
+      <strong>Como ler:</strong> <em>Realizado</em> = Trinks ao vivo. <em>Projeção painel</em> = extrapola o ritmo pelos dias que faltam, respeitando peso de cada dia da semana — é o cenário mais provável de fechar. <em>Meta franquia</em> = o número da planilha (meta mensal da franqueadora, mesma estrutura em todas as unidades).
     </div>
   </div>`;
 
@@ -7045,8 +7177,8 @@ function renderFinanceiro(){
         realizado: rec_atual,
         realizadoNota: `${dias_op_atual}d de ${dias_op_mes} operados · Trinks live`,
         projetado: proj_final,
-        projetadoNota: `fim do mês · meta ${brl0(mesMetaOfi)}`,
-        metodo: proj_metodo_mes === 'ponderado' ? 'DOW' : 'linear',
+        projetadoNota: `fim do mês · ${mesMetaOfi > 0 ? 'meta ' + brl0(mesMetaOfi) : 'sem meta'}`,
+        metodo: proj_metodo_mes === 'ponderado' ? 'dia da semana' : 'linear',
         baixa_conf: proj_baixa_conf,
         res: mesRes,
         margem: mesMargem,
@@ -7134,7 +7266,7 @@ function renderFinanceiro(){
           realizadoNota: `faturado até agora · ${anoRec > 0 ? (anoRec/anoProj*100).toFixed(0)+'% da projeção painel' : '—'}`,
           projetado: anoProj,
           projetadoNota: `fim do ano · ${tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'no ritmo do mês corrente' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'no ritmo contra a meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'ritmo painel (DOW)' : 'ritmo painel (linear)'))}`,
-          metodo: tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'ritmo do mês' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'DOW' : 'linear')),
+          metodo: tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'ritmo do mês' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'dia da semana' : 'linear')),
           baixa_conf: !!tAnoM.baixa_confianca,
           res: anoResProj,
           margem: anoMargemProj,
@@ -7218,7 +7350,7 @@ function renderFinanceiro(){
   // ---- DRE em curso: REALIZADO (Trinks live + prorata) vs PROJETADO ----
   // Rodrigo (07/10): o DRE nao conversava com os 3 cards de cenario porque
   // o Projetado do DRE era o Excel do mes (ex: R\$ 100k) enquanto o Card
-  // Mes Corrente usa a projecao PAINEL ponderada por DOW (ex: R\$ 108k).
+  // Mes Corrente usa a projecao PAINEL ponderada por dia da semana (ex: R\$ 108k).
   // Agora: Projetado DRE = proj_final (mesmo numero do card). Custos
   // variaveis escalam pelo pct do Excel (var_real/receita_bruta) aplicado
   // a proj_final; custos fixos ficam no valor Excel (nao variam com receita).
@@ -7328,7 +7460,7 @@ function renderFinanceiro(){
   else h+=`<div class="card"><h2>📊 DRE de ${dreMesNome} — em curso</h2>
     <div class="cap">
       <strong>Realizado</strong> = faturamento Trinks ao vivo (custos variáveis escalam com receita, fixos com dias operados).<br>
-      <strong>Projetado</strong> = projeção do painel de vendas (DOW ponderado) · cenário mais provável se o ritmo continuar. Custos variáveis escalam proporcionalmente; custos fixos cheios do Excel.<br>
+      <strong>Projetado</strong> = projeção do painel de vendas (pesado por dia da semana) · cenário mais provável se o ritmo continuar. Custos variáveis escalam proporcionalmente; custos fixos cheios do Excel.<br>
       Referência de ritmo: <strong>${ritmoLbl}</strong>. Na última coluna, <span class="dv-bom">verde</span> se está acima do ritmo esperado.
     </div>
     ${reconciliacao}
@@ -7701,7 +7833,7 @@ function renderComissoes(data){
   if(NOTAS){
     notasAviso = `Notas importadas em ${new Date(NOTAS.gerado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})} (planilha <code>${_comEsc(NOTAS.fonte)}</code>). Nota enviada depois disso só aparece na próxima importação.`;
   } else {
-    notasAviso = `<b style="color:var(--warn)">As notas do Forms ainda não foram importadas.</b> A importação roda no PC (<code>scripts/notas_forms.py</code>), que é quem alcança a planilha de respostas no OneDrive. Até lá, a coluna "Nota fiscal" fica vazia.`;
+    notasAviso = `<b style="color:var(--warn)">As notas do Forms ainda não foram importadas.</b> A importação roda no computador do escritório, que é quem alcança a planilha de respostas. Até lá, a coluna "Nota fiscal" fica vazia.`;
   }
   const trinksAte = q.trinks_ate || cq.trinks_ate;
   const avisoTrinks = trinksAte && trinksAte < q.fim && q.situacao !== 'aberta'
@@ -7803,7 +7935,7 @@ loadComissoes();
 // ============= MÍDIAS SOCIAIS =============
 let MID = null;
 
-// Google Meu Negócio × Faturamento Trinks por DOW
+// Google Meu Negócio × Faturamento Trinks por dia da semana
 // Cruza ação Google (ligações + rotas dos últimos 30d) com o faturamento
 // histórico do salão por dia da semana. Base histórica = por_dow do ANUAL
 // (mais robusto que semana isolada).
@@ -7817,7 +7949,7 @@ function renderMidiasGoogleDow(){
   if(TRINKS._mock){
     el.innerHTML = `<div class="card" style="border-left:4px solid #4285F4;margin-top:12px">
       <h2>📍 Google Meu Negócio × faturamento Trinks · por dia da semana</h2>
-      <div class="cap">Cruza ações Google com faturamento histórico por DOW. <strong>Aguardando conexão Trinks SPA</strong> — sem dado de faturamento real, o cruzamento não faz sentido ainda.</div>
+      <div class="cap">Cruza ações Google com faturamento histórico por dia da semana. <strong>Aguardando conexão Trinks SPA</strong> — sem dado de faturamento real, o cruzamento não faz sentido ainda.</div>
     </div>`;
     return;
   }
@@ -7860,7 +7992,7 @@ function renderMidiasGoogleDow(){
   }).join('');
   el.innerHTML = `<div class="card" style="border-left:4px solid #4285F4;margin-top:12px">
     <h2>📍 Google Meu Negócio por dia da semana × faturamento Trinks</h2>
-    <div class="cap">Cruzamento Mídia × Trinks. Quando o Google gera ação (ligação/rota) vs quando o faturamento acontece. Se um DOW tem muita ação e pouco faturamento, capacidade está subaproveitada; se tem pouca ação e faturamento alto, o dia se autossustenta sem Google. Base: ações Google 30d + faturamento histórico anual por DOW.</div>
+    <div class="cap">Cruzamento Mídia × Trinks. Quando o Google gera ação (ligação/rota) vs quando o faturamento acontece. Se um dia da semana tem muita ação e pouco faturamento, capacidade está subaproveitada; se tem pouca ação e faturamento alto, o dia se autossustenta sem Google. Base: ações Google 30d + faturamento histórico anual por dia da semana.</div>
     <div style="overflow-x:auto;margin-top:12px"><table style="width:100%;font-size:12px;border-collapse:collapse">
     <thead><tr style="background:var(--surface-2);color:var(--ink-2)">
       <th style="text-align:left;padding:8px">DOW</th>
@@ -7886,8 +8018,8 @@ function renderMidiasCanalAquisicao(){
   // Unidade com Trinks mock (SPA pré-abertura) — sem clientes ainda pra saber origem
   if(TRINKS._mock){
     el.innerHTML = `<div class="card">
-      <h2>📢 Canal de aquisição · comoNosConheceu</h2>
-      <div class="cap">De onde os clientes vieram — dado vem do Trinks (campo comoNosConheceu).</div>
+      <h2>📢 Canal de aquisição · como nos conheceu</h2>
+      <div class="cap">De onde os clientes vieram — dado vem do Trinks (campo "como nos conheceu").</div>
       <div style="padding:20px;background:var(--surface-2);border-radius:10px;text-align:center;margin-top:12px">
         <div style="font-size:32px;margin-bottom:8px">🕓</div>
         <div style="font-size:14px;color:var(--ink-2);font-weight:600;margin-bottom:4px">Aguardando conexão Trinks SPA</div>
@@ -7901,7 +8033,7 @@ function renderMidiasCanalAquisicao(){
   // Wrapper div pra renderSegmentacao poder popular
   el.innerHTML = `<div id="midias-canal-aquisicao-seg"></div>`;
   renderSegmentacao('midias-canal-aquisicao-seg',
-    '📢 Canal de aquisição · comoNosConheceu',
+    '📢 Canal de aquisição · como nos conheceu',
     'De onde os clientes vieram — onde investir marketing pra puxar mais como esses',
     a.seg_canal, 'canal cadastrado');
   // Callout "Canal invisível: Google Meu Negócio" ELIMINADO
@@ -8295,11 +8427,11 @@ function renderMidiasPlacarNegocio(){
     ? '<div class="placar-dia" style="font-size:10.5px;color:var(--ink-3);margin-top:1px">' + (txt || '') + (txt ? vm : vm.replace(' · ', '')) + '</div>' : '';
   // celula de um mes fechado antigo: valor + media por dia, ou NAO VEJO
   const celAntiga = (L, M, v, P, nomeP) => {
-    if(!M) return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><span style="color:var(--ink-3)">—</span></td>';
+    if(!M) return '<td class="placar-antigo" style="padding:9px 10px;text-align:right;white-space:nowrap"><span style="color:var(--ink-3)">—</span></td>';
     const vv = (v === null || v === undefined) ? NV : L.f(v);
     const dop = M.dias_op || 0, fd = L.fd || L.f;
     const md = linha2((v === null || v === undefined) ? '' : (L.sub ? L.sub(M, v) : ((L.por_dia && dop) ? fd(v/dop) + '/dia' : '')), varMes(L, M, v, P, nomeP));
-    return '<td style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:600;font-size:13.5px;color:var(--ink-2)">' + vv + '</div>' + md + '</td>';
+    return '<td class="placar-antigo" style="padding:9px 10px;text-align:right;white-space:nowrap"><div class="placar-v" style="font-weight:600;font-size:13.5px;color:var(--ink-2)">' + vv + '</div>' + md + '</td>';
   };
 
   const tr = linhas.map(L => {
@@ -8466,12 +8598,13 @@ function renderMidiasPlacarNegocio(){
     + meta_html
     + '<section class="card" style="min-width:0;max-width:100%">'
     + '<div class="card-b" style="min-width:0;max-width:100%">'
+    + '<button type="button" class="placar-mais" onclick="this.closest(\'.card\').classList.toggle(\'placar-tudo\');this.textContent=this.closest(\'.card\').classList.contains(\'placar-tudo\')?\'Mostrar só os 2 últimos meses\':\'Mostrar os meses anteriores\'">Mostrar os meses anteriores</button>'
     + '<div style="overflow-x:auto;min-width:0;max-width:100%;-webkit-overflow-scrolling:touch">'
-    + '<table style="width:100%;border-collapse:collapse;min-width:560px">'
+    + '<table class="placar-tab" style="width:100%;border-collapse:collapse">'
     + '<thead><tr style="font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em">'
     +   '<th style="text-align:left;padding:6px 10px;font-weight:700">O quê · e de onde vem</th>'
-    +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_m3 + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
-    +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_m2 + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
+    +   '<th class="placar-antigo" style="text-align:right;padding:6px 10px;font-weight:700">' + nome_m3 + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
+    +   '<th class="placar-antigo" style="text-align:right;padding:6px 10px;font-weight:700">' + nome_m2 + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
     +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_ant + '<div style="font-weight:500;text-transform:none;letter-spacing:0">fechado</div></th>'
     +   '<th style="text-align:right;padding:6px 10px;font-weight:700">' + nome_atual + '<div style="font-weight:500;text-transform:none;letter-spacing:0">até dia ' + diaN + '</div></th>'
     + '</tr></thead><tbody>' + tr + '</tbody></table></div>'
@@ -8486,12 +8619,14 @@ function renderMidiasPlacarNegocio(){
     + '</div></section>';
 }
 
-function renderMidias(){
+let MID_LOJAS = null;  // {escova, spa}: só na vista Consolidado, para a nota ser a das lojas
+function renderMidias(soNota){
   if(!MID) return;
+  if(soNota === true){ /* só calcula a nota (sem desenhar nada) */ }
   // Placar do negocio primeiro: e o que a agencia pergunta antes de tudo.
   // Protegido porque renderMidias morre inteiro num TypeError (ver nota
   // abaixo) — e o placar nao pode levar a aba com ele.
-  try { renderMidiasPlacarNegocio(); } catch(e){ console.warn('placar:', e); }
+  if(soNota !== true){ try { renderMidiasPlacarNegocio(); } catch(e){ console.warn('placar:', e); } }
   const gerado = fmtDate(MID.gerado_em) + ' ' + new Date(MID.gerado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   // Vista vem do seletor de unidade do header (Escova / SPA / Consolidado)
   const view = (typeof UNIDADE_ATIVA !== 'undefined') ? UNIDADE_ATIVA : 'escova';
@@ -8581,15 +8716,12 @@ function renderMidias(){
     </div>`;
   })();
 
-  // Aviso quando view não é Escova (algumas seções são só Escova)
-  const midiaViewBadge = view === 'escova' ? '' :
-    `<div style="margin:10px 0;padding:10px 14px;background:rgba(var(--tint-rgb),.10);border-left:4px solid var(--accent-ink);border-radius:6px;font-size:12px;color:var(--ink-2)">
-      📌 Vista <strong>${view === 'spa' ? '🧖 Spa' : '🎯 Consolidado (Escova + Spa)'}</strong> · KPIs de Meta Ads atualizados. Instagram, Facebook Page, funil e demais seções continuam mostrando Escova.
-    </div>`;
+  // 08/12/2026: toda seção desta aba já lê o arquivo da própria unidade (IG, FB, funil, foco geográfico).
+  const midiaViewBadge = '';
 
   // Alertas topo agora entram no #midias-insights no rodapé (padrão insight-card, sorteado por severidade). Container do topo fica vazio.
   const alertsBox = document.getElementById('midias-alertas');
-  if(alertsBox) alertsBox.innerHTML = '';
+  if(alertsBox && soNota !== true) alertsBox.innerHTML = '';
 
   // Deltas por período
   const deltas = MID.deltas_vs_periodo_anterior || {};
@@ -8642,7 +8774,7 @@ function renderMidias(){
   // o HERO usa nfmt no bloco ROAS + Facebook)
   const nfmt = n => (n||0).toLocaleString('pt-BR');
 
-  document.getElementById('midias-status').innerHTML = `<div class="card">
+  if(soNota !== true) document.getElementById('midias-status').innerHTML = `<div class="card">
     ${midiaCegoBanner}
     <h2>📣 Mídia · ano ${new Date().getFullYear()} <span style="font-weight:400;font-size:12px;color:var(--ink-3)">(acumulado desde a abertura)</span></h2>
     <div style="font-size:10.5px;color:var(--ink-3);margin-top:2px;padding:4px 8px;background:var(--surface-2);border-radius:4px;display:inline-block">
@@ -8771,7 +8903,7 @@ function renderMidias(){
         <div style="color:var(--ink-3);font-size:10.5px">novos leads no WA · ${(p.conversas_msg/dias).toFixed(1)}/dia</div>
       </div>
       <div style="padding:10px;background:rgba(4,120,87,.08);border-left:3px solid var(--good);border-radius:4px">
-        <div style="color:var(--good);font-size:10.5px;font-weight:700;text-transform:uppercase">⭐ CPA MSG ${deltaArrow(d.cpa_msg_pct, true)}</div>
+        <div style="color:var(--good);font-size:10.5px;font-weight:700;text-transform:uppercase">⭐ Custo por conversa ${deltaArrow(d.cpa_msg_pct, true)}</div>
         <div style="font-weight:700;font-size:24px;color:${cpaColor(p.cpa_msg)}">${p.cpa_msg?brl(p.cpa_msg):'—'}</div>
         <div style="color:var(--ink-3);font-size:10.5px">custo/conversa (com vaga)${bench.cpa_cliente_atual_30d!=null?' · de cliente, 30d sem vaga: '+brl(bench.cpa_cliente_atual_30d):''} · meta de cliente ≤${brl(bench.cpa_msg_meta)}</div>
       </div>
@@ -8805,7 +8937,7 @@ function renderMidias(){
 
   // Timestamp no header sticky
   const tsEl = document.getElementById('midias-atualizado');
-  if(tsEl) tsEl.textContent = 'atualizado ' + gerado;
+  if(tsEl && soNota !== true) tsEl.textContent = 'atualizado ' + gerado;
 
   // Forecast do mês CORRENTE (dinâmico, em BRT)
   const hojeFmt = new Intl.DateTimeFormat('pt-BR', {timeZone:'America/Sao_Paulo', day:'numeric', month:'numeric', year:'numeric'}).formatToParts(new Date());
@@ -8912,8 +9044,8 @@ function renderMidias(){
       }
       n.tira(p.conversas_msg === 0 && medDia && p.gasto > medDia*0.25, 35, 'crit', `${brl(p.gasto)} gastos e nenhuma conversa iniciada`);
       if(p.conversas_msg >= 5){
-        n.tira(cpa > meta*1.3, 14, 'warn', `CPA de ${brl(cpa)} em ${p.conversas_msg} conversas, acima da meta de ${brl(meta)}`);
-        n.tira(cpa <= meta*0.7, 0, 'ok', `CPA de ${brl(cpa)} bem abaixo da meta`);
+        n.tira(cpa > meta*1.3, 14, 'warn', `Custo por conversa (todas as campanhas) de ${brl(cpa)} em ${p.conversas_msg} conversas, acima da meta de ${brl(meta)}`);
+        n.tira(cpa <= meta*0.7, 0, 'ok', `Custo por conversa (todas as campanhas) de ${brl(cpa)} bem abaixo da meta`);
       } else if(p.conversas_msg > 0){
         n.diz('info', `${p.conversas_msg} conversa(s) até agora — amostra pequena demais para julgar CPA. O ${brl(cpa)} do card é indicativo, não nota.`);
       }
@@ -8923,9 +9055,9 @@ function renderMidias(){
     if(per === '7d'){
       const d = deltas['7d'] || {}, mortos = mortosNa(p);
       const dCpa = d.cpa_msg_pct, dConv = d.conversas_msg_pct;
-      n.tira(cpa > meta*1.3, 20, 'crit', `CPA de ${brl(cpa)} na semana, 30% acima da meta de ${brl(meta)}`);
-      n.tira(cpa > meta && cpa <= meta*1.3, 11, 'warn', `CPA de ${brl(cpa)} acima da meta de ${brl(meta)}`);
-      n.tira(cpa <= meta*0.75, 0, 'ok', `CPA de ${brl(cpa)}, bem abaixo da meta`);
+      n.tira(cpa > meta*1.3, 20, 'crit', `Custo por conversa (todas as campanhas) de ${brl(cpa)} na semana, 30% acima da meta de ${brl(meta)}`);
+      n.tira(cpa > meta && cpa <= meta*1.3, 11, 'warn', `Custo por conversa (todas as campanhas) de ${brl(cpa)} acima da meta de ${brl(meta)}`);
+      n.tira(cpa <= meta*0.75, 0, 'ok', `Custo por conversa (todas as campanhas) de ${brl(cpa)}, bem abaixo da meta`);
       n.tira(ctrDe(p) < ctrMeta, 10, 'warn', `${ctrNome} de ${ctrDe(p).toFixed(2).replace('.',',')}% abaixo da meta de ${String(ctrMeta).replace('.',',')}%`);
       n.tira(p.frequency >= teto, 15, 'warn', `Frequência ${p.frequency.toFixed(2).replace('.',',')} no teto de ${teto.toFixed(2).replace('.',',')} para 7 dias — o público está vendo demais`);
       n.tira(mortos > 0, Math.min(36, mortos*14), 'crit', `${mortos} dia(s) sem nenhuma entrega dentro da janela`);
@@ -8940,9 +9072,9 @@ function renderMidias(){
       const d = deltas.mtd || {}, mortos = mortosNa(p);
       const dCpa = d.cpa_msg_pct, dConv = d.conversas_msg_pct;
       const orcado = (M.verba_setembro && M.verba_setembro.budget_diario_configurado) || null;
-      n.tira(cpa > meta*1.3, 18, 'crit', `CPA de ${brl(cpa)} no mês, 30% acima da meta de ${brl(meta)}`);
-      n.tira(cpa > meta && cpa <= meta*1.3, 10, 'warn', `CPA de ${brl(cpa)} acima da meta de ${brl(meta)}`);
-      n.tira(cpa <= meta*0.75, 0, 'ok', `CPA de ${brl(cpa)}, abaixo da meta`);
+      n.tira(cpa > meta*1.3, 18, 'crit', `Custo por conversa (todas as campanhas) de ${brl(cpa)} no mês, 30% acima da meta de ${brl(meta)}`);
+      n.tira(cpa > meta && cpa <= meta*1.3, 10, 'warn', `Custo por conversa (todas as campanhas) de ${brl(cpa)} acima da meta de ${brl(meta)}`);
+      n.tira(cpa <= meta*0.75, 0, 'ok', `Custo por conversa (todas as campanhas) de ${brl(cpa)}, abaixo da meta`);
       n.tira(ctrDe(p) < ctrMeta, 8, 'warn', `${ctrNome} de ${ctrDe(p).toFixed(2).replace('.',',')}% abaixo da meta de ${String(ctrMeta).replace('.',',')}%`);
       n.tira(p.frequency >= teto, 12, 'warn', `Frequência ${p.frequency.toFixed(2).replace('.',',')} no teto de ${teto.toFixed(2).replace('.',',')} para ${dias} dias`);
       n.tira(mortos > 0, Math.min(24, mortos*12), 'crit', `${mortos} dia(s) sem entrega dentro do mês`);
@@ -8961,9 +9093,9 @@ function renderMidias(){
     // 90 dias: estrutura e tendência. Não há período anterior para comparar, então
     // a comparação é interna — o mês recente contra o próprio trimestre.
     const c30 = p30 ? p30.cpa_msg : null;
-    n.tira(cpa > meta*1.3, 18, 'crit', `CPA de ${brl(cpa)} no trimestre, 30% acima da meta de ${brl(meta)}`);
-    n.tira(cpa > meta && cpa <= meta*1.3, 10, 'warn', `CPA de ${brl(cpa)} acima da meta de ${brl(meta)}`);
-    n.tira(cpa <= meta*0.75, 0, 'ok', `CPA de ${brl(cpa)} no trimestre, abaixo da meta de ${brl(meta)}`);
+    n.tira(cpa > meta*1.3, 18, 'crit', `Custo por conversa (todas as campanhas) de ${brl(cpa)} no trimestre, 30% acima da meta de ${brl(meta)}`);
+    n.tira(cpa > meta && cpa <= meta*1.3, 10, 'warn', `Custo por conversa (todas as campanhas) de ${brl(cpa)} acima da meta de ${brl(meta)}`);
+    n.tira(cpa <= meta*0.75, 0, 'ok', `Custo por conversa (todas as campanhas) de ${brl(cpa)} no trimestre, abaixo da meta de ${brl(meta)}`);
     n.tira(ctrDe(p) < ctrMeta, 8, 'warn', `${ctrNome} de ${ctrDe(p).toFixed(2).replace('.',',')}% abaixo da meta de ${String(ctrMeta).replace('.',',')}%`);
     n.tira(p.frequency >= teto, 14, 'warn', `Frequência ${p.frequency.toFixed(2).replace('.',',')} acima do teto de ${teto.toFixed(2).replace('.',',')} para 90 dias — o raio de 5 km já está saturado`);
     if(c30 && cpa){
@@ -8985,6 +9117,23 @@ function renderMidias(){
     fatores = fatores.concat([{peso:0, sev:'info',
       texto:`Nota limitada a B: o dia ainda está correndo e a leitura cobre só a entrega, não a eficiência.`}]);
     score = 85;
+  }
+  if(soNota === true) return {score, gasto: pSel.gasto || 0};
+  // 08/12/2026: no Consolidado a nota saía A (92) com as duas lojas em C (74 e 62),
+  // porque a meta somada esconde o problema de cada loja. Agora é a média das notas
+  // das lojas, pesada pelo gasto de cada uma no mesmo período.
+  if(view === 'consolidado' && MID_LOJAS && MID_LOJAS.escova && MID_LOJAS.spa){
+    const salvo = MID, rs = {};
+    try {
+      for(const u of ['escova','spa']){ MID = MID_LOJAS[u]; rs[u] = renderMidias(true); }
+    } catch(e){ console.warn('nota por loja:', e); }
+    MID = salvo;
+    if(rs.escova && rs.spa){
+      const g = (rs.escova.gasto||0) + (rs.spa.gasto||0);
+      score = g > 0 ? Math.round((rs.escova.score*rs.escova.gasto + rs.spa.score*rs.spa.gasto) / g)
+                    : Math.round((rs.escova.score + rs.spa.score) / 2);
+      fatores = [{peso:0, sev:'info', texto:`Nota do Consolidado = média das lojas, pesada pelo gasto: Escova ${rs.escova.score}, Spa ${rs.spa.score}. Os motivos de cada nota estão na vista de cada loja.`}].concat(fatores.filter(f => f.sev === 'info'));
+    }
   }
   const grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F';
   const gradeColor = {A:'var(--good)', B:'var(--info)', C:'var(--warn)', D:'var(--crit)', F:'#7f1d1d'}[grade];
@@ -9081,7 +9230,7 @@ function renderMidias(){
       </div>`).join('')}
     </div>
 
-    ${qAds.dados.length ? `<h2 style="margin-top:22px">🎨 Anúncios individuais · ${janelaTxt(qAds)} (por CPA MSG)${seloJanela(qAds)}</h2>
+    ${qAds.dados.length ? `<h2 style="margin-top:22px">🎨 Anúncios individuais · ${janelaTxt(qAds)} (por Custo por conversa)${seloJanela(qAds)}</h2>
     <div class="cap">Cada criativo com preview visual e métricas. Ordenados do melhor CPA (mais eficiente) pro pior.</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px">
       ${qAds.dados.slice().sort((a,b)=>{
@@ -9101,7 +9250,7 @@ function renderMidias(){
             <div style="font-size:11px;color:var(--ink-2);margin-bottom:10px;font-style:italic;line-height:1.4">${a.copy_curto}</div>
             <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:11px">
               <div><span style="color:var(--ink-3)">Gasto</span> <strong>${brl(a.gasto)}</strong></div>
-              <div><span style="color:var(--ink-3)">CPA MSG</span> <strong style="color:${cpaColor(a.cpa_msg)}">${a.cpa_msg?brl(a.cpa_msg):'—'}</strong></div>
+              <div><span style="color:var(--ink-3)">Custo por conversa</span> <strong style="color:${cpaColor(a.cpa_msg)}">${a.cpa_msg?brl(a.cpa_msg):'—'}</strong></div>
               <div><span style="color:var(--ink-3)">CTR</span> <strong>${nOpt(a.ctr_pct,2)}%</strong></div>
               <div><span style="color:var(--ink-3)">Freq</span> <strong style="color:${a.frequency!=null?freqColor(a.frequency):'var(--ink-3)'}">${nOpt(a.frequency,1)}</strong></div>
             </div>
@@ -9119,7 +9268,7 @@ function renderMidias(){
         <th style="text-align:right;padding:8px">Alcance</th>
         <th style="text-align:right;padding:8px">CTR</th>
         <th style="text-align:right;padding:8px">Freq</th>
-        <th style="text-align:right;padding:8px">CPA MSG</th>
+        <th style="text-align:right;padding:8px">Custo por conversa</th>
         <th style="text-align:left;padding:8px">Insight</th>
       </tr></thead>
       <tbody>${qSets.dados.slice().sort((a,b)=>{
@@ -9138,7 +9287,7 @@ function renderMidias(){
       </tr>`).join('')}
       </tbody></table></div>` : ''}
 
-    <h2 style="margin-top:22px">🏆 Ranking de campanhas · ${janelaTxt(qCamp)} (por CPA MSG)${seloJanela(qCamp)}</h2>
+    <h2 style="margin-top:22px">🏆 Ranking de campanhas · ${janelaTxt(qCamp)} (por Custo por conversa)${seloJanela(qCamp)}</h2>
     <div class="cap">Ordenadas do melhor CPA (barato) pro pior. Cor da ação = decisão recomendada.</div>
     <div style="overflow-x:auto;margin-top:12px"><table style="width:100%;font-size:12px;border-collapse:collapse">
       <thead><tr style="background:var(--surface-2);color:var(--ink-2)">
@@ -9149,7 +9298,7 @@ function renderMidias(){
         <th style="text-align:right;padding:8px">CTR</th>
         <th style="text-align:right;padding:8px">CPM</th>
         <th style="text-align:right;padding:8px">CPC</th>
-        <th style="text-align:right;padding:8px">⭐ CPA MSG</th>
+        <th style="text-align:right;padding:8px">⭐ Custo por conversa</th>
         <th style="text-align:center;padding:8px">Ação</th>
       </tr></thead>
       <tbody>
@@ -9401,7 +9550,7 @@ function renderMidias(){
     if(temAlgo){
     const adsHTML = `<section class="card ads-extra-card" style="border-left:4px solid #1877F2;margin-top:12px">
       <h2>📊 Meta Ads · Saúde técnica <span style="font-size:12px;color:var(--ink-3);font-weight:400">(benchmarks · vídeo · qualidade · recomendações Meta · 30d)</span></h2>
-      <div class="cap">Métricas de qualidade da conta e feedback oficial da Meta. Placement/device/hora/geografia foram movidos pro card "📍 Distribuição da veiculação".</div>
+      <div class="cap">Métricas de qualidade da conta e feedback oficial da Meta. Posição do anúncio, aparelho, hora e região foram movidos pro card "📍 Distribuição da veiculação".</div>
       ${(bn.cpa_msg_atual_30d || bn.cpm_atual_30d || bn.ctr_atual_30d) ? `<h3 style="margin-top:16px;font-size:13px">🎯 Benchmarks · atual 30d vs meta</h3>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px;font-size:12px">
         <div style="background:var(--surface-2);border-radius:8px;padding:12px;border-left:3px solid ${cpaCor(bn.cpa_cliente_atual_30d!=null?bn.cpa_cliente_atual_30d:bn.cpa_msg_atual_30d, bn.cpa_msg_meta)}"><div style="color:var(--ink-3);font-size:10.5px">${bn.cpa_cliente_atual_30d!=null?'Custo por conversa de cliente (sem vaga)':'CPA por conversa'}</div><div style="font-weight:700;font-size:22px">R$ ${(bn.cpa_cliente_atual_30d!=null?bn.cpa_cliente_atual_30d:(bn.cpa_msg_atual_30d||0)).toFixed(2).replace('.',',')}</div><div style="color:var(--ink-3);font-size:10.5px">meta R$ ${(bn.cpa_msg_meta||0).toFixed(2).replace('.',',')}</div></div>
@@ -9454,7 +9603,7 @@ function renderMidias(){
     const rankColor = k.taxa_conversao_pct >= 10 ? 'var(--good)' : k.taxa_conversao_pct >= 6 ? 'var(--info)' : 'var(--warn)';
     const gmbHTML = `<section class="card gmb-card" style="border-left:4px solid #4285F4;margin-top:12px">
       <h2>📍 Google Meu Negócio · ${gmb.nome.split(' - ')[0]}</h2>
-      <div class="cap">Descoberta orgânica no Google Search e Google Maps · dados 30 dias · ${gmb.nota_atraso_dados}</div>
+      <div class="cap">Descoberta orgânica no Google Search e Google Maps · dados 30 dias${gmb.nota_atraso_dados ? " · " + gmb.nota_atraso_dados : ""}</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;font-size:12px">
         <div style="background:var(--surface-2);border-radius:8px;padding:12px">
           <div style="color:var(--ink-3);font-size:10.5px">VIEWS TOTAIS 30D</div>
@@ -9542,7 +9691,7 @@ function renderMidias(){
           </div>
           ${semDado > 30 ? `<div style="margin-top:10px;padding:10px;background:rgba(180,83,9,.08);border-left:3px solid var(--warn);border-radius:6px;font-size:11.5px;color:var(--ink-2)">
             <strong style="color:var(--warn)">⚠️ Canal invisível — Trinks não pergunta "Google"</strong><br>
-            ${semDado} clientes (${(100-cobertura).toFixed(0)}% da base) estão sem canal registrado no <em>comoNosConheceu</em>. A lista de opções do Trinks tem "Instagram", "Passou em Frente", "Outdoor" — mas <strong>não tem "Google Maps" nem "Google Search"</strong>. Provável que boa parte desses 122 "sem dado" tenha vindo pelo Google. Recomendação: adicionar opção "Google" no cadastro Trinks pra recepção poder marcar.
+            ${semDado} clientes (${(100-cobertura).toFixed(0)}% da base) estão sem canal registrado no <em>como nos conheceu</em>. A lista de opções do Trinks tem "Instagram", "Passou em Frente", "Outdoor" — mas <strong>não tem "Google Maps" nem "Google Search"</strong>. Provável que boa parte desses 122 "sem dado" tenha vindo pelo Google. Recomendação: adicionar opção "Google" no cadastro Trinks pra recepção poder marcar.
           </div>` : ''}
         </div>`;
       })()}
@@ -9584,7 +9733,7 @@ function renderMidias(){
       const novos90 = sn.filter(x=>new Date(x.data)>=cut).reduce((a,x)=>a+(x.novos||0),0);
       return { gasto: mp.gasto||0, conversas: mp.conversas_msg||0, novos: novos90, label: mp.label||per, dias_op: 90 };
     };
-    // LTV médio da base
+    // valor médio que cada cliente já deixou (LTV)
     const ltvMedio = ((tAn.top_ltv||{}).receita_total || 0) / Math.max(((tAn.top_ltv||{}).total_clientes||1), 1);
     // Ticket médio de estreia
     const ticketEstreia = (()=>{
@@ -9602,8 +9751,8 @@ function renderMidias(){
     let html = '';
     // -- CAC card
     html += `<section class="card" style="border-left:4px solid #ec4899;margin-top:12px">
-      <h2>💸 CAC real Meta Ads × Trinks · ${dPer.label}</h2>
-      <div class="cap">Cruzamento aba Mídias × Painel. CAC real = gasto Meta Ads ÷ novos clientes atendidos no Trinks na mesma janela (não conversas, cliente real). Ticket de estreia (Trinks): ${brl0m(ticketEstreia)} · LTV médio da base: ${brl0m(ltvMedio)}.</div>
+      <h2>💸 Custo real por cliente novo (CAC) Meta Ads × Trinks · ${dPer.label}</h2>
+      <div class="cap">Cruzamento aba Mídias × Painel. Custo real por cliente novo (CAC) = gasto Meta Ads ÷ novos clientes atendidos no Trinks na mesma janela (não conversas, cliente real). Ticket de estreia (Trinks): ${brl0m(ticketEstreia)} · valor médio que cada cliente já deixou (LTV): ${brl0m(ltvMedio)}.</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;font-size:12px">
         <div style="background:var(--surface-2);border-radius:8px;padding:12px">
           <div style="color:var(--ink-3);font-size:10.5px">GASTO META ADS</div>
@@ -9616,7 +9765,7 @@ function renderMidias(){
           <div style="color:var(--ink-3);font-size:10.5px">${dPer.conversas} conversas Meta</div>
         </div>
         <div style="background:rgba(236,72,153,.08);border-radius:8px;padding:12px;border-left:3px solid ${cacColor}">
-          <div style="color:${cacColor};font-size:10.5px;font-weight:700;text-transform:uppercase">CAC real</div>
+          <div style="color:${cacColor};font-size:10.5px;font-weight:700;text-transform:uppercase">Custo real por cliente novo (CAC)</div>
           <div style="font-weight:700;font-size:22px;color:${cacColor}">${cacReal !== null ? brl0m(cacReal) : '—'}</div>
           <div style="color:var(--ink-3);font-size:10.5px">${cacConversa !== null ? 'CAC conversa: '+brl0m(cacConversa) : 'sem dado'}</div>
         </div>
@@ -9727,7 +9876,7 @@ function renderMidias(){
         const corLabel = c => Math.abs(c) < 0.3 ? 'fraca' : Math.abs(c) < 0.6 ? 'moderada' : 'forte';
         const corColor = c => Math.abs(c) < 0.3 ? 'var(--warn)' : Math.abs(c) < 0.6 ? 'var(--info)' : 'var(--good)';
         html += `<section class="card" style="border-left:4px solid #14b8a6;margin-top:12px">
-          <h2>📈 Brand tracking · atividade digital × novos Trinks · últimos 14d</h2>
+          <h2>📈 Lembrança da marca · atividade digital × novos Trinks · últimos 14d</h2>
           <div class="cap">Cruzamento aba Mídias × Painel. Compara diariamente ações Google + novos seguidores IG × novos clientes atendidos no Trinks. Correlação alta = canal antecipa/traz visita real.</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;font-size:12px">
             <div style="background:var(--surface-2);border-radius:8px;padding:12px;border-left:3px solid ${corColor(cGmb)}">
@@ -9857,7 +10006,7 @@ function renderMidias(){
     const bestDay = serie.filter(d=>d.cpa_msg!=null).sort((a,b)=>a.cpa_msg-b.cpa_msg)[0];
     const worstDay = serie.filter(d=>d.cpa_msg!=null).sort((a,b)=>b.cpa_msg-a.cpa_msg)[0];
     trendBox.innerHTML = `<section class="card"><h2>📈 Evolução diária · ${serieJanela.length ? pSel.label : 'últimos 30 dias'}</h2>
-      <div class="cap">${serie.length} dia(s) · ${fmtDate(serie[0].data)} a ${fmtDate(serie[serie.length-1].data)}. Barra = gasto diário. Cor = CPA MSG (verde=barato, vermelho=caro). Média R$ ${(totCost/serie.length).toFixed(0)}/dia · CPA médio ${avgCPA?brl(avgCPA):'—'}.
+      <div class="cap">${serie.length} dia(s) · ${fmtDate(serie[0].data)} a ${fmtDate(serie[serie.length-1].data)}. Barra = gasto diário. Cor = Custo por conversa (verde=barato, vermelho=caro). Média R$ ${(totCost/serie.length).toFixed(0)}/dia · CPA médio ${avgCPA?brl(avgCPA):'—'}.
       ${serieParcial ? `<br><span style="color:var(--warn)">A série guardada cobre 30 dias; esta janela pede ${diasDe(pSel)} e o gráfico mostra os ${serie.length} que existem.</span>` : ''}
       ${serie.length===1 ? '<br><span style="color:var(--ink-3)">Um único dia não desenha tendência — o gráfico está aqui só para dar a escala.</span>' : ''}</div>
       ${bestDay?`<div style="font-size:11.5px;color:var(--ink-2);margin-top:8px">⭐ <strong>Melhor dia:</strong> ${fmtDate(bestDay.data)} — CPA ${brl(bestDay.cpa_msg)} · gasto ${brl(bestDay.gasto)}</div>`:''}
@@ -9886,7 +10035,7 @@ function renderMidias(){
     const reachJanela = pSel.reach || focoGeo.totais_5km.reach_atual_30d || 0;
     const penetJanela = focoGeo.totais_5km.publico_alvo_estimado ? (reachJanela / focoGeo.totais_5km.publico_alvo_estimado * 100) : 0;
     geoBox.innerHTML = `<section class="card" style="border-left:4px solid var(--good)"><h2>🌍 Foco geográfico · Limão-SP · ${pSel.label.toLowerCase()}</h2>
-      <div class="cap">📍 ${focoGeo.endereco_loja} · raio atual: <strong>${focoGeo.raio_atual_km}km</strong> (Msg) · <strong>${focoGeo.raio_atual_ad_sets.vagas}km</strong> (Vagas)</div>
+      <div class="cap">📍 ${(view === 'spa' && CONFIG && CONFIG.unidades && CONFIG.unidades.spa && CONFIG.unidades.spa.midia_ids && CONFIG.unidades.spa.midia_ids.google_business_endereco) ? String(CONFIG.unidades.spa.midia_ids.google_business_endereco).split(' · CEP')[0] : (view === 'spa' ? 'Av. Dep. Emílio Carlos, 382 · Limão' : focoGeo.endereco_loja)} · raio atual: <strong>${focoGeo.raio_atual_km}km</strong> (Msg) · <strong>${focoGeo.raio_atual_ad_sets.vagas}km</strong> (Vagas)</div>
 
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px">
         <div style="background:var(--surface-2);border-radius:8px;padding:12px"><div style="color:var(--ink-3);font-size:10.5px">População no raio 5km</div><div style="font-weight:700;font-size:20px">${nfmt(focoGeo.totais_5km.populacao)}</div><div style="color:var(--ink-3);font-size:10.5px">habitantes</div></div>
@@ -10083,7 +10232,7 @@ function renderMidias(){
 
     demoBox.innerHTML = `<section class="card" style="border-left:4px solid #ec4899">
       <h2>👥 Público · quem segue (IG) × quem atingimos (Ads) × quem compra (Trinks)</h2>
-      <div class="cap">Três lentes lado a lado. IG orgânico é snapshot lifetime dos ${nfmt(igAud.followers||MID.instagram?.followers||0)} seguidores. Ads é a janela <strong>${janelaTxt(qDemo)}</strong>. Trinks é base anual acumulada. Coluna ‘Situação’ compara verba dos ads com base Trinks (idealmente verba segue base — não o oposto).</div>
+      <div class="cap">Três lentes lado a lado. IG orgânico é foto de hoje, desde sempre dos ${nfmt(igAud.followers||MID.instagram?.followers||0)} seguidores. Ads é a janela <strong>${janelaTxt(qDemo)}</strong>. Trinks é base anual acumulada. Coluna ‘Situação’ compara verba dos ads com base Trinks (idealmente verba segue base — não o oposto).</div>
 
       <h3 style="margin:18px 0 6px;font-size:13px;color:var(--ink-2)">Gênero · comparativo 3 fontes</h3>
       <div style="overflow-x:auto"><table style="width:100%;font-size:12px;border-collapse:collapse">
@@ -10103,7 +10252,7 @@ function renderMidias(){
         <th style="text-align:left;padding:8px">Faixa</th>
         <th style="text-align:right;padding:8px">Segue (IG)</th>
         <th style="text-align:right;padding:8px">Verba ads</th>
-        <th style="text-align:right;padding:8px">CPA MSG</th>
+        <th style="text-align:right;padding:8px">Custo por conversa</th>
         <th style="text-align:right;padding:8px">Conv</th>
         <th style="text-align:center;padding:8px">Verba × Seguidores</th>
       </tr></thead>
@@ -10133,7 +10282,7 @@ function renderMidias(){
 
     // Placement · plataforma × posicao (janela ativa)
     const secPlace = place.length ? `
-      <h3 style="margin-top:14px;font-size:13px;color:var(--ink-2)">📱 Placement · plataforma × posição · ${janelaTxt(qPlace)}${seloJanela(qPlace)}</h3>
+      <h3 style="margin-top:14px;font-size:13px;color:var(--ink-2)">📱 Onde o anúncio aparece · plataforma × posição · ${janelaTxt(qPlace)}${seloJanela(qPlace)}</h3>
       <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;font-size:12px;border-collapse:collapse">
       <thead><tr style="background:var(--surface-2);color:var(--ink-2)">
         <th style="text-align:left;padding:8px">Plataforma</th>
@@ -10206,12 +10355,12 @@ function renderMidias(){
     if(topPlace && melhorHr && topDev){
       leitura = `Melhor combo: <strong>${topPlace.plataforma} ${topPlace.posicao}</strong> em <strong>${topDev.device}</strong>, pico em <strong>${melhorHr.hora}h</strong> (CPA ${melhorHr.cpa_msg?brl(melhorHr.cpa_msg):'—'}). Ajuste day-parting e device targeting das campanhas Escalar pra concentrar aqui.`;
     } else if(topPlace){
-      leitura = `Placement recomendado pra escalar: <strong>${topPlace.plataforma} ${topPlace.posicao}</strong> (CPM ${brl(topPlace.cpm)} · CTR ${topPlace.ctr_pct.toFixed(2)}%).`;
+      leitura = `Posição recomendada para pôr mais verba: <strong>${topPlace.plataforma} ${topPlace.posicao}</strong> (CPM ${brl(topPlace.cpm)} · CTR ${topPlace.ctr_pct.toFixed(2)}%).`;
     }
 
     placeBox.innerHTML = `<section class="card" style="border-left:4px solid #1877F2">
-      <h2>📍 Distribuição da veiculação · placement × device × hora × geografia</h2>
-      <div class="cap">Onde e quando os anúncios são servidos. Placement usa a janela selecionada; device/hora/geografia vêm fechados em 30d (a API Meta só entrega breakdown agregado por 30 dias, não por janela custom).</div>
+      <h2>📍 Onde e quando o anúncio aparece · posição × aparelho × hora × região</h2>
+      <div class="cap">Onde e quando os anúncios são servidos. A posição do anúncio usa a janela selecionada; aparelho/hora/região vêm fechados em 30d (a Meta só entrega essa divisão fechada em 30 dias, não por janela custom).</div>
       ${secPlace}
       ${secDev}
       ${secHr}
@@ -10254,7 +10403,7 @@ function renderMidias(){
       };
     })();
 
-    // Mix de canal medido no comoNosConheceu. É uma TAXA, medida na coorte de
+    // Mix de canal medido no "como nos conheceu". É uma TAXA, medida na coorte de
     // agosto — aplicá-la a outra janela é extrapolação, e o texto diz isso.
     const mix = (funil.atribuicao_medida && funil.atribuicao_medida.mix) || [];
     const shareDe = re => mix.filter(m=>re.test(m.canal)).reduce((s,m)=>s+(m.share_pct||0), 0)/100;
@@ -10352,7 +10501,7 @@ function renderMidias(){
       </div>
 
       ${cenarios.length ? `<h2 style="margin-top:20px;font-size:14px">💰 Cenários de ROAS · ${nfmt(tr.novos)} clientes novos em ${dias} dia(s)</h2>
-      <div class="cap">Cada cenário aplica uma fatia de atribuição aos novos da janela, pelo ticket de estreia de ${brl(ticketNovo)}. As fatias vêm do comoNosConheceu medido na coorte de agosto (${nb(cob*100)}% de cobertura) — são taxa, não recorte desta janela.</div>
+      <div class="cap">Cada cenário aplica uma fatia de atribuição aos novos da janela, pelo ticket de estreia de ${brl(ticketNovo)}. As fatias vêm do "como nos conheceu" medido na coorte de agosto (${nb(cob*100)}% de cobertura) — são taxa, não recorte desta janela.</div>
       <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;font-size:12px;border-collapse:collapse">
         <thead><tr style="background:var(--surface-2);color:var(--ink-2)">
           <th style="text-align:left;padding:8px">Cenário</th>
@@ -10432,7 +10581,7 @@ function renderMidias(){
 
   // Canal de aquisição + callout GMB (movidos da aba Clientes)
   renderMidiasCanalAquisicao();
-  // Google Meu Negócio × Faturamento Trinks por DOW (consolidado na aba Mídia)
+  // Google Meu Negócio × Faturamento Trinks por dia da semana (consolidado na aba Mídia)
   renderMidiasGoogleDow();
 
   // Leitura narrativa da semana fica embaixo, como bullets simples (não é acionável, então não vira insight-card)
@@ -10565,6 +10714,14 @@ async function loadMidias(){
     const r = await fetchUnidade('midias_sociais.json');
     if(r.ok){
       MID = await r.json();
+      MID_LOJAS = null;
+      if(UNIDADE_ATIVA === 'consolidado'){
+        try {
+          const ff = window.fastFetchDados || fetch;
+          const [re, rsp] = await Promise.all([ff('data/midias_sociais.json'), ff('data/spa/midias_sociais.json')]);
+          if(re.ok && rsp.ok) MID_LOJAS = {escova: await re.json(), spa: await rsp.json()};
+        } catch(e){ console.warn('mídias por loja indisponíveis', e); }
+      }
       // Debug: registra qual JSON foi carregado (visivel na tag do HERO)
       MID._debug_url = r.url;
       MID._debug_unidade = UNIDADE_ATIVA;
@@ -10592,8 +10749,8 @@ _midiasExportBtn && _midiasExportBtn.addEventListener('click', () => {
     `Meta Ads,Gasto,${M.por_periodo.mtd.gasto},MTD`,
     `Meta Ads,Conversas WhatsApp,${M.por_periodo['7d'].conversas_msg},7d`,
     `Meta Ads,Conversas WhatsApp,${M.por_periodo['30d'].conversas_msg},30d`,
-    `Meta Ads,CPA MSG,${M.por_periodo['7d'].cpa_msg||''},7d`,
-    `Meta Ads,CPA MSG,${M.por_periodo['30d'].cpa_msg||''},30d`,
+    `Meta Ads,Custo por conversa,${M.por_periodo['7d'].cpa_msg||''},7d`,
+    `Meta Ads,Custo por conversa,${M.por_periodo['30d'].cpa_msg||''},30d`,
     `Meta Ads,Alcance,${M.por_periodo['30d'].reach},30d`,
     `Meta Ads,Cliques,${M.por_periodo['30d'].cliques},30d`,
     `Meta Ads,CTR (%),${M.por_periodo['30d'].ctr_pct},30d`,
@@ -10793,14 +10950,17 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var ym=hoje.slice(0,7), dias=(meta&&meta.dias_total)||30;
     var real={}; ((T.abas&&T.abas.mensal&&T.abas.mensal.por_dia_mes)||[]).forEach(function(x){ real[x.d]=x.v; });
     var hojeD=parseInt(hoje.slice(8,10),10)||0;
+    // Celular (08/12/2026): só os dias já vividos, com eixo legível.
+    var estreito=(window.innerWidth||1000)<520, fs=estreito?17:9.5;
+    if(estreito && hojeD) dias=Math.min(dias, Math.max(7, hojeD));
     var vals=[]; for(var d=1; d<=dias; d++){ var k=ym+'-'+String(d).padStart(2,'0'); vals.push({d:d, v:real[d]||0, m:mpd[k]||0}); }
     var temMeta = vals.some(function(x){return x.m>0;});
     var max=Math.max.apply(null, vals.map(function(x){return Math.max(x.v,x.m);}).concat([1]));
-    var W=640,H=230,pl=44,pr=8,pt=12,pb=26, iw=W-pl-pr, ih=H-pt-pb, bw=iw/dias;
+    var W=640,H=230,pl=estreito?62:44,pr=8,pt=12,pb=estreito?32:26, iw=W-pl-pr, ih=H-pt-pb, bw=iw/dias;
     var y=function(v){ return pt+ih-(v/max)*ih; };
     var g='';
     for(var i=0;i<=4;i++){ var gv=max*i/4, gy=y(gv); g+='<line x1="'+pl+'" y1="'+gy.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+gy.toFixed(1)+'" stroke="var(--grid)" stroke-width="1"/>'+
-      '<text x="'+(pl-6)+'" y="'+(gy+3.5).toFixed(1)+'" text-anchor="end" font-size="9.5" fill="var(--ink-3)" font-family="inherit">'+(gv>=1000?N(gv/1000,1)+'k':N(gv,0))+'</text>'; }
+      '<text x="'+(pl-6)+'" y="'+(gy+3.5).toFixed(1)+'" text-anchor="end" font-size="'+fs+'" fill="var(--ink-3)" font-family="inherit">'+(gv>=1000?N(gv/1000,1)+'k':N(gv,0))+'</text>'; }
     var bars='', marks='', eixo='';
     vals.forEach(function(x,i){
       var bx=pl+i*bw+bw*0.16, w=bw*0.68, futuro=x.d>hojeD;
@@ -10808,7 +10968,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
       if(!futuro && x.v>0){ var bateu=x.m&&x.v>=x.m;
         bars+='<rect x="'+bx.toFixed(1)+'" y="'+y(x.v).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+(pt+ih-y(x.v)).toFixed(1)+'" rx="3" fill="'+(bateu?'var(--accent)':'color-mix(in srgb,var(--ink-3) 45%,var(--surface))')+'"><title>'+x.d+'/'+ym.slice(5)+' · vendeu '+R$(x.v)+(x.m?' · meta '+R$(x.m)+(bateu?' · bateu':' · abaixo'):'')+'</title></rect>'; }
       if(!futuro && x.m){ marks+='<line x1="'+(bx-1).toFixed(1)+'" y1="'+y(x.m).toFixed(1)+'" x2="'+(bx+w+1).toFixed(1)+'" y2="'+y(x.m).toFixed(1)+'" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>'; }
-      if(x.d===1||x.d%5===0||x.d===hojeD) eixo+='<text x="'+(bx+w/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9.5" font-weight="'+(x.d===hojeD?'800':'500')+'" fill="'+(x.d===hojeD?'var(--ink)':'var(--ink-3)')+'" font-family="inherit">'+(x.d===hojeD?'hoje':x.d)+'</text>';
+      if(x.d===1||x.d%5===0||x.d===hojeD) eixo+='<text x="'+(bx+w/2).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" font-size="'+fs+'" font-weight="'+(x.d===hojeD?'800':'500')+'" fill="'+(x.d===hojeD?'var(--ink)':'var(--ink-3)')+'" font-family="inherit">'+(x.d===hojeD?'hoje':x.d)+'</text>';
     });
     var hx = hojeD? (pl+hojeD*bw) : 0;
     var linhaHoje = hojeD&&hojeD<dias? '<line x1="'+hx.toFixed(1)+'" y1="'+pt+'" x2="'+hx.toFixed(1)+'" y2="'+(pt+ih)+'" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 3"/>' : '';
@@ -10826,7 +10986,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   }
 
 
-  /* ---- MOCK: tendência semanal ---- */
+  /* ---- tendência semanal ---- */
   function semanas(T){ var sem=((T&&T.historico)||{}).semanas||{}; return Object.keys(sem).sort().map(function(k){ return {k:k, ini:sem[k].periodo_ini, fim:sem[k].periodo_fim, v:(sem[k].kpis||{}).caixa||0}; }); }
   function tendencia(T){
     var CONS=(typeof UNIDADE_ATIVA!=='undefined'&&UNIDADE_ATIVA==='consolidado');
@@ -10851,7 +11011,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     if(med) g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(med).toFixed(1)+'" y2="'+y(med).toFixed(1)+'" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>';
     var ant=compl[compl.length-2], at=compl[compl.length-1], var_=ant&&at&&ant.v?(at.v/ant.v-1)*100:null;
     var melhor=compl.slice().sort(function(a,b){return b.v-a.v;})[0];
-    return '<div class="rs-secao">Tendência · semana a semana desde a abertura <span class="rs-mock">mock</span></div><div class="rs-box rs-chart"><h3>Faturamento por semana</h3><p class="rs-sub">'+(E&&Sp?'Amarelo = Escova · verde-água = Spa. ':'')+'A semana atual aparece '+(E&&Sp?'mais clara':'pontilhada')+' porque ainda não acabou.</p>'+
+    return '<div class="rs-secao">Tendência · semana a semana desde a abertura</div><div class="rs-box rs-chart"><h3>Faturamento por semana</h3><p class="rs-sub">'+(E&&Sp?'Amarelo = Escova · verde-água = Spa. ':'')+'A semana atual aparece '+(E&&Sp?'mais clara':'pontilhada')+' porque ainda não acabou.</p>'+
       '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+g+'<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+(pt+ih)+'" y2="'+(pt+ih)+'" stroke="var(--ink-2)" stroke-width="1.5"/></svg>'+
       '<div class="rs-leg"><span><i style="height:0;border-top:2px dashed var(--ink);border-radius:0"></i>média das 4 últimas semanas fechadas: '+R$(med)+'</span></div>'+
       '<div class="rs-num-grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">'+
@@ -10859,7 +11019,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
       '<div class="rs-num"><div class="l">Contra a semana anterior</div><div class="v '+(var_>=0?'bom':'mau')+'">'+(var_==null?'—':(var_>0?'+':'')+N(var_,1)+'%')+'</div><div class="n">'+(ant?R$(ant.v)+' em '+dataBR(ant.ini):'')+'</div></div>'+
       '<div class="rs-num"><div class="l">Melhor semana</div><div class="v">'+R$(melhor&&melhor.v)+'</div><div class="n">'+(melhor?'semana de '+dataBR(melhor.ini):'')+'</div></div></div></div>';
   }
-  /* ---- MOCK: Escova × Spa ---- */
+  /* ---- Escova × Spa ---- */
   function lado(Tu,nome,cor){
     var m=(Tu.abas||{}).mensal||{}, me=m.meta||{}, k=m.kpis||{}, nv=m.novos_vs_recorr||{}, nov=(nv.novos||{}).clientes||0, rec=(nv.recorrentes||{}).clientes||0;
     var mpd=(Tu.sazonalidade||{}).meta_por_data||{}, ym=(Tu.hoje||'').slice(0,7), hd=parseInt((Tu.hoje||'').slice(8,10),10)||0, bat=0, pas=0;
@@ -10877,7 +11037,37 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   }
   function comparativo(){
     if(typeof TRINKS_ESC==='undefined'||!TRINKS_ESC||typeof TRINKS_SPA==='undefined'||!TRINKS_SPA) return '';
-    return '<div class="rs-secao">Escova × Spa · quem puxa e quem segura <span class="rs-mock">mock</span></div><div class="rs-lados">'+lado(TRINKS_ESC,'FAST Escova','#FBD300')+lado(TRINKS_SPA,'FAST Spa','#00A6A4')+'</div>';
+    return '<div class="rs-secao">Escova × Spa · quem puxa e quem segura</div><div class="rs-lados">'+lado(TRINKS_ESC,'FAST Escova','#FBD300')+lado(TRINKS_SPA,'FAST Spa','#00A6A4')+'</div>'+porDiaSemana();
+  }
+  /* ---- Escova × Spa pelo mesmo dia da semana (08/12/2026) ----
+     Cada loja contra a PRÓPRIA meta do dia, no mês corrente; e o R$ médio de cada
+     dia da semana nas últimas 4 semanas fechadas. Assim um sábado da Escova não
+     é comparado com uma terça do Spa. */
+  function porDiaSemana(){
+    var DS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'], JS=[6,0,1,2,3,4,5]; // getDay → índice em DS
+    function daLoja(Tu){
+      var mpd=(Tu.sazonalidade||{}).meta_por_data||{}, hj=Tu.hoje||'', ym=hj.slice(0,7), hd=parseInt(hj.slice(8,10),10)||0;
+      var mes=DS.map(function(){return {v:0,m:0,n:0};}), sem=DS.map(function(){return {v:0,n:0};});
+      (((Tu.abas||{}).mensal||{}).por_dia_mes||[]).forEach(function(x){
+        if(x.d>=hd) return; var iso=ym+'-'+String(x.d).padStart(2,'0'), mt=mpd[iso]; if(!mt) return;
+        var i=JS[new Date(iso+'T12:00:00').getDay()]; mes[i].v+=x.v||0; mes[i].m+=mt; mes[i].n++; });
+      var dias=((Tu.historico||{}).dias)||{}, ini=new Date(hj+'T12:00:00'); ini.setDate(ini.getDate()-28);
+      var iniIso=ini.toISOString().slice(0,10);
+      Object.keys(dias).forEach(function(iso){ if(iso<iniIso||iso>=hj) return; var v=((dias[iso]||{}).kpis||{}).caixa; if(v==null) return;
+        var i=JS[new Date(iso+'T12:00:00').getDay()]; sem[i].v+=v; sem[i].n++; });
+      return {mes:mes, sem:sem};
+    }
+    var E=daLoja(TRINKS_ESC), S=daLoja(TRINKS_SPA);
+    var pc=function(x){ if(!x.n||!x.m) return '<span style="color:var(--ink-3)">—</span>'; var p=x.v/x.m*100; return '<b class="'+(p>=100?'bom':'mau')+'">'+P(p,0)+'</b><small style="color:var(--ink-3)"> '+x.n+'d</small>'; };
+    var md=function(x){ return x.n?R$(x.v/x.n):'—'; };
+    var linhas=DS.map(function(d,i){
+      if(!E.mes[i].n&&!S.mes[i].n&&!E.sem[i].n&&!S.sem[i].n) return '';
+      return '<tr><td>'+d+'</td><td class="num">'+pc(E.mes[i])+'</td><td class="num">'+pc(S.mes[i])+'</td><td class="num">'+md(E.sem[i])+'</td><td class="num">'+md(S.sem[i])+'</td></tr>';
+    }).join('');
+    if(!linhas) return '';
+    return '<div class="rs-box" style="margin-top:var(--rs-gap,14px)"><h3>Mesmo dia da semana, cada loja contra a própria meta</h3><p class="rs-sub">Dias já fechados; o dia de hoje entra amanhã.</p>'+
+      '<div style="overflow-x:auto"><table class="simple rs-dow"><thead><tr><th></th><th class="num">Escova<br><small>% da meta · mês</small></th><th class="num">Spa<br><small>% da meta · mês</small></th><th class="num">Escova<br><small>média · 4 sem.</small></th><th class="num">Spa<br><small>média · 4 sem.</small></th></tr></thead><tbody>'+linhas+'</tbody></table></div>'+
+      '<div class="rs-fonte">"% da meta" soma o vendido nos dias daquele dia da semana neste mês contra a meta desses mesmos dias (o número pequeno diz quantos dias). A média é o faturamento médio daquele dia da semana nas 4 semanas antes de '+dataBR(TRINKS_ESC.hoje||'')+'.</div></div>';
   }
   /* ---- ações com acompanhamento ----
      No artefato do claude.ai (celular e computador) o status fica no banco
@@ -10947,7 +11137,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     // dado do consolidado antes da correção de 12/11/2026 (sem _ticket_obs): variações copiadas da Escova
     var CONS_ANTIGO=CONS&&!((k.periodo_ant_ref||{})._ticket_obs);
     if(CONS_ANTIGO){ k=Object.assign({},k,{ticket_delta_pct:null,cliente_dia_delta_pct:null}); }
-    var comp=(k.base_comparacao||{}), avisoBase = (!CONS_ANTIGO && comp.comparavel===false) ? '<div class="rs-fonte">Atenção: o trecho comparado tem outra mistura de dias da semana — a variação exagera a diferença.</div>' : '';
+    var comp=(k.base_comparacao||{}), avisoBase = (!CONS_ANTIGO && comp.comparavel===false) ? '<div class="rs-fonte">O trecho do mês passado teve outra mistura de dias da semana; faturamento e visitas acima já descontam isso (sábado pesa mais que terça).</div>' : '';
 
     var lojaDe=function(x){ if(!CONS) return ''; var e=(typeof TRINKS_ESC!=='undefined'&&TRINKS_ESC&&TRINKS_ESC.insights&&TRINKS_ESC.insights.mensal)||[], sp=(typeof TRINKS_SPA!=='undefined'&&TRINKS_SPA&&TRINKS_SPA.insights&&TRINKS_SPA.insights.mensal)||[];
       if(e.some(function(y){return y.texto===x.texto;})) return 'Escova · '; if(sp.some(function(y){return y.texto===x.texto;})) return 'Spa · '; return ''; };
@@ -10962,52 +11152,77 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     h+='<div class="rs-top"><div><div class="rs-eyebrow">'+esc(mesNome)+' '+esc(hoje.slice(0,4))+' · dia '+N(dReal)+' de '+N(dTot)+' · '+nomeUnid()+'</div>'+
        '<h2 class="rs-manchete">'+manchete+'</h2><p class="rs-lead">'+lead+'</p></div>'+selo+'</div>';
 
-    h+='<div class="rs-hero"><div class="rs-box rs-gauge"><h3>Meta do mês <a href="#" '+irPara('painel')+'>detalhe →</a></h3>'+gauge(pct,pctEsp)+
-       '<div class="rs-g-num">'+R$(meta.realizado)+'</div><div class="rs-g-de">de '+R$(meta.meta)+' · o traço marca onde deveria estar hoje ('+P(pctEsp,0)+')</div>'+
-       '<div class="rs-linhas">'+
-       '<div class="rs-linha">Esperado até hoje<b>'+R$(meta.meta_ate_hoje)+'</b></div>'+
-       '<div class="rs-linha">Ritmo atual por dia<b class="'+(meta.ritmo_dia>=meta.necessario_dia?'bom':'mau')+'">'+R$(meta.ritmo_dia)+'</b></div>'+
-       '<div class="rs-linha">Necessário por dia<b>'+R$(meta.necessario_dia)+'</b></div>'+
-       '<div class="rs-linha">Projeção do mês<b class="'+(proj>=100?'bom':'mau')+'">'+R$(meta.projecao)+'</b></div></div></div>'+
-       '<div class="rs-box rs-chart"><h3>Dia a dia contra a meta do dia <a href="#" '+irPara('painel')+'>calendário →</a></h3><p class="rs-sub">Cada barra é o que a loja vendeu no dia; o traço é a meta daquele dia (sábado pesa mais que terça).</p>'+grafDia(T,meta)+'</div></div>';
-
-    h+='<div class="rs-kpis">'+
-      '<div class="rs-box rs-kpi"><div class="rs-k-l">Ticket médio</div><div class="rs-k-v">'+R$(k.ticket_medio,2)+'</div><div class="rs-k-d">'+delta(k.ticket_delta_pct)+refTxt+'</div></div>'+
-      '<div class="rs-box rs-kpi"><div class="rs-k-l">Visitas no mês</div><div class="rs-k-v">'+N(k.cliente_dia)+'</div><div class="rs-k-d">'+delta(k.cliente_dia_delta_pct)+N(k.clientes_unicos)+' clientes diferentes</div></div>'+
-      '<div class="rs-box rs-kpi"><div class="rs-k-l">Clientes novos</div><div class="rs-k-v">'+N(nov)+'<span style="font-size:14px;color:var(--ink-3);font-weight:700"> de '+N(tot)+'</span></div>'+
-        (tot?'<div class="rs-stack"><span style="width:'+(nov/tot*100).toFixed(1)+'%;background:var(--accent)"></span><span style="width:'+(rec/tot*100).toFixed(1)+'%;background:var(--ink-2)"></span></div>':'')+
-        '<div class="rs-k-d">'+(tot?P(nov/tot*100,0)+' novos · '+P(rec/tot*100,0)+' voltaram':'não vejo')+'</div></div>'+
-      (CONS_ANTIGO ? '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+R$(k.caixa)+'</div><div class="rs-k-d">contra '+R$(ref.caixa)+' de '+(ref.periodo_ini?dataBR(ref.periodo_ini)+'–'+dataBR(ref.periodo_fim):'mesmo trecho do mês anterior')+'. A variação % do consolidado não confere com as lojas e foi omitida.</div></div>'
- : '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+(k.caixa_delta_pct!=null?(k.caixa_delta_pct>0?'+':'')+N(k.caixa_delta_pct,1)+'%':'—')+'</div><div class="rs-k-d">'+R$(k.caixa)+' '+refTxt+(comp.caixa_delta_ajustado_pct!=null?' · ajustado pelos dias da semana: '+(comp.caixa_delta_ajustado_pct>0?'+':'')+N(comp.caixa_delta_ajustado_pct,1)+'%':'')+'</div></div>')+
-    '</div>'+avisoBase+(CONS?comparativo():'')+tendencia(T);
-
+    // Ontem e hoje (08/12/2026): a primeira coisa que se olha de manhã, cada um contra a meta do próprio dia.
+    (function(){
+      var mpd=(T.sazonalidade||{}).meta_por_data||{}, hj=T.hoje||'', ym=hj.slice(0,7), dH=parseInt(hj.slice(8,10),10)||0;
+      var real={}; ((T.abas&&T.abas.mensal&&T.abas.mensal.por_dia_mes)||[]).forEach(function(x){ real[x.d]=x.v; });
+      var DS=['dom','seg','ter','qua','qui','sex','sáb'];
+      var cel=function(rot,d,parcial){
+        if(!d) return '';
+        var iso=ym+'-'+String(d).padStart(2,'0'), v=real[d]||0, m=mpd[iso]||0, ds=DS[new Date(iso+'T12:00:00').getDay()];
+        var cls=m?(v>=m?'bom':'mau'):'';
+        return '<div class="rs-oh-c"><div class="rs-oh-l">'+rot+' · '+ds+' '+String(d).padStart(2,'0')+'/'+ym.slice(5)+'</div>'+
+          '<div class="rs-oh-v '+cls+'">'+R$(v)+'</div><div class="rs-oh-n">'+(m?'meta do dia '+R$(m)+' · '+P(v/m*100,0):'sem meta do dia')+(parcial?' · até '+(T.gerado_em?String(T.gerado_em).slice(11,16):'agora'):'')+'</div></div>';
+      };
+      if(dH) h+='<div class="rs-oh">'+(dH>1?cel('Ontem',dH-1,false):'')+cel('Hoje',dH,true)+'</div>';
+    })();
     if(ins.length){
-      h+='<div class="rs-secao">O que pede ação <span class="rs-mock">mock</span></div><div class="ac-lista">'+ins.map(function(x){
+      h+='<div class="rs-secao">'+(ins.length===1?'1 coisa':ins.length+' coisas')+' para hoje</div><div class="ac-lista">'+ins.map(function(x){
         var _k='fast-acao|'+(T.hoje||'').slice(0,7)+'|'+(typeof UNIDADE_ATIVA!=='undefined'?UNIDADE_ATIVA:'')+'|'+String(x.titulo).replace(/[^\w]+/g,'-').slice(0,40);
         var loja=lojaDe(x).replace(/ · $/,'');
         return window.__fastAcaoLinha({tipo:x.tipo, rotulo:nomeTipo[x.tipo]||x.tipo, loja:loja, titulo:x.titulo, texto:x.texto, acao:x.acao, chave:_k, estado:LS.get(_k)||''});
       }).join('')+'</div>';
     }
+    // Ponto de empate (08/12/2026): custo fixo do mês ÷ margem de contribuição da planilha.
+    var eq=(F&&F.equilibrio)||null, mc0=eq&&eq.cenarios&&eq.cenarios[0]&&eq.cenarios[0].mc;
+    var pe=(eq&&eq.custo_fixo_mes&&mc0)?eq.custo_fixo_mes/mc0:null;
+    var pePct=(pe&&meta.meta)?pe/meta.meta*100:null;
+    h+='<div class="rs-hero"><div class="rs-box rs-gauge"><h3>Meta do mês'+fonteTag('Trinks',T.gerado_em)+' <a href="#" '+irPara('painel')+'>detalhe →</a></h3>'+gauge(pct,pctEsp)+
+       '<div class="rs-barra" title="o traço é onde deveria estar hoje"><span class="rs-barra-v" style="width:'+Math.min(100,Math.max(0,pct||0)).toFixed(1)+'%"></span><span class="rs-barra-t" style="left:'+Math.min(100,Math.max(0,pctEsp||0)).toFixed(1)+'%"></span>'+(pePct!=null&&pePct<=100?'<span class="rs-barra-pe" style="left:'+pePct.toFixed(1)+'%" title="ponto de empate"></span>':'')+'<span class="rs-barra-p">'+P(pct,0)+' da meta</span></div>'+
+       '<div class="rs-g-num">'+R$(meta.realizado)+'</div><div class="rs-g-de">de '+R$(meta.meta)+' · o traço marca onde deveria estar hoje ('+P(pctEsp,0)+')</div>'+
+       '<div class="rs-linhas">'+
+       '<div class="rs-linha">Esperado até hoje<b>'+R$(meta.meta_ate_hoje)+'</b></div>'+
+       '<div class="rs-linha">Ritmo atual por dia<b class="'+(meta.ritmo_dia>=meta.necessario_dia?'bom':'mau')+'">'+R$(meta.ritmo_dia)+'</b></div>'+
+       '<div class="rs-linha">Necessário por dia<b>'+R$(meta.necessario_dia)+'</b></div>'+
+       '<div class="rs-linha">Projeção do mês<b class="'+(proj>=100?'bom':'mau')+'">'+R$(meta.projecao)+'</b></div>'+
+       (pe!=null?'<div class="rs-linha" title="custo fixo do mês ÷ margem que sobra de cada real vendido (planilha de custos)">Ponto de empate · paga os custos<b class="'+(meta.projecao>=pe?'bom':'mau')+'">'+R$(pe)+'</b></div>'+
+         (meta.meta&&pe>meta.meta?'<div class="rs-fonte" style="color:var(--crit)">A meta do mês ('+R$(meta.meta)+') fica abaixo do ponto de empate: bater a meta ainda não paga os custos.</div>':''):'')+
+       '</div></div>'+
+       '<div class="rs-box rs-chart"><h3>Dia a dia contra a meta do dia <a href="#" '+irPara('painel')+'>calendário →</a></h3><p class="rs-sub">Cada barra é o que a loja vendeu no dia; o traço é a meta daquele dia (sábado pesa mais que terça).</p>'+grafDia(T,meta)+'</div></div>';
+
+    var visAdj=(!CONS_ANTIGO && comp.comparavel===false && k.cliente_dia_delta_pct!=null && typeof deltaAjustadoDow==='function') ? deltaAjustadoDow(T, k.cliente_dia, ref.cliente_dia) : null;
+    var cxAdj=(!CONS_ANTIGO && comp.comparavel===false && comp.caixa_delta_ajustado_pct!=null) ? comp.caixa_delta_ajustado_pct : null;
+    h+='<div class="rs-kpis">'+
+      '<div class="rs-box rs-kpi"><div class="rs-k-l">Ticket médio</div><div class="rs-k-v">'+R$(k.ticket_medio,2)+'</div><div class="rs-k-d">'+delta(k.ticket_delta_pct)+refTxt+'</div></div>'+
+      '<div class="rs-box rs-kpi"><div class="rs-k-l">Visitas no mês</div><div class="rs-k-v">'+N(k.cliente_dia)+'</div><div class="rs-k-d">'+(visAdj!=null?delta(visAdj)+'pelos mesmos dias da semana · ':delta(k.cliente_dia_delta_pct))+N(k.clientes_unicos)+' clientes diferentes</div></div>'+
+      '<div class="rs-box rs-kpi"><div class="rs-k-l">Clientes novos</div><div class="rs-k-v">'+N(nov)+'<span style="font-size:14px;color:var(--ink-3);font-weight:700"> de '+N(tot)+'</span></div>'+
+        (tot?'<div class="rs-stack"><span style="width:'+(nov/tot*100).toFixed(1)+'%;background:var(--accent)"></span><span style="width:'+(rec/tot*100).toFixed(1)+'%;background:var(--ink-2)"></span></div>':'')+
+        '<div class="rs-k-d">'+(tot?P(nov/tot*100,0)+' novos · '+P(rec/tot*100,0)+' voltaram':'não vejo')+'</div></div>'+
+      (CONS_ANTIGO ? '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+R$(k.caixa)+'</div><div class="rs-k-d">contra '+R$(ref.caixa)+' de '+(ref.periodo_ini?dataBR(ref.periodo_ini)+'–'+dataBR(ref.periodo_fim):'mesmo trecho do mês anterior')+'. A variação % do consolidado não confere com as lojas e foi omitida.</div></div>'
+ : cxAdj!=null ? '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+(cxAdj>0?'+':'')+N(cxAdj,1)+'%</div><div class="rs-k-d">pelos mesmos dias da semana · '+R$(k.caixa)+' '+refTxt+' · conta direta '+(k.caixa_delta_pct>0?'+':'')+N(k.caixa_delta_pct,1)+'%</div></div>'
+ : '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+(k.caixa_delta_pct!=null?(k.caixa_delta_pct>0?'+':'')+N(k.caixa_delta_pct,1)+'%':'—')+'</div><div class="rs-k-d">'+R$(k.caixa)+' '+refTxt+(comp.caixa_delta_ajustado_pct!=null?' · ajustado pelos dias da semana: '+(comp.caixa_delta_ajustado_pct>0?'+':'')+N(comp.caixa_delta_ajustado_pct,1)+'%':'')+'</div></div>')+
+    '</div>'+avisoBase+(CONS?comparativo():'')+tendencia(T);
+
     h+='<div class="rs-secao">Como está cada área</div><div class="rs-areas">';
-    h+='<div class="rs-box"><h3>Dinheiro <a href="#" '+irPara('financeiro')+'>financeiro →</a></h3><div class="rs-num-grid">'+
+    h+='<div class="rs-box"><h3>Dinheiro'+fonteTag('planilha',F&&F.baseline)+' <a href="#" '+irPara('financeiro')+'>financeiro →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Caixa em conta</div><div class="v">'+R$(fk.caixa_conta)+'</div><div class="n">'+(F&&F.baseline?'posição de '+dataBR(F.baseline):'não vejo')+'</div></div>'+
        '<div class="rs-num"><div class="l">A receber Stone</div><div class="v">'+R$(fk.a_receber_stone)+'</div><div class="n">'+(fk.a_receber_ate?'extrato até '+dataBR(fk.a_receber_ate):'não vejo')+'</div></div>'+
        '<div class="rs-num"><div class="l">Reserva Stone</div><div class="v">'+R$(res.saldo_aplicado)+'</div><div class="n">aplicado</div></div>'+
        '<div class="rs-num"><div class="l">Vendas sem extrato</div><div class="v">'+R$((st.gap_trinks_stone||{}).vendas_trinks_apos_v)+'</div><div class="n">'+N((st.gap_trinks_stone||{}).vendas_trinks_apos_n)+' vendas após o último extrato</div></div>'+
        '</div><div class="rs-fonte">Dois relógios: o caixa vem da planilha (até '+(F&&F.baseline?dataBR(F.baseline):'—')+'), o a receber vem do extrato Stone (até '+dataBR(fk.a_receber_ate)+'). Venda depois disso ainda não aparece aqui.</div></div>';
-    h+='<div class="rs-box"><h3>Clientes <a href="#" '+irPara('clientes')+'>clientes →</a></h3><div class="rs-num-grid">'+
+    h+='<div class="rs-box"><h3>Clientes'+fonteTag('Trinks',T.gerado_em)+' <a href="#" '+irPara('clientes')+'>clientes →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Base total</div><div class="v">'+N(snap.total_base)+'</div><div class="n">desde a abertura</div></div>'+
        '<div class="rs-num"><div class="l">Vieram em 30 dias</div><div class="v">'+N(snap.ativos_30d)+'</div><div class="n">'+(snap.total_base?P(snap.ativos_30d/snap.total_base*100,0)+' da base':'')+'</div></div>'+
        '<div class="rs-num"><div class="l">Sumiram</div><div class="v mau">'+N(churn.n_alerta!=null?churn.n_alerta:snap.n_alerta_churn)+'</div><div class="n">'+(churn.ltv_em_risco!=null?R$(churn.ltv_em_risco)+' de histórico em risco':'')+'</div></div>'+
        '<div class="rs-num"><div class="l">Aniversário em 14 dias</div><div class="v">'+N(snap.n_aniv_14d)+'</div><div class="n">contato com brinde</div></div>'+
        '</div><div class="rs-fonte">'+(snap.pct_recorrentes!=null?P(snap.pct_recorrentes,0)+' da base já voltou mais de uma vez.':'')+'</div></div>';
-    h+='<div class="rs-box"><h3>Mídia · mês <a href="#" '+irPara('midias')+'>mídias →</a></h3><div class="rs-num-grid">'+
+    h+='<div class="rs-box"><h3>Mídia · mês'+fonteTag('Meta',M&&M.gerado_em)+' <a href="#" '+irPara('midias')+'>mídias →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Investido Meta Ads</div><div class="v">'+R$(ma&&ma.gasto,0)+'</div><div class="n">'+(ma?esc(String(ma.label||'mês corrente').replace(/^Mes corrente$/i,'mês corrente')):'não vejo')+'</div></div>'+
        '<div class="rs-num"><div class="l">Conversas no WhatsApp</div><div class="v">'+N(ma&&ma.conversas_msg)+'</div><div class="n">iniciadas pelos anúncios</div></div>'+
        '<div class="rs-num"><div class="l">Custo por conversa</div><div class="v">'+R$(ma&&ma.cpa_msg,2)+'</div><div class="n">métrica-chave da rede</div></div>'+
        '<div class="rs-num"><div class="l">Seguidores Instagram</div><div class="v">'+N(ig&&ig.followers)+'</div><div class="n">'+(ig&&ig.organico_30d&&ig.organico_30d.novos_seguidores!=null?'+'+N(ig.organico_30d.novos_seguidores)+' em 30 dias':'')+'</div></div>'+
        '</div></div>';
-    h+='<div class="rs-box"><h3>Quem mais vendeu · mês <a href="#" '+irPara('painel')+'>equipe →</a></h3><p class="rs-sub">Faturamento por pessoa do time</p>'+rank(m.ranking_prof,'nome','v',6,curto)+'</div>';
+    h+='<div class="rs-box"><h3>Quem mais vendeu · mês'+fonteTag('Trinks',T.gerado_em)+' <a href="#" '+irPara('painel')+'>equipe →</a></h3><p class="rs-sub">Faturamento por pessoa do time</p>'+rank(m.ranking_prof,'nome','v',6,curto)+'</div>';
     h+='<div class="rs-box"><h3>Serviços que mais faturam <a href="#" '+irPara('painel')+'>detalhe →</a></h3><p class="rs-sub">'+N(k.atend_fin)+' serviços feitos no mês</p>'+rank(m.ranking_serv,'nome','v',6,titulo)+'</div>';
     h+='<div class="rs-box"><h3>De onde vem a receita</h3><p class="rs-sub">Serviço avulso, pacote e produto</p>'+
        (ctot?'<div class="rs-stack" style="height:14px;margin:4px 0 14px"><span style="width:'+(cs/ctot*100).toFixed(1)+'%;background:var(--accent)"></span><span style="width:'+(cp/ctot*100).toFixed(1)+'%;background:var(--ink-2)"></span><span style="width:'+(cpr/ctot*100).toFixed(1)+'%;background:var(--ink-3)"></span></div>'+
