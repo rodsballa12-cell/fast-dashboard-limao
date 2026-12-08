@@ -666,6 +666,27 @@ def analisar(agend, transac, ini: date, fim: date):
         if pid and not _prof_id_nome_early.get(pid):
             _prof_id_nome_early[pid] = pnome.strip().title()
 
+    # A venda e a agenda usam numeros de cadastro diferentes para a mesma
+    # profissional. Cadastro de venda sem nome: cruza com o agendamento da
+    # mesma cliente, no mesmo dia, no mesmo servico (Sabrina, 06/12/2026:
+    # 7 atendimentos a R$ 0 e R$ 371 num "Prof desligado #ID").
+    _idx_ag = defaultdict(list)
+    for a in fin:
+        pn = ((a.get("profissional") or {}).get("nome") or "").strip().title()
+        if pn and a.get("dataHoraInicio"):
+            _idx_ag[((a.get("cliente") or {}).get("id"), a["dataHoraInicio"][:10],
+                     (a.get("servico") or {}).get("id"))].append(pn)
+    _votos = defaultdict(Counter)
+    for tx in tr:
+        cid, dia = (tx.get("cliente") or {}).get("id"), (tx.get("dataHora") or "")[:10]
+        for s in (tx.get("servicos") or []):
+            eid = s.get("idProfissionalQueRealizouServico")
+            if eid and not _prof_id_nome_early.get(eid):
+                for pn in _idx_ag.get((cid, dia, s.get("id")), []):
+                    _votos[eid][pn] += 1
+    for eid, c in _votos.items():
+        _prof_id_nome_early[eid] = c.most_common(1)[0][0]
+
     prof_v_exec = defaultdict(float)
     for tx in tr:
         for s in (tx.get("servicos") or []):
@@ -724,6 +745,10 @@ def analisar(agend, transac, ini: date, fim: date):
         pnome = (a.get("profissional") or {}).get("nome") or ""
         if pid and pid not in prof_id_nome:
             prof_id_nome[pid] = pnome.strip().title()
+    # Mesmo cruzamento venda x agenda do ranking acima (Sabrina, 06/12/2026).
+    for eid, c in _votos.items():
+        if not prof_id_nome.get(eid):
+            prof_id_nome[eid] = c.most_common(1)[0][0]
 
     # Catálogo servicos ja carregado la em cima (servicos_cat_preco / servicos_catg).
     # Reutilizado aqui pro ranking executor.

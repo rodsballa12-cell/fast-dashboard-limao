@@ -91,7 +91,7 @@ jobs:
       # do refresh.yml. Sem isso, um conserto no codigo nao tem como ser
       # testado no mesmo dia: o arquivo ja esta com a data de hoje e o skip
       # pula o run inteiro em 11 segundos.
-      - name: Ja atualizou hoje (com sucesso, nas tres unidades)?
+      - name: Ja atualizou ha menos de 3 h (com sucesso, nas tres unidades)?
         id: recencia
         if: github.event_name == 'schedule'
         run: |
@@ -105,9 +105,14 @@ jobs:
               continue
             fi
             ger=$(sed -nE 's/.*"gerado_em": *"([^"]+)".*/\1/p' "$f" | head -1)
-            dia=${ger:0:10}
-            echo "  $f -> ${dia:-nenhum}"
-            [ "$dia" = "$hoje" ] || atrasados="${atrasados} ${f}(${dia:-nenhum})"
+            # Idade em horas, nao "e de hoje?" (08/12/2026). Com a regra do
+            # dia, a leitura das 08h07 fazia todos os fires seguintes pularem;
+            # quando a tarefa das 18h07 nao rodava (limite de uso, 07/12), o
+            # painel ficava com anuncio so ate as 08h07 e o Conselho da noite
+            # lia o dia sem a tarde. Agora so pula leitura com menos de 3 h.
+            idade=$(python3 -c "import sys,datetime as d;g=d.datetime.fromisoformat(sys.argv[1]);g=g if g.tzinfo else g.replace(tzinfo=d.timezone(d.timedelta(hours=-3)));print(int((d.datetime.now(d.timezone.utc)-g).total_seconds()//3600))" "$ger" 2>/dev/null || echo 999)
+            echo "  $f -> ${ger:-nenhum} (${idade} h)"
+            [ "$idade" -lt 3 ] || atrasados="${atrasados} ${f}(${idade} h)"
           done
 
           if grep -q '"_erro"' $arquivos 2>/dev/null; then
@@ -119,7 +124,7 @@ jobs:
           echo "hoje (BRT): $hoje · erro na ultima coleta: $erro"
           if [ -z "$atrasados" ] && [ "$erro" = "nao" ]; then
             echo "skip=true" >> $GITHUB_OUTPUT
-            echo "⏭  As tres unidades ja atualizaram hoje com sucesso — outro fire cobriu."
+            echo "⏭  As tres unidades atualizaram ha menos de 3 h com sucesso — outro fire cobriu."
           else
             echo "skip=false" >> $GITHUB_OUTPUT
             if [ "$erro" = "sim" ]; then

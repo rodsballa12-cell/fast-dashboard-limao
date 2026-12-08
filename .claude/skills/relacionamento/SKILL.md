@@ -71,6 +71,8 @@ defeito mais comum de qualidade (ex.: "Spa: nenhuma sumida chamada em 7 dias";
   🔴 abaixo de 40%, nota abaixo de 6, ou aniversariante sem mensagem.
 - Grupo **SEM DADO** ou arquivo com mais de 2 dias: diga que a conferência
   parou. É conserto de programa, não falha da recepção.
+- **Conferência parcial por 2 noites seguidas também é conferência parada**
+  (ajuste F3 aprovado pelo Rodrigo em 08/12/2026). De 04 a 07/12 foram 3 noites conferindo só parte dos grupos.
 - O recado vai para **a recepção daquela loja**, nunca para a Carollina.
 - Só vira `DECISÃO` se o mesmo grupo ficar 🔴 por 3 dias seguidos na mesma loja.
 - **Resultado em reais quando houver:** cliente de "sumidas" ou "pacote

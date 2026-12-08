@@ -40,6 +40,10 @@ Confere seis costuras (ajuste F6 aprovado pelo Rodrigo em 02/12/2026):
 | **Frescor** | arquivos do mesmo pipeline não podem ser de dias diferentes |
 | **Custo fixo que some** | aluguel, sistemas, gerente, recepção ou Beleza Boost não zeram de um mês para o outro |
 | **Dia do consolidado** | o histórico diário do consolidado é Escova + Spa |
+| **Topo do consolidado** | os quatro cards do topo e o comparativo do mês são refeitos sobre a soma (cancelamento, ticket, atraso do extrato = o maior) |
+
+A última costura é o ajuste F4 aprovado pelo Rodrigo em 08/12/2026: o erro de soma foi parar no topo
+do painel e a conferência automática não acusou.
 
 ### Somável e derivado
 

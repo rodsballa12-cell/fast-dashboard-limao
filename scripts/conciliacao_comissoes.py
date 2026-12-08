@@ -76,7 +76,7 @@ def norm(s) -> str:
 # cortava em 1–15 / 16–fim; uma regra só, para a aba Comissões do painel e esta
 # conciliação falarem da mesma quinzena.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from comissao_quinzena import anterior, devido as devido_unidade, dia_pagamento, limites, qid, quinzena  # noqa: E402
+from comissao_quinzena import anterior, devido as devido_unidade, dia_pagamento, limites, nomes_pela_agenda, qid, quinzena  # noqa: E402
 
 PAGOS_PAINEL = RAIZ / "data" / "comissoes_pagas.json"
 FONTES_ATE: dict[str, dt.date] = {}     # até quando vai cada fonte de pagamento
@@ -95,32 +95,8 @@ def ler_json(p: Path, padrao=None):
 
 
 # ---------------------------------------------------------------- devido (Trinks)
-def _nomes_pela_agenda(pasta):
-    """Nome de cada cadastro de VENDA pelo agendamento correspondente (02/12/2026).
-
-    A venda (transacao) e a agenda usam numeros de cadastro diferentes para a
-    mesma profissional, e a lista de profissionais do painel so tem os da
-    agenda. Sem isto, a producao de quem esta na casa (varias profissionais
-    ativas) aparecia como "Desligada #ID" e o Pix dela nao casava com
-    nada: sumia do relatorio do Lucas. Cruza venda e agendamento pela mesma
-    cliente, no mesmo dia, no mesmo servico, e fica com o nome mais votado.
-    Nome calculado na hora, a partir do cache: nada de nome no repositorio.
-    """
-    idx = collections.defaultdict(list)
-    for a in ((ler_json(pasta / "agendamentos_ano_cache.json", {}) or {}).get("payload") or []):
-        if (a.get("status") or {}).get("nome") != "Finalizado" or not a.get("dataHoraInicio"):
-            continue
-        nome = ((a.get("profissional") or {}).get("nome") or "").strip()
-        if nome:
-            idx[((a.get("cliente") or {}).get("id"), a["dataHoraInicio"][:10], (a.get("servico") or {}).get("id"))].append(nome)
-    votos = collections.defaultdict(collections.Counter)
-    for tx in ((ler_json(pasta / "transacoes_ano_cache.json", {}) or {}).get("payload") or []):
-        cid, dia = (tx.get("cliente") or {}).get("id"), (tx.get("dataHora") or "")[:10]
-        for s in tx.get("servicos") or []:
-            pid = s.get("idProfissionalQueRealizouServico")
-            for n in idx.get((cid, dia, s.get("id")), []):
-                votos[str(pid)][n.title()] += 1
-    return {pid: c.most_common(1)[0][0] for pid, c in votos.items() if c}
+# Mesmo cruzamento do card de comissao do painel (comissao_quinzena.py).
+_nomes_pela_agenda = nomes_pela_agenda
 
 
 def devido_trinks():

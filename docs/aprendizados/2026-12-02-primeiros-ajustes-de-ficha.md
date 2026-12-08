@@ -39,3 +39,24 @@ também o que é aprovado fora do Conselho e checar reversão antes de cobrar;
 **F6** Conselho: conferir encerrados e recusados antes de montar decisões.
 Junto, "fila sim" fechou 5 decisões antigas (Cloud API, mega hair, gastos de
 abertura, layout, alçada de gasto do Marketing).
+
+## 08/12/2026 · ajustes F1–F6 do Conselho de 07/12
+
+Aprovados pelo Rodrigo ("sim para todos os Fs"): **F1** (Financeiro: no total
+das duas lojas, o atraso do extrato é o maior, nunca a soma; número sumido vira
+aviso), **F2** (Marketing: campanha nova só recebe recomendação de pausa depois
+de um sábado e um domingo), **F3** (Relacionamento: conferência parcial por 2
+noites seguidas também é conferência parada), **F4** (Memória: conferir os
+cards do topo e o comparativo do mês do consolidado), **F5** (Pessoas: R$ 0 ao
+lado de um "desligado" com os mesmos serviços é cadastro novo), **F6**
+(Conselho: toda régua diz o que se conta e onde se lê).
+
+No mesmo dia o programa foi consertado para que os F1, F4 e F5 não dependam só
+da atenção do agente: o consolidado refaz cancelamento e ticket do Trinks sobre
+a soma e usa o maior atraso do extrato; a auditoria cobra os três; e o painel
+cruza venda e agenda do Trinks para dar nome ao cadastro de venda. As decisões
+1 a 3 do mesmo Conselho ficaram sem resposta.
+
+**O que vale guardar:** três dos seis ajustes eram o mesmo defeito (o total
+somando o que deveria recalcular). Regra de ficha sem conserto no programa
+vira lembrete que alguém esquece; aqui as duas coisas entraram juntas.

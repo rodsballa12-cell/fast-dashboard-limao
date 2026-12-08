@@ -303,6 +303,57 @@ def conferir_frescor(achados, arquivos):
             "rode scripts/consolida_dashboard.py."))
 
 
+def conferir_cards_topo_consolidado(achados, cons):
+    """Os números do topo do consolidado são refeitos sobre a soma, nunca somados.
+
+    De 04 a 08/12/2026 a visão das duas lojas mostrou cancelamento de 9,2%
+    (2,1% + 7,1% somados; o certo era 3,2%) e o ticket do Placar com o valor
+    só da Escova (R$ 141,17 contra R$ 159,90). Esta conferência não olhava os
+    cards do topo e ficou calada quatro noites (ajuste F4, 08/12/2026).
+    """
+    for aba in ("diario", "semanal", "mensal", "anual"):
+        k = kpis(cons, aba)
+        if not k:
+            continue
+        tot, canc = k.get("atend_total") or 0, k.get("atend_canc")
+        if tot > 0 and canc is not None and k.get("taxa_canc") is not None:
+            certo = round(canc / tot * 100, 1)
+            if abs(certo - k["taxa_canc"]) > 0.11:
+                achados.append(("erro", f"Consolidado {aba}: cancelamento {k['taxa_canc']}% no card, "
+                                        f"mas {canc} cancelados em {tot} atendimentos dão {certo}%"))
+        n = k.get("atend_com_pagto") or k.get("n_trans_com_pagto") or 0
+        fat = k.get("faturamento_trinks")
+        if fat is None:
+            fat = k.get("total_recebido_trinks")
+        if n > 0 and fat is not None and k.get("ticket_trinks") is not None:
+            certo = round(fat / n, 2)
+            if abs(certo - k["ticket_trinks"]) > 0.5:
+                achados.append(("erro", f"Consolidado {aba}: ticket do Placar {brl(k['ticket_trinks'])}, "
+                                        f"mas {brl(fat)} em {n} atendimentos pagos dão {brl(certo)}"))
+
+
+def conferir_atraso_extrato_consolidado(achados, esc, spa, cons):
+    """Atraso do extrato no total das duas lojas = o pior caso, nunca a soma.
+
+    Em 06/12/2026 o total mostrava 249,6 h quando cada loja tinha 124,8 h
+    (ajuste F1, 08/12/2026). Também avisa quando o número some do total.
+    """
+    def h(d):
+        return (((d or {}).get("stone") or {}).get("gap_trinks_stone") or {}).get("horas_desatualizado")
+    he, hs, hc = h(esc), h(spa), h(cons)
+    unidades = [x for x in (he, hs) if x is not None]
+    if not unidades:
+        return
+    if hc is None:
+        achados.append(("erro", "Consolidado: atraso do extrato Stone sumiu do total das duas lojas "
+                                f"(Escova {he} h, Spa {hs} h)"))
+        return
+    certo = max(unidades)
+    if abs(hc - certo) > 0.11:
+        achados.append(("erro", f"Consolidado: atraso do extrato {hc} h, mas o pior caso entre as lojas "
+                                f"é {certo} h (Escova {he} h, Spa {hs} h)"))
+
+
 def conferir_calendario_e_metas(achados, esc, spa, cons):
     """Um calendário só e meta do Spa contada desde a abertura.
 
@@ -1076,6 +1127,8 @@ def main() -> int:
                       "Financeiro", lambda d: (d or {}).get("kpis") or {})
 
     conferir_calendario_e_metas(achados, dash["escova"], dash["spa"], dash["consolidado"])
+    conferir_cards_topo_consolidado(achados, dash["consolidado"])
+    conferir_atraso_extrato_consolidado(achados, dash["escova"], dash["spa"], dash["consolidado"])
     conferir_historico_dias_consolidado(achados, dash["escova"], dash["spa"], dash["consolidado"])
     for u, d in dash.items():
         if d:
