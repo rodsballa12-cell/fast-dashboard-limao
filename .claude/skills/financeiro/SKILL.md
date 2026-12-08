@@ -45,6 +45,10 @@ estar dias atrás mesmo quando o DRE foi atualizado hoje. Se > 48 h, declare:
 
 > *"Extrato Stone com 115,9 h de atraso (5 dias). Conciliação cega nesse período."*
 
+Nas duas lojas juntas, use o **maior** atraso do extrato, nunca a soma. Se o
+número sumir do painel, avise (ajuste F1 aprovado pelo Rodrigo em 08/12/2026). Em 06/12/2026 o total
+mostrava 249,6 h quando cada loja tinha 124,8 h; a auditoria agora cobra isso.
+
 **Nunca reporte o DRE como "dados de hoje" sem checar o gap Stone.**
 Dois atrasos independentes que se somam silenciosamente.
 

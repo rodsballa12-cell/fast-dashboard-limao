@@ -164,7 +164,9 @@ empurrou a fila. Ordene por dinheiro em risco, não por urgência aparente.
 
 Toda decisão precisa de: o que está em jogo em reais, o que acontece se nada
 for feito, e **quem executa pelo nome da pessoa que tem a mão no canal** (Rodrigo, Carollina, agência via Rodrigo), nunca só o departamento: departamento que não envia mensagem não executa envio (ajuste F5 aprovado pelo Rodrigo em 03/12/2026) — **e pede uma única resposta
-(sim/não ou um número)**. Decisão com mais de uma ação vira duas ou sai da lista
+(sim/não ou um número)**. Toda régua de decisão diz o que se conta (venda,
+cliente ou item) e onde se lê (ajuste F6 aprovado pelo Rodrigo em 08/12/2026; a régua de "3 pacotes" de
+06/12 lia 1 ou 3 para a mesma venda). Decisão com mais de uma ação vira duas ou sai da lista
 (ajuste F7 aprovado pelo Rodrigo em 02/12/2026). De 28 a 30/11/2026 foram 9 decisões com 3 ou 4 pedidos
 dentro de cada uma, e nenhuma teve resposta.
 

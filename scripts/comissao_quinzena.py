@@ -102,6 +102,34 @@ def _data_tx(tx) -> dt.date | None:
         return None
 
 
+def nomes_pela_agenda(pasta: Path) -> dict:
+    """Nome de cada cadastro de VENDA pelo agendamento correspondente (02/12/2026).
+
+    A venda (transacao) e a agenda usam numeros de cadastro diferentes para a
+    mesma profissional, e a lista de profissionais do painel so tem os da
+    agenda. Sem isto, a producao de quem esta na casa aparecia como
+    "Desligada #ID" (Sabrina, 06 e 07/12/2026: 7 servicos a R$ 0 de um lado e
+    R$ 371 de uma "desligada" do outro). Cruza venda e agendamento pela mesma
+    cliente, no mesmo dia, no mesmo servico, e fica com o nome mais votado.
+    Nome calculado na hora, a partir do cache: nada de nome no repositorio.
+    """
+    idx = collections.defaultdict(list)
+    for a in ((_ler(pasta / "agendamentos_ano_cache.json", {}) or {}).get("payload") or []):
+        if (a.get("status") or {}).get("nome") != "Finalizado" or not a.get("dataHoraInicio"):
+            continue
+        nome = ((a.get("profissional") or {}).get("nome") or "").strip()
+        if nome:
+            idx[((a.get("cliente") or {}).get("id"), a["dataHoraInicio"][:10], (a.get("servico") or {}).get("id"))].append(nome)
+    votos = collections.defaultdict(collections.Counter)
+    for tx in ((_ler(pasta / "transacoes_ano_cache.json", {}) or {}).get("payload") or []):
+        cid, dia = (tx.get("cliente") or {}).get("id"), (tx.get("dataHora") or "")[:10]
+        for s in tx.get("servicos") or []:
+            pid = s.get("idProfissionalQueRealizouServico")
+            for n in idx.get((cid, dia, s.get("id")), []):
+                votos[str(pid)][n.title()] += 1
+    return {pid: c.most_common(1)[0][0] for pid, c in votos.items() if c}
+
+
 def devido(unidade: str, pasta: Path):
     """{quinzena: {nome: {n_serv, base, base_pacote, comissao}}} e o último dia com dado."""
     regras = _ler(RAIZ / "data" / "comissoes.json", {}) or {}
@@ -113,6 +141,7 @@ def devido(unidade: str, pasta: Path):
                  for s in ((_ler(pasta / "servicos_cache.json", {}) or {}).get("payload") or [])
                  if isinstance(s, dict)}
     cache = _ler(pasta / "transacoes_ano_cache.json")
+    agenda_nome = nomes_pela_agenda(pasta)
     # O cache do ano só avança aos domingos; o mês corrente vem fresco do
     # refresh em transacoes_mes_cache.json. Mesma junção do github_refresh:
     # ano SEM o mês corrente + mês corrente (pela dataHora).
@@ -137,7 +166,7 @@ def devido(unidade: str, pasta: Path):
                 continue
             o = over.get(str(pid))
             nome_over = o if isinstance(o, str) else (o or {}).get("nome") if isinstance(o, dict) else None
-            nome = pm.get(str(pid)) or nome_over or f"Desligada #{pid}"
+            nome = pm.get(str(pid)) or nome_over or agenda_nome.get(str(pid)) or f"Desligada #{pid}"
             preco = float(s.get("preco") or 0)
             pacote = preco == 0
             v = preco or cat_preco.get(s.get("id"), 0)

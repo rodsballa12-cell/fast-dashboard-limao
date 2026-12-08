@@ -30,7 +30,7 @@ NAO_SOMAR = {
     "caixa_delta_bruto_pct", "pct_recorrentes", "pareto20_pct",
     "pct_faturamento", "estrelas_media", "rating",
     "ticket_medio", "ticket_medio_serv", "ticket_medio_visita",
-    "ticket_trans", "ticket_venda_trinks", "ticket_trinks",
+    "ticket_trans", "ticket_venda_trinks", "ticket_trinks", "taxa_canc",
     "ltv_medio", "freq_media_visitas", "rs_hora", "rs_hora_salao",
     "media_dia",
     # Taxas do bloco Stone — somar duas taxas da 1,286 em vez de 0,643.
@@ -51,6 +51,13 @@ NAO_SOMAR = {
     #   duas durações nao faz sentido fisico. Peso ponderado em recalc.
     "taxa_efetiva", "media", "ticket", "min_medio",
 }
+
+# Atraso de fonte: no total das duas lojas vale o PIOR caso, nunca a soma.
+# Conselho de 06/12/2026: o extrato aparecia com 249,6 h de atraso quando
+# cada loja tinha 124,8 h. Horas -> maior valor; data do ultimo extrato ->
+# a mais antiga (e ela que define ate onde a conciliacao enxerga).
+PIOR_CASO_MAX = {"horas_desatualizado"}
+PIOR_CASO_MIN = {"ultima_data_stone"}
 
 # Chaves de identidade — pega da Escova (baseline)
 IDENTIDADE = {
@@ -173,6 +180,10 @@ def merge_dict(a, b, path=""):
         # com metade do faturamento (auditoria de 02/12/2026).
         if new_path == "historico.dias":
             out[k] = merge(va, vb, new_path)
+            continue
+        if k in PIOR_CASO_MAX or k in PIOR_CASO_MIN:
+            vals = [v for v in (va, vb) if v is not None]
+            out[k] = (max(vals) if k in PIOR_CASO_MAX else min(vals)) if vals else None
             continue
         if k in IDENTIDADE:
             out[k] = copy.deepcopy(va if va is not None else vb)
@@ -346,6 +357,28 @@ def merge_list(a, b, path=""):
     return a + b
 
 
+def _derivados_trinks(k):
+    """Taxa de cancelamento e ticket "do relatorio do Trinks" refeitos sobre a soma.
+
+    08/12/2026 (Memoria, 4 noites seguidas): no consolidado o cancelamento do mes
+    aparecia 9,2% = 2,1% da Escova + 7,1% do Spa (taxa_canc nao estava em
+    NAO_SOMAR, entao somava), quando o certo eram 8 cancelados em 250
+    atendimentos = 3,2%. E ticket_trinks, que o Placar do negocio le primeiro,
+    ficava com o valor da Escova (R$ 141,17) em vez do das duas lojas (R$ 159,90).
+    """
+    if not isinstance(k, dict):
+        return
+    atend_total = k.get("atend_total") or 0
+    if atend_total > 0 and k.get("atend_canc") is not None:
+        k["taxa_canc"] = round((k.get("atend_canc") or 0) / atend_total * 100, 1)
+    n = k.get("atend_com_pagto") or k.get("n_trans_com_pagto") or 0
+    fat = k.get("faturamento_trinks")
+    if fat is None:
+        fat = k.get("total_recebido_trinks")
+    if n > 0 and fat is not None:
+        k["ticket_trinks"] = round(fat / n, 2)
+
+
 def recalcular_derivados(d):
     """Após somar, alguns campos derivados precisam ser recalculados."""
     for aba_nome in ("anual", "mensal", "semanal", "diario"):
@@ -368,6 +401,7 @@ def recalcular_derivados(d):
             k["ticket_trans"] = round(caixa / n_trans, 2)
         if cliente_dia > 0:
             k["ticket_medio_interno"] = round(caixa / cliente_dia, 2)
+        _derivados_trinks(k)
         # categorias.pct
         cat = aba.get("categorias") or {}
         for tipo, v in cat.items():
@@ -622,6 +656,7 @@ def corrigir_historico_consolidado(c, esc, spa):
             k["rs_hora_salao"] = round(caixa / horas, 2)
         if atend_total > 0:
             k["taxa_canc"] = round(atend_canc / atend_total * 100, 1)
+        _derivados_trinks(k)
 
     cons_hist = c.get("historico") or {}
     esc_hist = esc.get("historico") or {}

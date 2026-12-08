@@ -103,6 +103,10 @@ Depois de confirmar que o pipeline está fresco, confira `meta_ads.serie_diaria_
 De 27 a 31/08/2026 a conta parou por quatro dias com tudo ativo, ninguém
 percebeu, e custou cerca de R$ 480. Esse é o motivo deste passo vir primeiro.
 
+**Campanha nova só recebe recomendação de pausa depois de passar por um sábado
+e um domingo** (ajuste F2 aprovado pelo Rodrigo em 08/12/2026). A "[SEG A QUARTA]" do Spa quase foi
+pausada antes das 5 conversas que vieram no fim de semana.
+
 ### Passo 3 — os benchmarks já estão escritos
 
 `benchmarks` guarda meta e atual lado a lado. Não invente régua nova:

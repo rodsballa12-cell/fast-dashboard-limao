@@ -78,6 +78,11 @@ Profissional com serviço a R$ 0 no ranking do dia: conferir no ranking por quem
 executou se o valor veio de pacote antes de chamar de "sem valor" (ajuste F4
 aprovado pelo Rodrigo em 04/12/2026).
 
+Profissional com R$ 0 no mesmo dia em que um "desligado" tem o mesmo número de
+serviços com valor é **cadastro novo**: corrija o nome antes de citar (ajuste F5
+aprovado pelo Rodrigo em 08/12/2026). A venda e a agenda do Trinks usam números de cadastro diferentes;
+desde 08/12 o painel cruza os dois sozinho, mas confira se ainda sobrou algum.
+
 Concentração é o sinal mais útil: uma equipe inteira com desempenho parecido é um
 cenário; dois carregando o salão é outro, e o risco de um deles sair também.
 
