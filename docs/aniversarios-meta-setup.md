@@ -1,5 +1,14 @@
 # Setup Meta Cloud API — Envio automático de aniversários
 
+> ⚠️ **Documento de setembro, parcialmente superado (dez/2026).** O caminho de migração descrito
+> aqui — **deslogar o número do aplicativo** para levá-lo à Cloud API — foi **descartado em
+> 17/11/2026**. Seguir aquele passo tira o WhatsApp do celular da loja e derruba o atendimento da
+> recepção. O caminho atual é **coexistência via parceiro oficial da Meta**, que mantém o número no
+> aplicativo: ver [`decisoes/2026-11-17-whatsapp-api-coexistencia-numeros-das-lojas.md`](decisoes/2026-11-17-whatsapp-api-coexistencia-numeros-das-lojas.md)
+> e o briefing em [`whatsapp/briefing-conexao-whatsapp.md`](whatsapp/briefing-conexao-whatsapp.md).
+> O que continua valendo aqui: o template `aniversario_fast_v1`, o token de usuário do sistema, os
+> secrets do GitHub e o pipeline da fila.
+
 Guia passo-a-passo pra ativar o envio real de mensagens de aniversário via WhatsApp Business Cloud API (oficial Meta).
 
 **Estado atual:** pipeline pronto rodando em `dry-run`. Falta configurar Meta + 2 secrets.
