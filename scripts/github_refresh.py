@@ -2611,6 +2611,11 @@ def main():
                 if ref.get("ticket_medio") is not None:
                     m["ticket_medio"] = ref["ticket_medio"]
                     m["ticket_trinks"] = ref["ticket_medio"]
+                elif ref.get("faturamento") is not None and m.get("atend_com_pagto"):
+                    # Ticket nao lido: mesma regra do Trinks (recebido / atendimentos
+                    # com pagamento), senao fica o ticket do faturamento antigo.
+                    m["ticket_medio"] = m["ticket_trinks"] = brl_round(
+                        ref["faturamento"] / m["atend_com_pagto"])
                 if ref.get("pacotes_n") is not None:
                     m["pacotes_n"] = ref["pacotes_n"]
                     m["pacotes_vendas"] = ref["pacotes_n"]
