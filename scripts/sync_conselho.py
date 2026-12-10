@@ -149,7 +149,9 @@ def parse_briefing(path: Path) -> dict:
             texto_raw = re.sub(r"\s+", " ", texto_raw)
             # Título é o que vem antes do primeiro "·"
             partes = [p.strip() for p in texto_raw.split("·")]
-            titulo = partes[0].strip("* ").strip()
+            # Desde nov/2026 a ata escreve "**Pergunta?**" e subitens
+            # "- **Em jogo:** ...": o titulo e so o trecho em negrito.
+            titulo = partes[0].lstrip("* ").split("**")[0].strip()
             em_jogo = ""
             executor = None
             for p in partes[1:]:
@@ -158,6 +160,11 @@ def parse_briefing(path: Path) -> dict:
                     em_jogo = p.split(":", 1)[-1].strip()
                 elif pl.startswith("executa"):
                     executor = p.split(":", 1)[-1].strip().rstrip(".")
+            sub = lambda rot: re.search(rf"\*\*{rot}:\*\*\s*(.+?)(?=\s+-\s+\*\*|$)", texto_raw, re.IGNORECASE)
+            if not em_jogo and (m2 := sub("Em jogo")):
+                em_jogo = m2.group(1).strip()
+            if executor is None and (m2 := sub("Executa")):
+                executor = m2.group(1).strip().rstrip(".")
             decisoes.append({
                 "n": n,
                 "titulo": titulo,
@@ -376,6 +383,20 @@ DIRECIONAMENTO_WA = {
 }
 
 
+def vencida(r: dict, data_atual: str) -> bool:
+    """Pergunta de Conselho ainda pendente feita ha mais de 2 dias."""
+    m = re.match(r"\[Conselho (\d{4}-\d{2}-\d{2})\]", str(r.get("titulo") or ""))
+    if not m or (r.get("status") or STATUS_INICIAL) != STATUS_INICIAL:
+        return False
+    from datetime import date, timedelta
+    return m.group(1) < (date.fromisoformat(data_atual) - timedelta(days=2)).isoformat()
+
+
+assert vencida({"titulo": "[Conselho 2026-12-01] x"}, "2026-12-09")
+assert not vencida({"titulo": "[Conselho 2026-12-07] x"}, "2026-12-09")
+assert not vencida({"titulo": "[Conselho 2026-12-01] x", "status": "aprovada"}, "2026-12-09")
+
+
 def aplicar_json(path: Path, parsed: dict, docs_map: dict[int, str], is_escova: bool) -> str:
     if not path.exists():
         return f"SKIP {path} (nao existe)"
@@ -394,6 +415,10 @@ def aplicar_json(path: Path, parsed: dict, docs_map: dict[int, str], is_escova: 
 
     # recomendações "aprovadas" — 1 por decisão
     rec = d.get("recomendacoes") or []
+    # A ata diz: "sem resposta em 2 dias, a decisao sai da fila". Sem isto o
+    # painel acumulava 3 perguntas por noite como pendentes para sempre.
+    # O registro continua em historico_conselhos e em docs/decisoes/.
+    rec = [r for r in rec if not vencida(r, parsed["data"])]
     for dec in parsed["decisoes"]:
         rec.append(rec_from_decisao(dec, docs_map[dec["n"]], parsed))
     d["recomendacoes"] = rec
