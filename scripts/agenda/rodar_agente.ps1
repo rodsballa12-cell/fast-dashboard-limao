@@ -384,7 +384,8 @@ if ($claude) {
   $ErrorActionPreference = "Continue"
   try {
     $smokeJob = Start-Job -ScriptBlock { param($cli) & $cli -p "diga apenas: ok" 2>&1 } -ArgumentList $claude
-    $pronto = Wait-Job $smokeJob -Timeout 20
+    # 60s (09/12/2026): com o plugin ECC a sessao leva ~36s para abrir.
+    $pronto = Wait-Job $smokeJob -Timeout 60
     if ($pronto) {
       $smokeOut = (Receive-Job $smokeJob -ErrorAction SilentlyContinue | Out-String).Trim()
       if ($smokeOut -match "ok") {
@@ -394,7 +395,7 @@ if ($claude) {
       }
     } else {
       Stop-Job $smokeJob -ErrorAction SilentlyContinue
-      Registrar "ALERTA: smoke test claude CLI timeout 20s — sessao pode ter caido"
+      Registrar "ALERTA: smoke test claude CLI timeout 60s — sessao pode ter caido"
     }
     Remove-Job $smokeJob -Force -ErrorAction SilentlyContinue
   } catch {
