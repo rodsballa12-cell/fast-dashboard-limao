@@ -84,7 +84,10 @@ def apurar(unidade, dash, mid):
         return None, "sem seg_canal ou sem receita de servico no payload anual"
 
     pp = ((mid or {}).get("meta_ads") or {}).get("por_periodo") or {}
-    gasto = (pp.get("90d") or {}).get("gasto")
+    # "total" = verba desde o 1o anuncio (refresh_midias, 10/12/2026); casa com a
+    # receita desde a abertura. Sem ele, cai nos 90d e o texto avisa o otimismo.
+    tot = pp.get("total") or {}
+    gasto = tot.get("gasto") or (pp.get("90d") or {}).get("gasto")
     if not gasto:
         return None, "sem gasto de midia na janela 90d"
 
@@ -131,7 +134,7 @@ def apurar(unidade, dash, mid):
             dias_loja = (hoje_d - date.fromisoformat(inaug)).days
         except Exception:
             dias_loja = None
-    janela_casa = dias_loja is not None and dias_loja <= 90
+    janela_casa = bool(tot.get("gasto")) or (dias_loja is not None and dias_loja <= 90)
 
     def roas(rec):
         return round(rec / gasto, 2) if gasto else None

@@ -1668,6 +1668,19 @@ def _merge_unidade(base: dict[str, Any], ids: dict[str, Any], token: str, hoje: 
                 pp[chave] = novo
             else:
                 _update_periodo(base_p, novo)
+        # 10/12/2026: verba de toda a vida da conta (inclui pre-abertura), para o
+        # ROAS dividir receita desde a abertura por verba do MESMO periodo — com
+        # so 90d a Escova (140 dias) saia otimista. Falha -> janela nao gravada.
+        try:
+            rows = _graph_get(f"/{act_id}/insights", {"fields": INSIGHT_FIELDS,
+                              "date_preset": "maximum", "level": "account"}, token).get("data") or []
+            if rows:
+                r = rows[0]
+                pp["total"] = _row_to_periodo(r, "Desde o primeiro anuncio",
+                                              date.fromisoformat(r["date_start"]),
+                                              date.fromisoformat(r["date_stop"]), now_iso)
+        except Exception as e:
+            print(f"  [WARN] Ad insights total falhou: {e}", file=sys.stderr)
         # 30 dias anteriores (fora de por_periodo, que outras telas percorrem):
         # base da comparacao "vs periodo anterior" do placar do Mapa
         ini_a, fim_a = hoje - timedelta(days=59), hoje - timedelta(days=30)
