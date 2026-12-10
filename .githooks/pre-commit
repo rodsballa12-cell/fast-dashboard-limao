@@ -1,0 +1,4 @@
+#!/bin/sh
+# Trava do cofre: recusa dado de cliente sem criptografia (scripts/cofre.py trava).
+PY=python; command -v $PY >/dev/null 2>&1 || PY=python3
+exec $PY scripts/cofre.py trava

@@ -199,7 +199,31 @@ def migrar():
     print("[cofre] Pronto. Abra o painel: ele vai pedir a senha uma vez neste aparelho.")
 
 
+def trava_commit():
+    """Trava do commit (09/12/2026): recusa arquivo do cofre sem criptografia.
+
+    Roda sozinha antes de cada commit no PC (.githooks/pre-commit). O .gitignore
+    já esconde esses arquivos, mas `git add -f` passa por cima, e a conferência
+    do GitHub só acontece depois que o dado já ficou público.
+    """
+    saida = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+                           cwd=RAIZ, capture_output=True, text=True, check=True).stdout
+    proibidos = set(TODOS) | set(REMOVER)
+    barrados = [f for f in saida.splitlines()
+                if f in proibidos or (f.startswith("data/") and f.lower().endswith((".csv", ".xlsx")))]
+    if barrados:
+        print("COMMIT BARRADO: dado de cliente/financeiro sem criptografia (o repositorio e publico):")
+        for f in barrados:
+            print("  -", f)
+        print("Rode `python scripts/cofre.py fechar`, adicione so os .enc e tire estes com")
+        print("`git restore --staged <arquivo>`.")
+        sys.exit(1)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["trava"]:
+        trava_commit()
+        sys.exit(0)
     _carregar_chaves()
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
     if cmd == "fechar" and len(sys.argv) > 2:

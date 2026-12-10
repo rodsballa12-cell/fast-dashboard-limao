@@ -11,6 +11,9 @@ Os arquivos normais continuam existindo no PC e nas Actions, mas estão no
   locais leem dado velho).
 - **Antes de commitar dado**: `python scripts/cofre.py fechar` e `git add` dos
   `.enc` — nunca do arquivo normal.
+- **Trava do commit** (09/12/2026): `.githooks/pre-commit` roda `cofre.py trava` e
+  recusa commit com arquivo do cofre sem criptografia (ou CSV/XLSX em `data/`).
+  Em clone novo, ligue com `git config core.hooksPath .githooks`.
 - **Extrato Stone**: `python scripts/stone_local.py <csv>` (não suba CSV pelo github.com).
 - Chaves: `.cofre/chaves.env` no PC e GitHub Secrets `FAST_COFRE_CHAVE` /
   `FAST_PAINEL_SENHA`. **Nunca** commitar, colar em chat ou em ata.
