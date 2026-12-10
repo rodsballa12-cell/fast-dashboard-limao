@@ -357,7 +357,15 @@ def main() -> int:
         if not dry:
             consolidar(a, b)
 
-    return 0 if resultados else 2
+    # 10/12/2026: uma loja pulada saia com 0 e a rodada ficava verde, com o
+    # bloco dela e o consolidado parados. O que foi apurado ja esta gravado
+    # acima; aqui so acusa. O workflow nao deixa este codigo travar o commit.
+    faltou = [u for u in UNIDADES if u not in resultados]
+    if faltou:
+        print(f"::error::funil_roas: ROAS nao apurado para {', '.join(faltou)} — "
+              f"o bloco dessa(s) loja(s) e o consolidado ficaram com o numero anterior.")
+        return 1
+    return 0
 
 
 def consolidar(a, b):

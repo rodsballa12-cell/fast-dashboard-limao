@@ -152,8 +152,12 @@ jobs:
       #
       # Roda depois da coleta (precisa do gasto fresco) e antes do commit, para
       # o bloco viajar no mesmo push que o resto da midia.
+      # continue-on-error: loja pulada sai com 1, mas o que foi apurado tem que
+      # viajar no commit. A rodada fica vermelha no passo "Acusar ROAS", depois.
       - name: ROAS atribuido no balcao (Escova + SPA + Consolidado)
+        id: funil
         if: steps.recencia.outputs.skip != 'true'
+        continue-on-error: true
         run: python scripts/funil_roas.py
 
       - name: Refresh Google Business Profile
@@ -290,6 +294,14 @@ jobs:
           fi
           exit 0
 
+      # Loja pulada no ROAS: grava primeiro (acima), acusa aqui. Sair != 0 manda
+      # o e-mail de falha do GitHub — antes a rodada ficava verde.
+      - name: Acusar ROAS nao apurado
+        if: always() && steps.funil.outcome == 'failure'
+        run: |
+          echo "::error::funil_roas nao apurou o ROAS de alguma loja. Veja o passo do ROAS acima."
+          exit 1
+
       # Carimbo de saude — SEMPRE, inclusive quando algo acima falhou.
       #
       # Existe porque falha silenciosa e a doenca cronica deste repositorio:
@@ -327,6 +339,9 @@ jobs:
           # mas o problema dela nao e de midia -- entra como nota, nao como falha
           if [ "${{ steps.auditoria.outcome }}" = "failure" ]; then
             detalhe="$detalhe · rodada vermelha na auditoria (nao e midia)"
+          fi
+          if [ "${{ steps.funil.outcome }}" = "failure" ]; then
+            detalhe="$detalhe · ROAS de alguma loja nao apurado"
           fi
           python scripts/saude.py carimbar midias "$estado" "$detalhe"
           git config user.name "github-actions[bot]"
