@@ -1,0 +1,28 @@
+{
+  "_leia_antes": "Modelo. Escolha UM dos dois blocos abaixo, copie para o arquivo de configuração MCP do Claude no PC e troque os caminhos. Não use os dois ao mesmo tempo.",
+
+  "_caminho_A_node": {
+    "mcpServers": {
+      "whatsapp": {
+        "command": "node",
+        "args": ["C:/Users/rods_/dev/whatsapp-mcp-ts/src/main.ts"],
+        "timeout": 15,
+        "disabled": false
+      }
+    }
+  },
+
+  "_caminho_B_go_python": {
+    "mcpServers": {
+      "whatsapp": {
+        "command": "C:/Users/rods_/.local/bin/uv.exe",
+        "args": [
+          "--directory",
+          "C:/Users/rods_/dev/whatsapp-mcp/whatsapp-mcp-server",
+          "run",
+          "main.py"
+        ]
+      }
+    }
+  }
+}
