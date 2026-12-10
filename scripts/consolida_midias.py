@@ -229,12 +229,13 @@ def main():
         cons_rating = {"reviews_total": tot_rev, "estrelas_media": round(media, 1)}
         # Serie diaria: soma por data (dias so em um lado entram com o outro = 0).
         serie_map = {}
+        # refresh_google grava "date"; o formato antigo era "data" (10/12/2026).
         for d in (e_gb.get("serie_diaria_30d") or []):
-            serie_map[d["data"]] = {k: int(_n(d.get(k))) for k in d if k != "data"}
+            serie_map[d.get("data") or d["date"]] = {k: int(_n(d.get(k))) for k in d if k not in ("data", "date")}
         for d in (s_gb.get("serie_diaria_30d") or []):
-            dst = serie_map.setdefault(d["data"], {})
+            dst = serie_map.setdefault(d.get("data") or d["date"], {})
             for k, v in d.items():
-                if k == "data": continue
+                if k in ("data", "date"): continue
                 dst[k] = int(_n(dst.get(k)) + _n(v))
         cons_serie = [{"data": dt, **vals} for dt, vals in sorted(serie_map.items())]
         C["google_business"] = {
