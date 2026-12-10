@@ -652,7 +652,12 @@ if ($puxou -and (Git-Passo "add da ata" $addArgs)) {
 # O GitHub Actions nao consegue fazer isto: a ferramenta de Artifact so existe
 # dentro de uma sessao do Claude. Por isso mora aqui, na maquina que roda a
 # agenda, e nao no workflow.
+# 10/12/2026: o `claude -p` desta tarefa nao tem a ferramenta de Artifact, entao
+# este bloco falhava toda madrugada. Quem publica e a rotina publicar-app das 05h.
 if ($Publicar) {
+  Registrar "Publicacao do painel fica com a rotina publicar-app (05h)."
+}
+if ($false) {
   Registrar "Publicando o painel no artefato..."
   $encAnt2 = [Console]::OutputEncoding
   $eaAnt2  = $ErrorActionPreference

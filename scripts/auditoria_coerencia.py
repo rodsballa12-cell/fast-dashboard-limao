@@ -753,7 +753,9 @@ def conferir_atas_vazias(achados):
     # horario de hoje ja passou, a falta e o sinal (Operacao diaria, 23/10).
     from datetime import datetime
     agora = datetime.now()
-    hoje_s, ontem_s = date.today().isoformat(), (date.today() - timedelta(days=1)).isoformat()
+    # A ata leva a data do dia ANALISADO e sai na madrugada seguinte (a de 09/12
+    # grava 10/12 01h): a esperada hoje e a de ontem, comparada com anteontem.
+    hoje_s, ontem_s = (date.today() - timedelta(days=1)).isoformat(), (date.today() - timedelta(days=2)).isoformat()
     for f in sorted(pasta.glob(f"{ontem_s}-*.md")):
         cargo = f.name[11:-3]
         if (pasta / f"{hoje_s}-{cargo}.md").exists():
@@ -761,7 +763,7 @@ def conferir_atas_vazias(achados):
         m = re.search(r"^hora:\s*(\d{1,2}):(\d{2})", f.read_text(encoding="utf-8", errors="replace"), re.M)
         if m and agora.hour * 60 + agora.minute > int(m[1]) * 60 + int(m[2]) + 90:
             achados.append(("aviso",
-                f"Ata de {cargo} de hoje nao existe (ontem saiu as {m[1]}:{m[2]}). "
+                f"Ata de {cargo} do dia {hoje_s} nao existe (a anterior saiu as {m[1]}:{m[2]}). "
                 f"A tarefa agendada nao rodou ou nao commitou."))
     if vazias:
         achados.append(("erro",
