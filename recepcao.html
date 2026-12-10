@@ -10446,9 +10446,9 @@ function renderMidias(soNota){
       );
       if(receitaMeta != null) etapas.push(
         {ordem:10, nome:'Receita atribuível a Meta Ads', valor:receitaMeta, unidade:'R$',
-         fonte:'🟡 estimada — taxa medida em agosto aplicada a esta janela', medido:false,
+         fonte:'🟡 estimada — taxa medida no Trinks desde a abertura, aplicada a esta janela', medido:false,
          estimativa_taxa_pct: +(sMeta*100).toFixed(1),
-         mensagem:`${(sMeta*100).toFixed(1).replace('.',',')}% dos clientes novos de agosto que responderam disseram Instagram ou Facebook. Essa taxa é de agosto — aqui ela é aplicada a ${dias} dia(s), não remedida.`});
+         mensagem:`${(sMeta*100).toFixed(1).replace('.',',')}% dos clientes que responderam \"como nos conheceu\" desde a abertura disseram Instagram ou Facebook. A taxa é da loja inteira — aqui ela é aplicada a ${dias} dia(s), não remedida.`});
     }
 
     const maxVal = Math.max(...etapas.map(e => e.valor || 0));
@@ -10501,7 +10501,7 @@ function renderMidias(soNota){
       </div>
 
       ${cenarios.length ? `<h2 style="margin-top:20px;font-size:14px">💰 Cenários de ROAS · ${nfmt(tr.novos)} clientes novos em ${dias} dia(s)</h2>
-      <div class="cap">Cada cenário aplica uma fatia de atribuição aos novos da janela, pelo ticket de estreia de ${brl(ticketNovo)}. As fatias vêm do "como nos conheceu" medido na coorte de agosto (${nb(cob*100)}% de cobertura) — são taxa, não recorte desta janela.</div>
+      <div class="cap">Cada cenário aplica uma fatia de atribuição aos novos da janela, pelo ticket de estreia de ${brl(ticketNovo)}. As fatias vêm do "como nos conheceu" medido em todos os clientes desde a abertura (${nb(cob*100)}% de cobertura) — são taxa, não recorte desta janela.</div>
       <div style="overflow-x:auto;margin-top:10px"><table style="width:100%;font-size:12px;border-collapse:collapse">
         <thead><tr style="background:var(--surface-2);color:var(--ink-2)">
           <th style="text-align:left;padding:8px">Cenário</th>
@@ -10525,7 +10525,7 @@ function renderMidias(soNota){
                <div style="font-size:10.5px;color:var(--ink-3)">com o que essa safra já voltou a gastar</div></div>` : ''}
         </div>
         <div style="font-size:11.5px;color:var(--ink-2);margin-top:6px">${brl(rec.receita_atribuida,0)} de receita atribuída ÷ ${brl(pSel.gasto,0)} investidos, sobre ${nfmt(tr.novos)} clientes novos em ${dias} dia(s). O piso conta só o que eles gastaram na estreia; o acumulado inclui os retornos e continua subindo depois que a janela fecha.</div>
-        <div style="font-size:10.5px;color:var(--warn);margin-top:4px">⚠️ A taxa de atribuição de ${nb(sMeta*100)}% foi medida na coorte de agosto e aplicada aqui. Quem respondeu "Instagram" não separa pago de orgânico.${dias < 14 ? ' Em janela curta, poucos clientes fazem o número balançar muito.' : ''}</div>
+        <div style="font-size:10.5px;color:var(--warn);margin-top:4px">⚠️ A taxa de atribuição de ${nb(sMeta*100)}% foi medida em todos os clientes desde a abertura e aplicada aqui. Quem respondeu "Instagram" não separa pago de orgânico.${dias < 14 ? ' Em janela curta, poucos clientes fazem o número balançar muito.' : ''}</div>
       </div>` : ''}
 
       <h2 style="margin-top:20px;font-size:14px">🔧 Como destravar cada etapa</h2>

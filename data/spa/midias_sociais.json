@@ -11458,8 +11458,8 @@
     "cpa_msg": 7.91,
     "cac_real": null,
     "apuracao_automatica": {
-      "gerado_em": "2026-12-09T21:46:55-03:00",
-      "janela": "desde a abertura (2026-09-25 a 2026-12-09 · 75 dias operados)",
+      "gerado_em": "2026-12-10T07:53:41-03:00",
+      "janela": "desde a abertura (2026-09-25 a 2026-12-10 · 75 dias operados)",
       "metodo": "Receita de serviço do Trinks × fatia de clientes que disseram Instagram/Facebook em \"como nos conheceu\", dividido pela verba de mídia. Não é ROAS da Meta: a Meta não tem evento de valor nesta conta.",
       "investimento": 6634.84,
       "receita_servico_total": 53143.1,
@@ -11505,63 +11505,88 @@
         "A verba inclui campanha de vaga e post impulsionado, que nunca tentaram trazer cliente. Veja `meta_ads.vagas_30d` e `top_campanhas_30d` para separar."
       ]
     },
-    "janela_contadores": "desde a abertura (2026-09-25 a 2026-12-09 · 75 dias operados)",
+    "janela_contadores": "desde a abertura (2026-09-25 a 2026-12-10 · 75 dias operados)",
     "nota_cac": "Não existe CAC real: nem todo cliente novo veio de mídia e o salão não tem agendamento online que ligue o anúncio à visita. O que existe é o custo por conversa, acima, e o ROAS atribuído no balcão.",
     "roas_estimado": {
-      "valor": 0.33,
-      "calculo": "7.50% dos 40 clientes que responderam \"como nos conheceu\" disseram Instagram ou Facebook. Aplicado à receita de serviço de R$ 10.953,90: R$ 821,54 ÷ R$ 2.509,38 investido = 0.33x.",
-      "confianca": "Media — cobertura de 58.8% das fichas. \"Instagram\" no Trinks não separa pago de orgânico — parte da receita atribuída pode ter vindo do perfil, não do anúncio.",
+      "valor": 1.34,
+      "calculo": "16.67% dos 114 clientes que responderam \"como nos conheceu\" disseram Instagram ou Facebook. Aplicado à receita de serviço de R$ 53.143,10: R$ 8.858,95 ÷ R$ 6.634,84 investido = 1.34x.",
+      "confianca": "Baixa — cobertura de 46.0% das fichas. \"Instagram\" no Trinks não separa pago de orgânico — parte da receita atribuída pode ter vindo do perfil, não do anúncio.",
       "_fonte": "scripts/funil_roas.py (automático)"
     },
     "cenarios_roas": [
       {
-        "cenario": "Piso — só o que foi medido (3 cliente(s) de 40)",
-        "receita_atribuida": 377.0,
-        "roas": 0.15
+        "cenario": "Piso — só o que foi medido (19 cliente(s) de 114)",
+        "receita_atribuida": 4368.5,
+        "roas": 0.66
       },
       {
-        "cenario": "📊 Instagram + Facebook (7.50% de quem respondeu)",
-        "receita_atribuida": 821.54,
-        "roas": 0.33,
+        "cenario": "📊 Instagram + Facebook (16.67% de quem respondeu)",
+        "receita_atribuida": 8858.95,
+        "roas": 1.34,
         "recomendado": true
       },
       {
-        "cenario": "Teto absurdo — os 28 sem resposta todos da Meta",
-        "receita_atribuida": 5218.0,
-        "roas": 2.08
+        "cenario": "Digital amplo (25.44%)",
+        "receita_atribuida": 13519.6,
+        "roas": 2.04
+      },
+      {
+        "cenario": "Teto absurdo — os 134 sem resposta todos da Meta",
+        "receita_atribuida": 35043.3,
+        "roas": 5.28
       }
     ],
     "atribuicao_medida": {
       "fonte": "Trinks · campo comoNosConheceu, todos os clientes desde a abertura",
-      "coorte": 68,
-      "responderam": 40,
-      "cobertura_pct": 58.8,
-      "resumo": "40 de 68 clientes informaram o canal na recepção; 7.50% vieram de Instagram/Facebook.",
+      "coorte": 248,
+      "responderam": 114,
+      "cobertura_pct": 46.0,
+      "resumo": "114 de 248 clientes informaram o canal na recepção; 16.67% vieram de Instagram/Facebook.",
       "mix": [
         {
-          "canal": "Indicação Amigo",
-          "n": 15,
-          "share_pct": 37.5
-        },
-        {
           "canal": "Passou Em Frente",
-          "n": 13,
-          "share_pct": 32.5
+          "n": 36,
+          "share_pct": 31.6
         },
         {
-          "canal": "Indicação Familiar",
-          "n": 6,
-          "share_pct": 15.0
-        },
-        {
-          "canal": "Outra Unidade",
-          "n": 3,
-          "share_pct": 7.5
+          "canal": "Indicação Amigo",
+          "n": 21,
+          "share_pct": 18.4
         },
         {
           "canal": "Instagram",
-          "n": 3,
-          "share_pct": 7.5
+          "n": 19,
+          "share_pct": 16.7
+        },
+        {
+          "canal": "Indicação Familiar",
+          "n": 22,
+          "share_pct": 19.3
+        },
+        {
+          "canal": "Internet",
+          "n": 7,
+          "share_pct": 6.1
+        },
+        {
+          "canal": "Outra Unidade",
+          "n": 4,
+          "share_pct": 3.5
+        },
+        {
+          "canal": "Outras Redes Sociais",
+          "n": 2,
+          "share_pct": 1.8
+        },
+        {
+          "canal": "Parceria",
+          "n": 2,
+          "share_pct": 1.8
+        },
+        {
+          "canal": "Whatsapp",
+          "n": 1,
+          "share_pct": 0.9
         }
       ],
       "_fonte": "scripts/funil_roas.py (automático)"

@@ -220,7 +220,20 @@ def aplicar(mid, ap, topo):
             mudou.append("mensagem (removida — estava desatualizada)")
         mudou.append("contadores do topo")
 
-    if not fc.get("roas_estimado"):
+    # 10/12/2026: "so grava se ausente" congelou a vitrine — Escova em agosto
+    # (4,72x) e Spa na 1a semana (0,33x) por meses. Agora os tres campos sao
+    # refeitos todo dia; a leitura escrita a mao vai uma vez para o arquivo.
+    # cenarios_roas nao tem _fonte: decide pelo roas_estimado do mesmo bloco.
+    curado = "funil_roas" not in str((fc.get("roas_estimado") or {}).get("_fonte"))
+    arq = fc.setdefault("_curado_arquivado", {})
+    for k in ("roas_estimado", "cenarios_roas", "atribuicao_medida"):
+        v = fc.pop(k, None)
+        if v and curado and k not in arq:
+            arq[k] = v
+    if not arq:
+        fc.pop("_curado_arquivado")
+
+    if not fc.get("roas_estimado"):  # sempre verdade: os 3 campos foram retirados acima
         fc["roas_estimado"] = {
             "valor": ap["roas_extrapolado"],
             "calculo": (f"{ap['meta_share_respondentes_pct']:.2f}% dos "

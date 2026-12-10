@@ -10528,38 +10528,6 @@
         "mensagem": "Sem hora marcada, nada liga a conversa à visita de forma automática. As duas pontes possíveis são o comoNosConheceu na recepção (hoje em 75,8% de cobertura) e o cruzamento de telefone entre WhatsApp e Trinks, que depende da WhatsApp Cloud API. Cenários abaixo."
       }
     ],
-    "cenarios_roas": [
-      {
-        "cenario": "Digital amplo — IG+FB+Internet+app (50,8%)",
-        "novos_meta": 111,
-        "receita_atribuida": 14504,
-        "roas": 5.65
-      },
-      {
-        "cenario": "📊 MEDIDO · Instagram + Facebook (42,4%)",
-        "novos_meta": 92,
-        "receita_atribuida": 12112,
-        "roas": 4.72,
-        "recomendado": true
-      },
-      {
-        "cenario": "Só Instagram (41,4%)",
-        "novos_meta": 90,
-        "receita_atribuida": 11813,
-        "roas": 4.6
-      },
-      {
-        "cenario": "Piso — quem não respondeu conta como não-Meta (32,1%)",
-        "novos_meta": 70,
-        "receita_atribuida": 9180,
-        "roas": 3.58
-      }
-    ],
-    "roas_estimado": {
-      "valor": 4.72,
-      "calculo": "42,4% dos 191 clientes novos de agosto que responderam 'como nos conheceu' disseram Instagram ou Facebook. Aplicado aos 218 novos do Trinks: R$ 12.112 ÷ R$ 2.565,31 investido = 4,72x.",
-      "confianca": "Média-alta — atribuição MEDIDA, não estimada: 191 de 252 clientes novos de agosto (75,8%) informaram o canal na recepção. Duas ressalvas: quem respondeu 'Instagram' não separa pago de orgânico, e os 61 que não responderam foram extrapolados com o mesmo mix — o cenário 'piso' mostra o outro extremo."
-    },
     "como_destravar_cada_etapa": [
       {
         "etapa": 7,
@@ -10579,97 +10547,11 @@
       }
     ],
     "aviso_frescor": "Etapas 1-6 (Meta Ads) são o mês de agosto fechado. Etapas 7-9 vêm do Trinks e ainda são o snapshot de 29/08 — faltam os atendimentos de 30 e 31/08, então a receita real de agosto é maior que a mostrada aqui. A atribuição por canal vem da coorte de 252 clientes cadastrados em agosto (cache clientes_detalhes.json).",
-    "atribuicao_medida": {
-      "fonte": "Trinks · campo comoNosConheceu, coorte de clientes cadastrados em Ago/2026",
-      "coorte": 252,
-      "responderam": 191,
-      "cobertura_pct": 75.8,
-      "resumo": "Atribuição MEDIDA no Trinks: 191 dos 252 clientes novos de agosto (75,8%) informaram o canal na recepção; 42,4% vieram de Instagram/Facebook. Antes o painel mostrava cenários chutados porque lia a chave errada da API.",
-      "mix": [
-        {
-          "canal": "Instagram",
-          "n": 79,
-          "share_pct": 41.4
-        },
-        {
-          "canal": "Passou Em Frente",
-          "n": 46,
-          "share_pct": 24.1
-        },
-        {
-          "canal": "Outdoor",
-          "n": 16,
-          "share_pct": 8.4
-        },
-        {
-          "canal": "Internet",
-          "n": 14,
-          "share_pct": 7.3
-        },
-        {
-          "canal": "Indicação Familiar",
-          "n": 11,
-          "share_pct": 5.8
-        },
-        {
-          "canal": "Busdoor",
-          "n": 7,
-          "share_pct": 3.7
-        },
-        {
-          "canal": "Indicação Amigo",
-          "n": 6,
-          "share_pct": 3.1
-        },
-        {
-          "canal": "Indicação Vizinho",
-          "n": 3,
-          "share_pct": 1.6
-        },
-        {
-          "canal": "Outra Unidade",
-          "n": 3,
-          "share_pct": 1.6
-        },
-        {
-          "canal": "Facebook",
-          "n": 2,
-          "share_pct": 1.0
-        },
-        {
-          "canal": "Aplicativo",
-          "n": 1,
-          "share_pct": 0.5
-        },
-        {
-          "canal": "Outras Redes Sociais",
-          "n": 1,
-          "share_pct": 0.5
-        },
-        {
-          "canal": "Revista E Jornal",
-          "n": 1,
-          "share_pct": 0.5
-        },
-        {
-          "canal": "Parceria",
-          "n": 1,
-          "share_pct": 0.5
-        }
-      ],
-      "grupos": {
-        "meta_pct": 42.4,
-        "digital_amplo_pct": 50.8,
-        "passou_em_frente_pct": 24.1,
-        "ooh_pct": 12.6,
-        "indicacao_pct": 10.5
-      }
-    },
     "nota_setembro": "Os números deste funil são de agosto fechado e seguem válidos como referência. Setembro só terá leitura de ROAS quando houver mês suficiente no Trinks; até lá, a régua é o CPA de conversa.",
     "modelo_negocio": "Walk-in / sem hora marcada. Não há agendamento, logo não há no-show nem reserva prendendo o cliente entre a conversa e a visita — o intervalo entre as duas é vazio, e é onde a operação perde gente.",
     "apuracao_automatica": {
-      "gerado_em": "2026-12-09T21:46:55-03:00",
-      "janela": "receita desde a abertura contra verba dos últimos 90 dias — a loja tem 139 dias, então o ROAS está otimista",
+      "gerado_em": "2026-12-10T07:53:41-03:00",
+      "janela": "receita desde a abertura contra verba dos últimos 90 dias — a loja tem 140 dias, então o ROAS está otimista",
       "metodo": "Receita de serviço do Trinks × fatia de clientes que disseram Instagram/Facebook em \"como nos conheceu\", dividido pela verba de mídia. Não é ROAS da Meta: a Meta não tem evento de valor nesta conta.",
       "investimento": 8326.04,
       "receita_servico_total": 187655.6,
@@ -10714,6 +10596,250 @@
         "283 cliente(s) não disseram de onde vieram, carregando R$ 63.486,10. O cenário recomendado espalha esses no mesmo mix de quem respondeu.",
         "A verba inclui campanha de vaga e post impulsionado, que nunca tentaram trazer cliente. Veja `meta_ads.vagas_30d` e `top_campanhas_30d` para separar."
       ]
+    },
+    "_curado_arquivado": {
+      "roas_estimado": {
+        "valor": 4.72,
+        "calculo": "42,4% dos 191 clientes novos de agosto que responderam 'como nos conheceu' disseram Instagram ou Facebook. Aplicado aos 218 novos do Trinks: R$ 12.112 ÷ R$ 2.565,31 investido = 4,72x.",
+        "confianca": "Média-alta — atribuição MEDIDA, não estimada: 191 de 252 clientes novos de agosto (75,8%) informaram o canal na recepção. Duas ressalvas: quem respondeu 'Instagram' não separa pago de orgânico, e os 61 que não responderam foram extrapolados com o mesmo mix — o cenário 'piso' mostra o outro extremo."
+      },
+      "cenarios_roas": [
+        {
+          "cenario": "Digital amplo — IG+FB+Internet+app (50,8%)",
+          "novos_meta": 111,
+          "receita_atribuida": 14504,
+          "roas": 5.65
+        },
+        {
+          "cenario": "📊 MEDIDO · Instagram + Facebook (42,4%)",
+          "novos_meta": 92,
+          "receita_atribuida": 12112,
+          "roas": 4.72,
+          "recomendado": true
+        },
+        {
+          "cenario": "Só Instagram (41,4%)",
+          "novos_meta": 90,
+          "receita_atribuida": 11813,
+          "roas": 4.6
+        },
+        {
+          "cenario": "Piso — quem não respondeu conta como não-Meta (32,1%)",
+          "novos_meta": 70,
+          "receita_atribuida": 9180,
+          "roas": 3.58
+        }
+      ],
+      "atribuicao_medida": {
+        "fonte": "Trinks · campo comoNosConheceu, coorte de clientes cadastrados em Ago/2026",
+        "coorte": 252,
+        "responderam": 191,
+        "cobertura_pct": 75.8,
+        "resumo": "Atribuição MEDIDA no Trinks: 191 dos 252 clientes novos de agosto (75,8%) informaram o canal na recepção; 42,4% vieram de Instagram/Facebook. Antes o painel mostrava cenários chutados porque lia a chave errada da API.",
+        "mix": [
+          {
+            "canal": "Instagram",
+            "n": 79,
+            "share_pct": 41.4
+          },
+          {
+            "canal": "Passou Em Frente",
+            "n": 46,
+            "share_pct": 24.1
+          },
+          {
+            "canal": "Outdoor",
+            "n": 16,
+            "share_pct": 8.4
+          },
+          {
+            "canal": "Internet",
+            "n": 14,
+            "share_pct": 7.3
+          },
+          {
+            "canal": "Indicação Familiar",
+            "n": 11,
+            "share_pct": 5.8
+          },
+          {
+            "canal": "Busdoor",
+            "n": 7,
+            "share_pct": 3.7
+          },
+          {
+            "canal": "Indicação Amigo",
+            "n": 6,
+            "share_pct": 3.1
+          },
+          {
+            "canal": "Indicação Vizinho",
+            "n": 3,
+            "share_pct": 1.6
+          },
+          {
+            "canal": "Outra Unidade",
+            "n": 3,
+            "share_pct": 1.6
+          },
+          {
+            "canal": "Facebook",
+            "n": 2,
+            "share_pct": 1.0
+          },
+          {
+            "canal": "Aplicativo",
+            "n": 1,
+            "share_pct": 0.5
+          },
+          {
+            "canal": "Outras Redes Sociais",
+            "n": 1,
+            "share_pct": 0.5
+          },
+          {
+            "canal": "Revista E Jornal",
+            "n": 1,
+            "share_pct": 0.5
+          },
+          {
+            "canal": "Parceria",
+            "n": 1,
+            "share_pct": 0.5
+          }
+        ],
+        "grupos": {
+          "meta_pct": 42.4,
+          "digital_amplo_pct": 50.8,
+          "passou_em_frente_pct": 24.1,
+          "ooh_pct": 12.6,
+          "indicacao_pct": 10.5
+        }
+      }
+    },
+    "roas_estimado": {
+      "valor": 7.16,
+      "calculo": "31.75% dos 567 clientes que responderam \"como nos conheceu\" disseram Instagram ou Facebook. Aplicado à receita de serviço de R$ 187.655,60: R$ 59.580,65 ÷ R$ 8.326,04 investido = 7.16x.",
+      "confianca": "Media — cobertura de 66.7% das fichas. \"Instagram\" no Trinks não separa pago de orgânico — parte da receita atribuída pode ter vindo do perfil, não do anúncio.",
+      "_fonte": "scripts/funil_roas.py (automático)"
+    },
+    "cenarios_roas": [
+      {
+        "cenario": "Piso — só o que foi medido (180 cliente(s) de 567)",
+        "receita_atribuida": 36866.5,
+        "roas": 4.43
+      },
+      {
+        "cenario": "📊 Instagram + Facebook (31.75% de quem respondeu)",
+        "receita_atribuida": 59580.65,
+        "roas": 7.16,
+        "recomendado": true
+      },
+      {
+        "cenario": "Digital amplo (42.86%)",
+        "receita_atribuida": 80429.19,
+        "roas": 9.66
+      },
+      {
+        "cenario": "Teto absurdo — os 283 sem resposta todos da Meta",
+        "receita_atribuida": 100352.6,
+        "roas": 12.05
+      }
+    ],
+    "atribuicao_medida": {
+      "fonte": "Trinks · campo comoNosConheceu, todos os clientes desde a abertura",
+      "coorte": 850,
+      "responderam": 567,
+      "cobertura_pct": 66.7,
+      "resumo": "567 de 850 clientes informaram o canal na recepção; 31.75% vieram de Instagram/Facebook.",
+      "mix": [
+        {
+          "canal": "Instagram",
+          "n": 177,
+          "share_pct": 31.2
+        },
+        {
+          "canal": "Outdoor",
+          "n": 103,
+          "share_pct": 18.2
+        },
+        {
+          "canal": "Passou Em Frente",
+          "n": 71,
+          "share_pct": 12.5
+        },
+        {
+          "canal": "Internet",
+          "n": 58,
+          "share_pct": 10.2
+        },
+        {
+          "canal": "Indicação Familiar",
+          "n": 46,
+          "share_pct": 8.1
+        },
+        {
+          "canal": "Indicação Amigo",
+          "n": 30,
+          "share_pct": 5.3
+        },
+        {
+          "canal": "Outra Unidade",
+          "n": 31,
+          "share_pct": 5.5
+        },
+        {
+          "canal": "Parceria",
+          "n": 20,
+          "share_pct": 3.5
+        },
+        {
+          "canal": "Indicação Vizinho",
+          "n": 10,
+          "share_pct": 1.8
+        },
+        {
+          "canal": "Busdoor",
+          "n": 7,
+          "share_pct": 1.2
+        },
+        {
+          "canal": "Facebook",
+          "n": 3,
+          "share_pct": 0.5
+        },
+        {
+          "canal": "Flyers / Folhetos / Folders / Panfletagem",
+          "n": 4,
+          "share_pct": 0.7
+        },
+        {
+          "canal": "Aplicativo",
+          "n": 3,
+          "share_pct": 0.5
+        },
+        {
+          "canal": "Revista E Jornal",
+          "n": 1,
+          "share_pct": 0.2
+        },
+        {
+          "canal": "Panfleto Portaria",
+          "n": 1,
+          "share_pct": 0.2
+        },
+        {
+          "canal": "Whatsapp",
+          "n": 1,
+          "share_pct": 0.2
+        },
+        {
+          "canal": "Outras Redes Sociais",
+          "n": 1,
+          "share_pct": 0.2
+        }
+      ],
+      "_fonte": "scripts/funil_roas.py (automático)"
     }
   },
   "google_ads": {
