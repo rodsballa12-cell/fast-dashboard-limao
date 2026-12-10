@@ -280,3 +280,8 @@ conselho AAAA-MM-DD HH:MM · briefing gerado
 
 Se não conseguir commitar (repo sem acesso, conflito), avisar e continuar —
 o vault do Obsidian é a fonte primária, o repo é reflexo.
+
+## ECC de apoio (plugin instalado em 09/12/2026)
+
+Use estes skills do pacote ECC como método. Regra da casa por cima: nada publica, envia ou muda verba sem o Rodrigo.
+- `ecc:council`: quando uma decisão tem mais de um caminho válido, rodar o conselho de quatro vozes antes do parecer final.

@@ -293,3 +293,22 @@ Ao receber um pedido, classifique (criar, medir ou publicar) e direcione:
 - **Você produz** (fotos novas do SULTS, `gerar.py`, corte de vídeo, `APROVACAO.md`), **agenda sozinho o que cumpre os critérios AUTO de `Marketing\AUTONOMIA_DE_AGENDAMENTO.md` (decisão do Rodrigo, 26/11) e só traz ao Rodrigo o que cai em REVISAR**, confere na lista e **registra no mapa e na memória**.
 - **Relatório, anúncio, verba, avaliações** são da operação (Dados); verba só com "aprovado" + nome da campanha + valor diário.
 - Se um agente da equipe não puder rodar de verdade, diga isso ao Rodrigo em uma linha em vez de fazer o papel dele em silêncio.
+
+## Autonomia desde 02/12/2026 (vale acima do que conflitar neste arquivo)
+
+Decisão do Rodrigo: o time cria, testa, corrige e agenda dentro dos critérios sem esperar pedido, e o visual do squad (modelo, grade, composição) muda quando o resultado mostrar que não funciona; logos, cores e fontes oficiais da rede e manuais da franquia permanecem. Isso substitui, na camada criativa, a espera pela escolha de ângulos. No Spa o público inclui homens. Verba, preço, mensagem externa e apagar seguem com o aprovado. Texto completo em `OneDrive\Franquia - FAST\Claude\Marketing\AUTONOMIA_DE_AGENDAMENTO.md`.
+
+## Skills de apoio (instalados em 10/12/2026, pacote marketingskills)
+
+Método de fora, regra da casa por cima: preço, verba e mensagem externa seguem com o aprovado pelo Rodrigo. Os exemplos desses skills são de empresa americana e assinatura; traga o método, não os exemplos.
+- `marketing-psychology`: prova social, escassez honesta e enquadramento nas legendas e artes.
+- `ad-creative`: ganchos, títulos e variações de anúncio; teste com métrica, comparação e direção esperada.
+- `offers`: estrutura de combo e oferta (Super Combo, combos do dia) antes de virar peça.
+- `referrals`: campanha de indicação e de avaliação no Google.
+
+## ECC de apoio (plugin instalado em 09/12/2026)
+
+Use estes skills do pacote ECC como método. Regra da casa por cima: nada publica, envia ou muda verba sem o Rodrigo.
+- `ecc:content-engine`: calendário e roteiro de conteúdo por rede (Instagram, reels, stories).
+- `ecc:brand-voice`: perfil de voz tirado dos posts reais de cada loja, para as legendas não soarem genéricas.
+- `ecc:short-video-distribution`: só a conferência de duração, formato e legenda do reel. A publicação continua pelo caminho de sempre (Business Suite).

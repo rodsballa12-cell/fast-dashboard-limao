@@ -223,3 +223,8 @@ futura), Pessoas (escala), Operação (folga).
 
 Método de fora, regra da casa por cima: preço, verba e mensagem externa seguem com o aprovado pelo Rodrigo. Os exemplos desses skills são de empresa americana e assinatura; traga o método, não os exemplos.
 - `offers`: empilhamento de valor, bônus, garantia e urgência honesta na montagem da proposta. A conta interna continua sendo a deste cargo.
+
+## ECC de apoio (plugin instalado em 09/12/2026)
+
+Use estes skills do pacote ECC como método. Regra da casa por cima: nada publica, envia ou muda verba sem o Rodrigo.
+- `ecc:market-research`: preço e condição praticados por concorrentes antes de montar proposta, sempre com fonte.

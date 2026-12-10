@@ -168,3 +168,9 @@ grep -ril "<assunto>" docs/conhecimento/
 Carregar a pasta inteira seria gastar quase uma sessão só nisso. E atenção ao
 frontmatter de cada arquivo: `status: histórico` significa que aquilo já foi
 revertido, e recomendar de volta é o erro mais fácil de cometer ali.
+
+## Plugins de apoio (09-10/12/2026)
+
+- **ECC** (`ecc@ecc`, automações ligadas em teste): `ecc:security-review` antes de mexer no cofre ou em chave; `ecc:cost-tracking` para saber quanto as rotinas gastam de IA. A trava de primeira edição do ECC pede fatos antes de editar: responda e siga.
+- **Proibidos do ECC neste projeto:** `social-publisher`, `email-ops`, `messages-ops` e `lead-intelligence` para envio. Publicação e mensagem seguem as regras acima.
+- **Cargos** citam no fim da ficha os skills de apoio que usam (ECC e marketingskills).
