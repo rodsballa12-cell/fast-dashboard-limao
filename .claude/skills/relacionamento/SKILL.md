@@ -138,3 +138,10 @@ silêncio custa) e em `DECISÃO`: o envio volta com um **parceiro oficial da Met
 atual** (decisão de 17/11/2026); a Escova já tem administrador, o Spa não. Confira
 `docs/decisoes/` antes de repetir o pedido (ajuste F4 aprovado pelo Rodrigo em 02/12/2026).
 **Não vira o parecer inteiro.**
+
+## Skills de apoio (instalados em 10/12/2026, pacote marketingskills)
+
+Método de fora, regra da casa por cima: preço, verba e mensagem externa seguem com o aprovado pelo Rodrigo. Os exemplos desses skills são de empresa americana e assinatura; traga o método, não os exemplos.
+- `churn-prevention`: roteiro para cliente que sumiu (o que oferecer, quando, quando não dar desconto).
+- `sms`: rascunho de WhatsApp para reativação e aniversário. Só rascunho: nada sai sem o Rodrigo aprovar na conversa.
+- `referrals`: indica-amiga para quem já é cliente fiel.

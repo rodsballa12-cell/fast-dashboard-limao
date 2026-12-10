@@ -218,3 +218,8 @@ futura), Pessoas (escala), Operação (folga).
 - **Marcos Odontologia (27/10/2026)** — parceria de voucher dos dois lados.
   Lição: risco de conselho de classe do lado do parceiro e "uma por cliente".
 - **Quick de presente (31/10/2026)** — regras próprias na memória do projeto.
+
+## Skills de apoio (instalados em 10/12/2026, pacote marketingskills)
+
+Método de fora, regra da casa por cima: preço, verba e mensagem externa seguem com o aprovado pelo Rodrigo. Os exemplos desses skills são de empresa americana e assinatura; traga o método, não os exemplos.
+- `offers`: empilhamento de valor, bônus, garantia e urgência honesta na montagem da proposta. A conta interna continua sendo a deste cargo.
