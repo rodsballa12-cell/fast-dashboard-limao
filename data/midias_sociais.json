@@ -10355,169 +10355,41 @@
     }
   ],
   "funil_conversao": {
-    "periodo": "Agosto/2026 (mês fechado · 01 a 31/08) — referência de ROAS até setembro fechar",
-    "trinks_ago_mtd": {
-      "novos_clientes": 218,
-      "atendimentos_novos": 450,
-      "receita_novos": 28560,
-      "ticket_medio_novos": 63.47,
-      "recorrentes_clientes": 15,
-      "atendimentos_recorrentes": 61,
-      "receita_recorrentes": 2703.1,
-      "caixa_total_mes": 38641.1,
-      "atend_finalizados_total": 530,
-      "atend_cancelados": 30,
-      "taxa_cancelamento_pct": 5.2,
-      "ticket_medio_geral": 122.28,
-      "_fonte_data": "2026-08-29"
-    },
-    "etapas": [
-      {
-        "ordem": 1,
-        "nome": "Investimento Meta Ads",
-        "valor": 2565.31,
-        "unidade": "R$",
-        "fonte": "Meta Ads (Supermetrics)",
-        "medido": true
-      },
-      {
-        "ordem": 2,
-        "nome": "Impressões",
-        "valor": 311004,
-        "unidade": "views",
-        "fonte": "Meta Ads",
-        "medido": true
-      },
-      {
-        "ordem": 3,
-        "nome": "Alcance único",
-        "valor": 112167,
-        "unidade": "pessoas",
-        "fonte": "Meta Ads",
-        "medido": true,
-        "taxa_da_anterior_pct": 36.1
-      },
-      {
-        "ordem": 4,
-        "nome": "Cliques (todos)",
-        "valor": 4770,
-        "unidade": "cliques",
-        "fonte": "Meta Ads",
-        "medido": true,
-        "taxa_da_anterior_pct": 4.3
-      },
-      {
-        "ordem": 5,
-        "nome": "Cliques em link",
-        "valor": 1997,
-        "unidade": "cliques",
-        "fonte": "Meta Ads",
-        "medido": true,
-        "taxa_da_anterior_pct": 41.9
-      },
-      {
-        "ordem": 6,
-        "nome": "⭐ Conversas WhatsApp iniciadas",
-        "valor": 412,
-        "unidade": "conversas",
-        "fonte": "Meta Ads",
-        "medido": true,
-        "taxa_da_anterior_pct": 20.6,
-        "custo_unitario": 6.23
-      },
-      {
-        "ordem": 7,
-        "nome": "Novos clientes atendidos (Trinks)",
-        "valor": 218,
-        "unidade": "clientes",
-        "fonte": "🟢 Trinks API (real)",
-        "medido": true,
-        "taxa_da_anterior_pct": 52.9,
-        "mensagem": "218 clientes NOVOS registrados no Trinks em agosto. Como o salão é sem hora marcada, não há etapa de agendamento entre a conversa e a visita: a pessoa aparece quando quer, e o registro só nasce no atendimento. Por isso a taxa daqui para trás é indicativa, não uma conversão rastreada."
-      },
-      {
-        "ordem": 8,
-        "nome": "Atendimentos finalizados (novos)",
-        "valor": 450,
-        "unidade": "atendimentos",
-        "fonte": "🟢 Trinks API (real)",
-        "medido": true,
-        "mensagem": "450 atendimentos vieram desses 218 novos (média 2,1/cliente no mês)."
-      },
-      {
-        "ordem": 9,
-        "nome": "Receita de novos clientes",
-        "valor": 28560.0,
-        "unidade": "R$",
-        "fonte": "🟢 Trinks API (real)",
-        "medido": true,
-        "mensagem": "R$ 28.560 vindo de novos. Ticket médio novos = R$ 63,47/atend."
-      },
-      {
-        "ordem": 10,
-        "nome": "Receita atribuível a Meta Ads",
-        "valor": null,
-        "unidade": "R$",
-        "fonte": "Estimativa (sem UTM tracking)",
-        "medido": false,
-        "mensagem": "Sem hora marcada, nada liga a conversa à visita de forma automática. As duas pontes possíveis são o comoNosConheceu na recepção (hoje em 75,8% de cobertura) e o cruzamento de telefone entre WhatsApp e Trinks, que depende da WhatsApp Cloud API. Cenários abaixo."
-      }
-    ],
-    "como_destravar_cada_etapa": [
-      {
-        "etapa": 7,
-        "acao": "🟢 Feito automaticamente via Trinks (novos clientes por mês)."
-      },
-      {
-        "etapa": 10,
-        "acao": "🟡 PARCIALMENTE DESTRAVADO. O campo 'como nos conheceu' do Trinks já vinha sendo preenchido na recepção em 75.8% dos clientes novos — o painel é que lia a chave errada da API e mostrava 0% de cobertura. Corrigido: o ROAS agora sai de atribuição medida (42.4% Instagram/Facebook), não de cenário chutado."
-      },
-      {
-        "etapa": 10,
-        "acao": "Para fechar os 24.2% que faltam: combinar com a recepção que o campo é obrigatório no cadastro. Cada ponto de cobertura reduz a extrapolação e aperta o ROAS."
-      },
-      {
-        "etapa": 10,
-        "acao": "Para separar Instagram PAGO de ORGÂNICO — o que o autorrelato não resolve — aí sim precisa Meta Pixel + CAPI com evento 'Schedule' no Trinks, ou UTM no link do WhatsApp."
-      }
-    ],
-    "aviso_frescor": "Etapas 1-6 (Meta Ads) são o mês de agosto fechado. Etapas 7-9 vêm do Trinks e ainda são o snapshot de 29/08 — faltam os atendimentos de 30 e 31/08, então a receita real de agosto é maior que a mostrada aqui. A atribuição por canal vem da coorte de 252 clientes cadastrados em agosto (cache clientes_detalhes.json).",
-    "nota_setembro": "Os números deste funil são de agosto fechado e seguem válidos como referência. Setembro só terá leitura de ROAS quando houver mês suficiente no Trinks; até lá, a régua é o CPA de conversa.",
     "modelo_negocio": "Walk-in / sem hora marcada. Não há agendamento, logo não há no-show nem reserva prendendo o cliente entre a conversa e a visita — o intervalo entre as duas é vazio, e é onde a operação perde gente.",
     "apuracao_automatica": {
-      "gerado_em": "2026-12-10T08:50:53-03:00",
-      "janela": "desde a abertura (2026-07-23 a 2026-12-10 · 131 dias operados)",
+      "gerado_em": "2026-12-10T18:05:05-03:00",
+      "janela": "desde a abertura (2026-07-23 a 2026-12-10 · 132 dias operados)",
       "metodo": "Receita de serviço do Trinks × fatia de clientes que disseram Instagram/Facebook em \"como nos conheceu\", dividido pela verba de mídia. Não é ROAS da Meta: a Meta não tem evento de valor nesta conta.",
       "investimento": 14712.31,
-      "receita_servico_total": 187655.6,
+      "receita_servico_total": 188128.6,
       "atribuicao": {
         "cobertura_pct": 66.7,
-        "respondentes": 567,
-        "receita_respondida": 124169.5,
+        "respondentes": 568,
+        "receita_respondida": 124642.5,
         "sem_resposta_clientes": 283,
         "sem_resposta_receita": 63486.1
       },
-      "meta_share_respondentes_pct": 31.75,
+      "meta_share_respondentes_pct": 31.69,
       "receita_atribuida_medida": 36866.5,
-      "receita_atribuida_extrapolada": 59580.65,
+      "receita_atribuida_extrapolada": 59617.95,
       "roas_medido": 2.51,
       "roas_extrapolado": 4.05,
       "confianca": "Media",
       "cenarios": [
         {
-          "cenario": "Piso — só o que foi medido (180 cliente(s) de 567)",
+          "cenario": "Piso — só o que foi medido (180 cliente(s) de 568)",
           "receita_atribuida": 36866.5,
           "roas": 2.51
         },
         {
-          "cenario": "📊 Instagram + Facebook (31.75% de quem respondeu)",
-          "receita_atribuida": 59580.65,
+          "cenario": "📊 Instagram + Facebook (31.69% de quem respondeu)",
+          "receita_atribuida": 59617.95,
           "roas": 4.05,
           "recomendado": true
         },
         {
-          "cenario": "Digital amplo (42.86%)",
-          "receita_atribuida": 80429.19,
+          "cenario": "Digital amplo (42.78%)",
+          "receita_atribuida": 80481.42,
           "roas": 5.47
         },
         {
@@ -10650,29 +10522,166 @@
           "ooh_pct": 12.6,
           "indicacao_pct": 10.5
         }
-      }
+      },
+      "periodo": "Agosto/2026 (mês fechado · 01 a 31/08) — referência de ROAS até setembro fechar",
+      "trinks_ago_mtd": {
+        "novos_clientes": 218,
+        "atendimentos_novos": 450,
+        "receita_novos": 28560,
+        "ticket_medio_novos": 63.47,
+        "recorrentes_clientes": 15,
+        "atendimentos_recorrentes": 61,
+        "receita_recorrentes": 2703.1,
+        "caixa_total_mes": 38641.1,
+        "atend_finalizados_total": 530,
+        "atend_cancelados": 30,
+        "taxa_cancelamento_pct": 5.2,
+        "ticket_medio_geral": 122.28,
+        "_fonte_data": "2026-08-29"
+      },
+      "etapas": [
+        {
+          "ordem": 1,
+          "nome": "Investimento Meta Ads",
+          "valor": 2565.31,
+          "unidade": "R$",
+          "fonte": "Meta Ads (Supermetrics)",
+          "medido": true
+        },
+        {
+          "ordem": 2,
+          "nome": "Impressões",
+          "valor": 311004,
+          "unidade": "views",
+          "fonte": "Meta Ads",
+          "medido": true
+        },
+        {
+          "ordem": 3,
+          "nome": "Alcance único",
+          "valor": 112167,
+          "unidade": "pessoas",
+          "fonte": "Meta Ads",
+          "medido": true,
+          "taxa_da_anterior_pct": 36.1
+        },
+        {
+          "ordem": 4,
+          "nome": "Cliques (todos)",
+          "valor": 4770,
+          "unidade": "cliques",
+          "fonte": "Meta Ads",
+          "medido": true,
+          "taxa_da_anterior_pct": 4.3
+        },
+        {
+          "ordem": 5,
+          "nome": "Cliques em link",
+          "valor": 1997,
+          "unidade": "cliques",
+          "fonte": "Meta Ads",
+          "medido": true,
+          "taxa_da_anterior_pct": 41.9
+        },
+        {
+          "ordem": 6,
+          "nome": "⭐ Conversas WhatsApp iniciadas",
+          "valor": 412,
+          "unidade": "conversas",
+          "fonte": "Meta Ads",
+          "medido": true,
+          "taxa_da_anterior_pct": 20.6,
+          "custo_unitario": 6.23
+        },
+        {
+          "ordem": 7,
+          "nome": "Novos clientes atendidos (Trinks)",
+          "valor": 218,
+          "unidade": "clientes",
+          "fonte": "🟢 Trinks API (real)",
+          "medido": true,
+          "taxa_da_anterior_pct": 52.9,
+          "mensagem": "218 clientes NOVOS registrados no Trinks em agosto. Como o salão é sem hora marcada, não há etapa de agendamento entre a conversa e a visita: a pessoa aparece quando quer, e o registro só nasce no atendimento. Por isso a taxa daqui para trás é indicativa, não uma conversão rastreada."
+        },
+        {
+          "ordem": 8,
+          "nome": "Atendimentos finalizados (novos)",
+          "valor": 450,
+          "unidade": "atendimentos",
+          "fonte": "🟢 Trinks API (real)",
+          "medido": true,
+          "mensagem": "450 atendimentos vieram desses 218 novos (média 2,1/cliente no mês)."
+        },
+        {
+          "ordem": 9,
+          "nome": "Receita de novos clientes",
+          "valor": 28560.0,
+          "unidade": "R$",
+          "fonte": "🟢 Trinks API (real)",
+          "medido": true,
+          "mensagem": "R$ 28.560 vindo de novos. Ticket médio novos = R$ 63,47/atend."
+        },
+        {
+          "ordem": 10,
+          "nome": "Receita atribuível a Meta Ads",
+          "valor": null,
+          "unidade": "R$",
+          "fonte": "Estimativa (sem UTM tracking)",
+          "medido": false,
+          "mensagem": "Sem hora marcada, nada liga a conversa à visita de forma automática. As duas pontes possíveis são o comoNosConheceu na recepção (hoje em 75,8% de cobertura) e o cruzamento de telefone entre WhatsApp e Trinks, que depende da WhatsApp Cloud API. Cenários abaixo."
+        }
+      ],
+      "aviso_frescor": "Etapas 1-6 (Meta Ads) são o mês de agosto fechado. Etapas 7-9 vêm do Trinks e ainda são o snapshot de 29/08 — faltam os atendimentos de 30 e 31/08, então a receita real de agosto é maior que a mostrada aqui. A atribuição por canal vem da coorte de 252 clientes cadastrados em agosto (cache clientes_detalhes.json).",
+      "nota_setembro": "Os números deste funil são de agosto fechado e seguem válidos como referência. Setembro só terá leitura de ROAS quando houver mês suficiente no Trinks; até lá, a régua é o CPA de conversa.",
+      "como_destravar_cada_etapa": [
+        {
+          "etapa": 7,
+          "acao": "🟢 Feito automaticamente via Trinks (novos clientes por mês)."
+        },
+        {
+          "etapa": 10,
+          "acao": "🟡 PARCIALMENTE DESTRAVADO. O campo 'como nos conheceu' do Trinks já vinha sendo preenchido na recepção em 75.8% dos clientes novos — o painel é que lia a chave errada da API e mostrava 0% de cobertura. Corrigido: o ROAS agora sai de atribuição medida (42.4% Instagram/Facebook), não de cenário chutado."
+        },
+        {
+          "etapa": 10,
+          "acao": "Para fechar os 24.2% que faltam: combinar com a recepção que o campo é obrigatório no cadastro. Cada ponto de cobertura reduz a extrapolação e aperta o ROAS."
+        },
+        {
+          "etapa": 10,
+          "acao": "Para separar Instagram PAGO de ORGÂNICO — o que o autorrelato não resolve — aí sim precisa Meta Pixel + CAPI com evento 'Schedule' no Trinks, ou UTM no link do WhatsApp."
+        }
+      ]
     },
+    "janela_contadores": "mídia: últimos 90 dias da Meta · clientes novos: aba anual do Trinks (o ROAS usa outra janela, ver apuracao_automatica.janela)",
+    "gasto": 8272.03,
+    "impressoes": 647584,
+    "clicks": 8534,
+    "conversas_msg": 1001,
+    "novos_clientes_trinks": 301,
+    "cpa_msg": 8.26,
+    "cac_real": null,
+    "nota_cac": "Não existe CAC real: nem todo cliente novo veio de mídia e o salão não tem agendamento online que ligue o anúncio à visita. O que existe é o custo por conversa, acima, e o ROAS atribuído no balcão.",
     "roas_estimado": {
       "valor": 4.05,
-      "calculo": "31.75% dos 567 clientes que responderam \"como nos conheceu\" disseram Instagram ou Facebook. Aplicado à receita de serviço de R$ 187.655,60: R$ 59.580,65 ÷ R$ 14.712,31 investido = 4.05x.",
+      "calculo": "31.69% dos 568 clientes que responderam \"como nos conheceu\" disseram Instagram ou Facebook. Aplicado à receita de serviço de R$ 188.128,60: R$ 59.617,95 ÷ R$ 14.712,31 investido = 4.05x.",
       "confianca": "Media — cobertura de 66.7% das fichas. \"Instagram\" no Trinks não separa pago de orgânico — parte da receita atribuída pode ter vindo do perfil, não do anúncio.",
       "_fonte": "scripts/funil_roas.py (automático)"
     },
     "cenarios_roas": [
       {
-        "cenario": "Piso — só o que foi medido (180 cliente(s) de 567)",
+        "cenario": "Piso — só o que foi medido (180 cliente(s) de 568)",
         "receita_atribuida": 36866.5,
         "roas": 2.51
       },
       {
-        "cenario": "📊 Instagram + Facebook (31.75% de quem respondeu)",
-        "receita_atribuida": 59580.65,
+        "cenario": "📊 Instagram + Facebook (31.69% de quem respondeu)",
+        "receita_atribuida": 59617.95,
         "roas": 4.05,
         "recomendado": true
       },
       {
-        "cenario": "Digital amplo (42.86%)",
-        "receita_atribuida": 80429.19,
+        "cenario": "Digital amplo (42.78%)",
+        "receita_atribuida": 80481.42,
         "roas": 5.47
       },
       {
@@ -10683,10 +10692,10 @@
     ],
     "atribuicao_medida": {
       "fonte": "Trinks · campo comoNosConheceu, todos os clientes desde a abertura",
-      "coorte": 850,
-      "responderam": 567,
+      "coorte": 851,
+      "responderam": 568,
       "cobertura_pct": 66.7,
-      "resumo": "567 de 850 clientes informaram o canal na recepção; 31.75% vieram de Instagram/Facebook.",
+      "resumo": "568 de 851 clientes informaram o canal na recepção; 31.69% vieram de Instagram/Facebook.",
       "mix": [
         {
           "canal": "Instagram",
@@ -10695,8 +10704,8 @@
         },
         {
           "canal": "Outdoor",
-          "n": 103,
-          "share_pct": 18.2
+          "n": 104,
+          "share_pct": 18.3
         },
         {
           "canal": "Passou Em Frente",

@@ -11115,25 +11115,25 @@
     "impressoes": 613247,
     "clicks": 6860,
     "conversas_msg": 842,
-    "novos_clientes_trinks": 124,
+    "novos_clientes_trinks": 123,
     "cpa_msg": 7.91,
     "cac_real": null,
     "apuracao_automatica": {
-      "gerado_em": "2026-12-10T08:50:53-03:00",
-      "janela": "desde a abertura (2026-09-25 a 2026-12-10 · 75 dias operados)",
+      "gerado_em": "2026-12-10T18:05:05-03:00",
+      "janela": "desde a abertura (2026-09-25 a 2026-12-10 · 76 dias operados)",
       "metodo": "Receita de serviço do Trinks × fatia de clientes que disseram Instagram/Facebook em \"como nos conheceu\", dividido pela verba de mídia. Não é ROAS da Meta: a Meta não tem evento de valor nesta conta.",
       "investimento": 6679.62,
-      "receita_servico_total": 53143.1,
+      "receita_servico_total": 53302.1,
       "atribuicao": {
         "cobertura_pct": 46.0,
         "respondentes": 114,
         "receita_respondida": 22468.3,
         "sem_resposta_clientes": 134,
-        "sem_resposta_receita": 30674.8
+        "sem_resposta_receita": 30833.8
       },
       "meta_share_respondentes_pct": 16.67,
       "receita_atribuida_medida": 4368.5,
-      "receita_atribuida_extrapolada": 8858.95,
+      "receita_atribuida_extrapolada": 8885.46,
       "roas_medido": 0.65,
       "roas_extrapolado": 1.33,
       "confianca": "Baixa",
@@ -11145,32 +11145,32 @@
         },
         {
           "cenario": "📊 Instagram + Facebook (16.67% de quem respondeu)",
-          "receita_atribuida": 8858.95,
+          "receita_atribuida": 8885.46,
           "roas": 1.33,
           "recomendado": true
         },
         {
           "cenario": "Digital amplo (25.44%)",
-          "receita_atribuida": 13519.6,
-          "roas": 2.02
+          "receita_atribuida": 13560.05,
+          "roas": 2.03
         },
         {
           "cenario": "Teto absurdo — os 134 sem resposta todos da Meta",
-          "receita_atribuida": 35043.3,
-          "roas": 5.25
+          "receita_atribuida": 35202.3,
+          "roas": 5.27
         }
       ],
       "ressalvas": [
         "\"Instagram\" no Trinks não separa pago de orgânico — parte da receita atribuída pode ter vindo do perfil, não do anúncio.",
-        "134 cliente(s) não disseram de onde vieram, carregando R$ 30.674,80. O cenário recomendado espalha esses no mesmo mix de quem respondeu.",
+        "134 cliente(s) não disseram de onde vieram, carregando R$ 30.833,80. O cenário recomendado espalha esses no mesmo mix de quem respondeu.",
         "A verba inclui campanha de vaga e post impulsionado, que nunca tentaram trazer cliente. Veja `meta_ads.vagas_30d` e `top_campanhas_30d` para separar."
       ]
     },
-    "janela_contadores": "desde a abertura (2026-09-25 a 2026-12-10 · 75 dias operados)",
+    "janela_contadores": "mídia: últimos 90 dias da Meta · clientes novos: aba anual do Trinks (o ROAS usa outra janela, ver apuracao_automatica.janela)",
     "nota_cac": "Não existe CAC real: nem todo cliente novo veio de mídia e o salão não tem agendamento online que ligue o anúncio à visita. O que existe é o custo por conversa, acima, e o ROAS atribuído no balcão.",
     "roas_estimado": {
       "valor": 1.33,
-      "calculo": "16.67% dos 114 clientes que responderam \"como nos conheceu\" disseram Instagram ou Facebook. Aplicado à receita de serviço de R$ 53.143,10: R$ 8.858,95 ÷ R$ 6.679,62 investido = 1.33x.",
+      "calculo": "16.67% dos 114 clientes que responderam \"como nos conheceu\" disseram Instagram ou Facebook. Aplicado à receita de serviço de R$ 53.302,10: R$ 8.885,46 ÷ R$ 6.679,62 investido = 1.33x.",
       "confianca": "Baixa — cobertura de 46.0% das fichas. \"Instagram\" no Trinks não separa pago de orgânico — parte da receita atribuída pode ter vindo do perfil, não do anúncio.",
       "_fonte": "scripts/funil_roas.py (automático)"
     },
@@ -11182,19 +11182,19 @@
       },
       {
         "cenario": "📊 Instagram + Facebook (16.67% de quem respondeu)",
-        "receita_atribuida": 8858.95,
+        "receita_atribuida": 8885.46,
         "roas": 1.33,
         "recomendado": true
       },
       {
         "cenario": "Digital amplo (25.44%)",
-        "receita_atribuida": 13519.6,
-        "roas": 2.02
+        "receita_atribuida": 13560.05,
+        "roas": 2.03
       },
       {
         "cenario": "Teto absurdo — os 134 sem resposta todos da Meta",
-        "receita_atribuida": 35043.3,
-        "roas": 5.25
+        "receita_atribuida": 35202.3,
+        "roas": 5.27
       }
     ],
     "atribuicao_medida": {

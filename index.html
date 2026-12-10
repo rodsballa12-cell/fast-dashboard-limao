@@ -10532,12 +10532,12 @@ function renderMidias(soNota){
         <div style="font-size:10.5px;color:var(--warn);margin-top:4px">⚠️ A taxa de atribuição de ${nb(sMeta*100)}% foi medida em todos os clientes desde a abertura e aplicada aqui. Quem respondeu "Instagram" não separa pago de orgânico.${dias < 14 ? ' Em janela curta, poucos clientes fazem o número balançar muito.' : ''}</div>
       </div>` : ''}
 
-      <h2 style="margin-top:20px;font-size:14px">🔧 Como destravar cada etapa</h2>
+      ${(funil.como_destravar_cada_etapa||[]).length ? `<h2 style="margin-top:20px;font-size:14px">🔧 Como destravar cada etapa</h2>
       <div style="display:grid;gap:6px;margin-top:8px">
-        ${(funil.como_destravar_cada_etapa||[]).map(d=>`<div style="padding:10px 12px;background:var(--surface-2);border-radius:6px;font-size:12px">
+        ${funil.como_destravar_cada_etapa.map(d=>`<div style="padding:10px 12px;background:var(--surface-2);border-radius:6px;font-size:12px">
           <strong>Etapa ${d.etapa}:</strong> <span style="color:var(--ink-2)">${d.acao}</span>
         </div>`).join('')}
-      </div>
+      </div>` : ''}
     </section>`;
   }
 

@@ -216,7 +216,17 @@ def aplicar(mid, ap, topo):
     # `etapas` de agosto e `periodo: "Agosto/2026"`; enfiar contadores de 90
     # dias ali deixaria duas janelas diferentes no mesmo bloco, que e
     # justamente como se le um numero errado sem perceber.
-    if not fc.get("etapas"):
+    # 10/12/2026: o snapshot de agosto (etapas, trinks_ago_mtd, aviso...) ficou
+    # 103 dias na vitrine e era lido como atual pela rotina de marketing e pelo
+    # outro assistente. O card do painel ja monta o funil ao vivo pela janela;
+    # o snapshot vai uma vez para o arquivo e o bloco passa a ter so dado diario.
+    arq = fc.setdefault("_curado_arquivado", {})
+    for k in ("periodo", "trinks_ago_mtd", "etapas", "aviso_frescor",
+              "nota_setembro", "como_destravar_cada_etapa"):
+        v = fc.pop(k, None)
+        if v and k not in arq:
+            arq[k] = v
+    if not fc.get("etapas"):  # sempre verdade agora: as etapas foram arquivadas
         fc.update(topo)
         if fc.get("mensagem"):
             fc.pop("mensagem")
@@ -303,13 +313,17 @@ def main() -> int:
         j90 = ((mid.get("meta_ads") or {}).get("por_periodo") or {}).get("90d") or {}
         nvr = (dash["abas"]["anual"].get("novos_vs_recorr") or {}).get("novos") or {}
         conv = j90.get("conversas_msg") or 0
+        # Sem a janela de 90d da Meta, null e nao zero: zero com cara de dado.
+        sem90 = not j90
         topo = {
-            "janela_contadores": ap["janela"],
-            "gasto": round(float(j90.get("gasto") or 0), 2),
-            "impressoes": j90.get("impressoes") or 0,
-            "clicks": j90.get("cliques") or j90.get("clicks") or 0,
-            "conversas_msg": conv,
-            "novos_clientes_trinks": nvr.get("clientes") or 0,
+            "janela_contadores": ("mídia: últimos 90 dias da Meta · clientes novos: "
+                                  "aba anual do Trinks (o ROAS usa outra janela, "
+                                  "ver apuracao_automatica.janela)"),
+            "gasto": None if sem90 else round(float(j90.get("gasto") or 0), 2),
+            "impressoes": None if sem90 else j90.get("impressoes") or 0,
+            "clicks": None if sem90 else j90.get("cliques") or j90.get("clicks") or 0,
+            "conversas_msg": None if sem90 else conv,
+            "novos_clientes_trinks": nvr.get("clientes"),
             "cpa_msg": (round(float(j90.get("gasto") or 0) / conv, 2) if conv else None),
             "cac_real": None,
             "nota_cac": ("Não existe CAC real: nem todo cliente novo veio de "
