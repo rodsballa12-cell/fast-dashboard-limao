@@ -2797,7 +2797,8 @@ function renderBalcaoUnificado(container_id, bv, cats, catsAno, kpisPeriodo, kpi
 
   // === TABELA POR PESSOA ===
   const linhas = (bv && bv.por_janela && bv.por_janela[janela]) || [];
-  const ehRecepcao = l => /recep/i.test(l.funcao || '');
+  // A meta e a comissão da recepção são da Escova; no consolidado não valem para o Spa.
+  const ehRecepcao = l => /recep/i.test(l.funcao || '') && l._unidade !== 'spa';
   const naoIdent = linhas.filter(l => !l.identificado);
   // Meta pessoal (só pacote + produto — retoque nao rastreavel por pessoa)
   const metaPessoal = ((porRec.pacotes||0) + (porRec.produtos||0)) * esc;
@@ -2833,7 +2834,7 @@ function renderBalcaoUnificado(container_id, bv, cats, catsAno, kpisPeriodo, kpi
     }
     return `<tr>
       <td style="white-space:nowrap">${l.identificado ? '' : '⚠ '}<strong>${l.nome}</strong>
-        <div style="color:var(--ink-3);font-size:10.5px">${l.funcao || '—'}</div></td>
+        <div style="color:var(--ink-3);font-size:10.5px">${l.funcao || '—'}${l._unidade === 'spa' ? ' · Spa' : l._unidade === 'ambas' ? ' · Escova e Spa' : ''}</div></td>
       <td style="text-align:right">${l.pacotes_n || '·'}<div style="color:var(--ink-3);font-size:10.5px">${l.pacotes_v ? brl0(l.pacotes_v) : ''}</div></td>
       <td style="text-align:right">${l.produtos_n || '·'}<div style="color:var(--ink-3);font-size:10.5px">${l.produtos_v ? brl0(l.produtos_v) : ''}</div></td>
       <td style="text-align:right;font-weight:600">${brl0(l.total_v)}</td>
