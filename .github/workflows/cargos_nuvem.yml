@@ -55,6 +55,10 @@ on:
         description: 'Cargo (memoria, marketing, financeiro, relacionamento, pessoas, operacao-diaria, conselho)'
         required: true
         default: 'conselho'
+      dia:
+        description: 'Dia de referência AAAA-MM-DD (vazio = hoje). A reserva das 06h15 manda o dia de ontem.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -71,6 +75,8 @@ jobs:
     steps:
       - name: Qual cargo
         id: qual
+        env:
+          DIA_PEDIDO: ${{ github.event.inputs.dia }}
         run: |
           case "${{ github.event.schedule }}" in
             '7 7 * * *'|'37 9 * * *')    a=memoria ;;
@@ -91,6 +97,9 @@ jobs:
             if [ $((10#$hora)) -ge 8 ]; then pula=sim; fi
             if [ $((10#$hora)) -lt 12 ]; then dia=$(TZ=America/Sao_Paulo date -d yesterday +%F); fi
           fi
+          # 10/12/2026: a reserva de nuvem (tarefa do Claude às 06h15) dispara à mão
+          # para refazer a madrugada de ONTEM, porque o cron daqui chega 9–16 h atrasado.
+          if [[ "$DIA_PEDIDO" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then dia="$DIA_PEDIDO"; fi
           echo "agente=$a" >> "$GITHUB_OUTPUT"
           echo "dia=$dia" >> "$GITHUB_OUTPUT"
           echo "pula=$pula" >> "$GITHUB_OUTPUT"
