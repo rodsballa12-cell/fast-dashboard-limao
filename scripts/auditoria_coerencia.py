@@ -891,6 +891,12 @@ def conferir_balcao_consolidado(achados, dash):
         achados.append(("erro", f"Quem vendeu pacote e produto no ano: Escova R$ {esc:,.2f} + Spa R$ {spa:,.2f} "
                                 f"não dá o consolidado (R$ {cons:,.2f})."))
 
+    # Sem esta parte o painel volta a comparar a venda das duas lojas com a meta só da Escova.
+    for nome, aba in ((dash["consolidado"] or {}).get("abas") or {}).items():
+        if "categorias" not in (aba.get("_escova") or {}):
+            achados.append(("erro", f"Consolidado {nome}: falta a venda só da Escova (`_escova`); "
+                                    "metas de pacotes e produtos contariam o Spa junto."))
+
 
 def conferir_taxa_comissao(achados):
     """Categoria sem taxa cadastrada cai no padrao de 30% em silencio.

@@ -1234,6 +1234,22 @@ def consolidar_balcao(c, esc, spa):
     c["balcao_vendedor"] = {**esc["balcao_vendedor"], "por_janela": por_janela}
 
 
+def anexar_parte_escova(c, esc):
+    """Pacotes, produtos e retoque têm meta só na Escova (Rodrigo, 11/12/2026).
+
+    O painel compara essas metas com a venda da Escova, guardada aqui por janela,
+    e mostra a do Spa à parte. Somadas, pacotes davam 82% no ano em vez de 63%.
+    """
+    for nome, aba in c["abas"].items():
+        origem = esc["abas"][nome]
+        aba["_escova"] = {
+            **{k: origem.get(k) for k in ("categorias", "descontos", "pacotes_por_categoria", "pacotes_sem_categoria_v")},
+            "kpis": {k: origem["kpis"].get(k) for k in ("atend_fin", "dias_op")},
+            "realizado": origem["meta"].get("realizado"),
+            "projecao": origem["meta"].get("projecao"),
+        }
+
+
 def main():
     if not os.path.exists(ESC):
         raise SystemExit("Escova payload não existe.")
@@ -1250,6 +1266,7 @@ def main():
     corrigir_historico_consolidado(consolidado, escova, spa)
     corrigir_meses_consolidado(consolidado, escova, spa)
     anexar_lado_a_lado(consolidado, escova, spa)
+    anexar_parte_escova(consolidado, escova)
     anexar_cadastro_consolidado(consolidado, escova, spa)
     anexar_migracao_cruzada(consolidado, escova, spa)
     corrigir_pessoas_unicas(consolidado, escova, spa)
