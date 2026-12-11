@@ -1729,6 +1729,19 @@ function renderCategoriasSimples(container_id, titulo, meta_valor, meta_realizad
   </div>`;
 }
 
+// Plano da franqueadora na escala do período. No consolidado, pacotes, produtos e retoque são
+// metas só da Escova: escalam pela meta da Escova, e a do Spa entra cheia em serviços gerais.
+// Pela meta somada das lojas, a mesma venda dava 41% na Escova e 47,6% aqui (11/12/2026).
+function franqNoPeriodo(mf, meta){
+  const mes = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
+  const spaMes = mf._spa_total_rateado || 0;
+  if(!spaMes || !meta._meta_escova) return {mf, esc: mes ? (meta.meta||0)/mes : 0};
+  const esc = meta._meta_escova / (mes - spaMes);
+  const cat = mf.categorias_mensal;
+  return {esc, mf: {...mf, categorias_mensal: {...cat,
+    servicos_gerais: cat.servicos_gerais - spaMes + (meta._meta_spa||0)/esc}}};
+}
+
 function renderCategoriasMeta(container_id, titulo, categorias, meta_valor, meta_realizado, meta_projecao, metas_franq, escala, categoria_native, categoria_native_ref, pacotes_por_categoria, pacotes_sem_categoria_v, pacotes_por_categoria_ref, pacotes_sem_categoria_v_ref, descontos, unidade_config){
   // Rota simplificada para unidades sem plano de franqueadora (SPA).
   const uc = unidade_config || {};
@@ -4607,9 +4620,7 @@ function renderAnual(data){
   if(a.meta && a.meta.meta) renderMetaProgress('per-meta','Meta Anual 2026',a.meta,'Projeção · realizado meses fechados + meta mensal restante', null, null, 'anual');
   renderTicketMeta('per-ticket-meta', 'ano', k, 'anual');
   {
-    const mf = data.metas_franqueadora || {};
-    const mm = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
-    const esc = mm ? (a.meta.meta||0) / mm : 0;
+    const {mf, esc} = franqNoPeriodo(data.metas_franqueadora || {}, a.meta);
     renderCategoriasMeta('per-categorias','2026',a.categorias,a.meta.meta||0,k.caixa,a.meta.projecao||0, mf, esc, a.categoria_native, a.categoria_native, a.pacotes_por_categoria, a.pacotes_sem_categoria_v, a.pacotes_por_categoria, a.pacotes_sem_categoria_v, a.descontos, data.unidade_config);
     renderBalcaoUnificado('per-balcao', data.balcao_vendedor, a.categorias, a.categorias, k, k, mf, esc, 'ano', (CONFIG||{}).plano_comissao_recepcao, undefined, a);
   }
@@ -4736,10 +4747,9 @@ function renderMensal(data){
   renderTicketMeta('per-ticket-meta', 'mês', k, 'mensal');
   renderUtilizacao('per-utilizacao', 'mês', k, m, data.unidade_config);
   {
-    const mf = data.metas_franqueadora || {};
-    const mm = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
-    renderCategoriasMeta('per-categorias','mês',m.categorias,m.meta.meta,m.meta.realizado,m.meta.projecao, mf, (mm ? m.meta.meta/mm : 0), m.categoria_native, (data.abas.anual||{}).categoria_native, m.pacotes_por_categoria, m.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, m.descontos, data.unidade_config);
-    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, m.categorias, (data.abas.anual||{}).categorias, m.kpis, (data.abas.anual||{}).kpis, mf, (mm ? m.meta.meta/mm : 0), 'mes', (CONFIG||{}).plano_comissao_recepcao, m.meta.dias_restantes, m);
+    const {mf, esc} = franqNoPeriodo(data.metas_franqueadora || {}, m.meta);
+    renderCategoriasMeta('per-categorias','mês',m.categorias,m.meta.meta,m.meta.realizado,m.meta.projecao, mf, esc, m.categoria_native, (data.abas.anual||{}).categoria_native, m.pacotes_por_categoria, m.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, m.descontos, data.unidade_config);
+    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, m.categorias, (data.abas.anual||{}).categorias, m.kpis, (data.abas.anual||{}).kpis, mf, esc, 'mes', (CONFIG||{}).plano_comissao_recepcao, m.meta.dias_restantes, m);
   }
 
   // CONSOLIDAÇÃO C · Novos vs Recorr agora só em Clientes
@@ -4772,10 +4782,9 @@ function renderSemanal(data){
   // do topo (Faturamento com delta_pct, Visitas com delta_pct, Ticket delta).
   renderUtilizacao('per-utilizacao', 'semana', k, s, data.unidade_config);
   {
-    const mf = data.metas_franqueadora || {};
-    const mm = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
-    renderCategoriasMeta('per-categorias','semana',s.categorias,s.meta.meta,s.meta.realizado,s.meta.projecao, mf, (mm ? s.meta.meta/mm : 0), s.categoria_native, (data.abas.anual||{}).categoria_native, s.pacotes_por_categoria, s.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, s.descontos, data.unidade_config);
-    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, s.categorias, (data.abas.anual||{}).categorias, s.kpis, (data.abas.anual||{}).kpis, mf, (mm ? s.meta.meta/mm : 0), 'semana', (CONFIG||{}).plano_comissao_recepcao, s.meta.dias_restantes, s);
+    const {mf, esc} = franqNoPeriodo(data.metas_franqueadora || {}, s.meta);
+    renderCategoriasMeta('per-categorias','semana',s.categorias,s.meta.meta,s.meta.realizado,s.meta.projecao, mf, esc, s.categoria_native, (data.abas.anual||{}).categoria_native, s.pacotes_por_categoria, s.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, s.descontos, data.unidade_config);
+    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, s.categorias, (data.abas.anual||{}).categorias, s.kpis, (data.abas.anual||{}).kpis, mf, esc, 'semana', (CONFIG||{}).plano_comissao_recepcao, s.meta.dias_restantes, s);
   }
   // CONSOLIDAÇÃO C · Novos vs Recorr agora só em Clientes
   renderRentabilidade('per-rentabilidade', '💰 Rentabilidade · R$/hora da semana', 'onde priorizar equipe pra render mais no fim de semana', s.rentabilidade_hora || []);
@@ -4807,10 +4816,9 @@ function renderDiario(data){
   renderTicketMeta('per-ticket-meta', 'hoje', k, 'diario');
   renderUtilizacao('per-utilizacao', 'hoje', k, d, data.unidade_config);
   {
-    const mf = data.metas_franqueadora || {};
-    const mm = mf.meta_mensal_total || 0;  // sem meta da franqueadora: escala 0, nunca um número inventado
-    renderCategoriasMeta('per-categorias','hoje',d.categorias,d.meta.meta,d.meta.realizado,d.meta.projecao, mf, (mm ? d.meta.meta/mm : 0), d.categoria_native, (data.abas.anual||{}).categoria_native, d.pacotes_por_categoria, d.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, d.descontos, data.unidade_config);
-    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, d.categorias, (data.abas.anual||{}).categorias, d.kpis, (data.abas.anual||{}).kpis, mf, (mm ? d.meta.meta/mm : 0), 'dia', (CONFIG||{}).plano_comissao_recepcao, undefined, d);
+    const {mf, esc} = franqNoPeriodo(data.metas_franqueadora || {}, d.meta);
+    renderCategoriasMeta('per-categorias','hoje',d.categorias,d.meta.meta,d.meta.realizado,d.meta.projecao, mf, esc, d.categoria_native, (data.abas.anual||{}).categoria_native, d.pacotes_por_categoria, d.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, d.descontos, data.unidade_config);
+    renderBalcaoUnificado('per-balcao', data.balcao_vendedor, d.categorias, (data.abas.anual||{}).categorias, d.kpis, (data.abas.anual||{}).kpis, mf, esc, 'dia', (CONFIG||{}).plano_comissao_recepcao, undefined, d);
   }
   renderRentabilidade('per-rentabilidade', '💰 Rentabilidade · R$/hora HOJE', 'sinal em tempo real do mix — dá pra empurrar serviço mais rentável no restante do dia', d.rentabilidade_hora || []);
   // Escala do dia (heatmap dow×hora) — hoje sem curva agregada (1 dia so nao faz media)

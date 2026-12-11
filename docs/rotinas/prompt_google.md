@@ -1,4 +1,4 @@
-# Prompt da rotina do Google Business — v2 (Escova + Spa)
+# Prompt da rotina do Google Business — v3 (Escova + Spa)
 
 > **Regra do Rodrigo (02/12/2026): roda SEMPRE nas duas lojas.** O Spa tem
 > Google Business ativo desde 15/10/2026, mas a v1 desta rotina só atualizava a
@@ -24,18 +24,27 @@ não existir na sessão, pare, não invente número, não commite e diga isso na
    A primeira linha de `data` é o cabeçalho.
 2. Avaliações:
    `data_query(ds_id="GMB", ds_accounts=[<location_id>], fields=["total_review_count","total_review_star_rating"], date_range_type="last_30_days", settings={"report_type":"ReviewsTotals"})` → `[count, avg_rating]`.
-3. Grave no bloco `google_business` do arquivo da loja (preserve todas as outras chaves do bloco e do arquivo):
-   - `serie_diaria_30d`: lista de dicts por dia (`actions_driving_directions` vira `actions_directions`). A chave do dia é **`data`**, nunca `date` (`date` é só o nome do campo na consulta): com `date` o painel inteiro deixava de abrir (11/12/2026);
-   - `kpis_30d`: soma de cada métrica + `taxa_conversao_pct = round(actions_total / max(views_total,1) * 100, 2)`;
-   - `rating = {"estrelas_media": round(avg,1), "reviews_total": int(count)}`;
-   - `location_id` = o da tabela acima; `conectado_em` = hoje em BRT (ISO);
-   - `atualizado_em` = agora em BRT (ISO com segundos);
-   - `_fonte_refresh = "Claude Code Remote (Routine) + Supermetrics MCP · diário automático"`.
-   Salve com `json.dump(indent=2, ensure_ascii=False)`.
+3. Junte as duas respostas num arquivo temporário por loja (fora do repositório), com o
+   campo `data` de cada resposta **sem alterar nada**, cabeçalho incluído:
+   `{"location_id": "<o da tabela acima>", "performance": [[cabeçalho],[linha]...], "reviews": [[cabeçalho],[total, media]]}`
+4. Grave com o script, uma vez por loja (é ele que sabe em que arquivo salvar):
 
-**Não mexa no `gerado_em` do topo do arquivo.** Ele é o carimbo dos anúncios da Meta:
+   ```bash
+   python3 scripts/refresh_google.py --unidade escova --de-arquivo /tmp/google_escova.json
+   python3 scripts/refresh_google.py --unidade spa --de-arquivo /tmp/google_spa.json
+   ```
+
+**Não grave o JSON à mão nem escreva script avulso** (11/12/2026). O script corta os dias
+que o Google ainda não fechou, acumula o histórico (`serie_hist`, `reviews_hist`) e grava
+`dados_ate`. Feito à mão, o histórico ficava dias para trás, dia sem dado entrava como zero
+e, com a chave `date` no lugar de `data`, o painel inteiro deixava de abrir.
+
+**Não mexa no `gerado_em` do topo do arquivo** (o script já não mexe). Ele é o carimbo dos anúncios da Meta:
 o fluxo `midias_refresh.yml` pula a coleta quando as três unidades estão com a data de
 hoje. Se o Google carimbar, o painel passa a dizer que os anúncios estão em dia sem estarem.
+
+O script para sem gravar se a conta for de outra loja, se faltar bloco ou se as colunas vierem diferentes.
+Nesse caso refaça a consulta; não ajuste o cabeçalho para passar.
 
 Se uma loja falhar, grave a outra, commite e diga na resposta qual ficou para trás e por quê.
 

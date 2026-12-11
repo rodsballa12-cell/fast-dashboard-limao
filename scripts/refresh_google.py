@@ -28,8 +28,10 @@ CLI:
 
 Rotina diaria do Claude (sem chave de API): a sessao busca os dados pelo
 Supermetrics MCP (Performance + ReviewsTotals, GMB), grava num JSON
-{"performance": [[header],[linha]...], "reviews": [[header],[total, media]]}
-e roda `python scripts/refresh_google.py --de-arquivo <json>`. NAO escrever
+{"location_id": "...", "performance": [[header],[linha]...],
+ "reviews": [[header],[total, media]]}
+e roda `python scripts/refresh_google.py --unidade <loja> --de-arquivo <json>`,
+uma vez por loja. NAO escrever
 script avulso: este modo corta os dias finais que o Google ainda nao fechou
 (zeros de atraso, nao de movimento), grava `dados_ate` e carimba a fonte.
 Se a leitura vier de "copia guardada" (nota do MCP), refaca com datas custom.
@@ -67,6 +69,15 @@ CAMPOS_PERF = [
     "views_search_desktop", "views_search_mobile", "views_maps_desktop", "views_maps_mobile",
 ]
 CAMPOS_REVIEWS = ["total_review_count", "total_review_star_rating"]
+
+# Cabecalho que o Supermetrics MCP devolve para os campos acima, na mesma ordem.
+CAB_PERF = [
+    "Date", "Total views", "Views on Maps", "Views on Search",
+    "Total actions", "Website visits", "Phone calls",
+    "Directions requests", "Messages",
+    "Views on Search (Desktop)", "Views on Search (Mobile)", "Views on maps (Desktop)", "Views on maps (Mobile)",
+]
+CAB_REVIEWS = ["Total review count", "Avg. overall star rating"]
 
 
 # ---------------------------------------------------------------------------
@@ -183,6 +194,18 @@ def _ler_entrada(entrada: dict) -> tuple[list[dict], dict]:
 # ---------------------------------------------------------------------------
 # Merge no arquivo
 # ---------------------------------------------------------------------------
+
+def _conferir_entrada(entrada: dict, loc_id: str) -> None:
+    """Para antes de gravar: a leitura e por posicao, coluna trocada viraria numero errado."""
+    if entrada.get("location_id") != loc_id:
+        raise SystemExit(f"ERRO: arquivo e da conta {entrada.get('location_id')}, a loja pedida e {loc_id}. Nada gravado.")
+    for bloco, campos, cab in (("performance", CAMPOS_PERF, CAB_PERF), ("reviews", CAMPOS_REVIEWS, CAB_REVIEWS)):
+        linhas = entrada.get(bloco) or []
+        if len(linhas) < 2:
+            raise SystemExit(f"ERRO: '{bloco}' sem dados. Nada gravado.")
+        if linhas[0] not in (cab, campos):
+            raise SystemExit(f"ERRO: colunas inesperadas em '{bloco}': {linhas[0]}. Nada gravado.")
+
 
 def _cortar_atraso(serie: list[dict]) -> tuple[list[dict], int]:
     """Tira do fim da serie os dias que o Google ainda nao fechou.
@@ -329,7 +352,7 @@ def main() -> int:
             entrada = json.load(f)
         os.environ["GBP_FONTE"] = "mcp"
         if not args.unidade:
-            args.unidade = "escova"  # o MCP e consultado por conta; Spa nao tem GBP ainda
+            ap.error("--de-arquivo exige --unidade: cada arquivo traz os dados de uma loja so")
     elif not api_key:
         print("ERRO: SUPERMETRICS_API_KEY nao definido")
         return 1
@@ -370,6 +393,7 @@ def main() -> int:
 
         print(f"  location: {loc_id}")
         if entrada is not None:
+            _conferir_entrada(entrada, loc_id)
             serie, reviews = _ler_entrada(entrada)
         else:
             serie = _fetch_performance(loc_id, api_key, team_id)
@@ -380,7 +404,8 @@ def main() -> int:
             continue
 
         updated, resumo = _merge(base, serie, reviews, loc_id, loc_nome)
-        updated["gerado_em"] = datetime.now(BRT).isoformat(timespec="seconds")
+        # `gerado_em` do topo e o carimbo da Meta: o midias_refresh.yml pula a coleta por ele.
+        updated["google_business"]["atualizado_em"] = datetime.now(BRT).isoformat(timespec="seconds")
 
         print(f"  resumo: {resumo}")
         if args.dry_run:
@@ -391,7 +416,8 @@ def main() -> int:
         total_atualizadas += 1
 
     print(f"\n[done] {total_atualizadas}/{len(unidades_run)} unidades atualizadas")
-    return 0
+    # So no modo da rotina: no midias_refresh.yml um erro aqui barraria o commit da Meta.
+    return 1 if entrada is not None and not total_atualizadas else 0
 
 
 if __name__ == "__main__":
