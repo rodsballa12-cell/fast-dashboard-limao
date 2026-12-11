@@ -6258,7 +6258,8 @@ async function load(showToast=false){
     if(FIN){ renderFinanceiro(); renderResumoDinheiro(); }   // a receita da DRE acompanha o Trinks
     // O funil de Mídias soma clientes novos do Trinks na janela escolhida:
     // quando o dado do Trinks chega depois, a aba precisa se redesenhar.
-    if(MID) renderMidias();
+    // Falha na aba Mídias não pode derrubar o painel inteiro (11/12/2026).
+    try{ if(MID) renderMidias(); }catch(e){ console.warn('mídias', e); }
     if(!window._tabsSet){ setupTabs(); window._tabsSet=true; }
     const dt=new Date(data.gerado_em);
     const ageMin=Math.floor((Date.now()-dt.getTime())/60000);
@@ -10713,18 +10714,24 @@ function renderConsolidadoMidias(){
   }
 }
 
+// A rotina do Google já gravou a série com "date" no lugar de "data" (11/12/2026).
+function normalizarSerieGoogle(m){
+  ((m && m.google_business && m.google_business.serie_diaria_30d) || []).forEach(x => { if(!x.data) x.data = x.date || ''; });
+  return m;
+}
+
 async function loadMidias(){
   if(UNIDADE_SEM_DADOS) return;  // placeholder mode
   try{
     const r = await fetchUnidade('midias_sociais.json');
     if(r.ok){
-      MID = await r.json();
+      MID = normalizarSerieGoogle(await r.json());
       MID_LOJAS = null;
       if(UNIDADE_ATIVA === 'consolidado'){
         try {
           const ff = window.fastFetchDados || fetch;
           const [re, rsp] = await Promise.all([ff('data/midias_sociais.json'), ff('data/spa/midias_sociais.json')]);
-          if(re.ok && rsp.ok) MID_LOJAS = {escova: await re.json(), spa: await rsp.json()};
+          if(re.ok && rsp.ok) MID_LOJAS = {escova: normalizarSerieGoogle(await re.json()), spa: normalizarSerieGoogle(await rsp.json())};
         } catch(e){ console.warn('mídias por loja indisponíveis', e); }
       }
       // Debug: registra qual JSON foi carregado (visivel na tag do HERO)

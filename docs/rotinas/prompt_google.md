@@ -25,7 +25,7 @@ não existir na sessão, pare, não invente número, não commite e diga isso na
 2. Avaliações:
    `data_query(ds_id="GMB", ds_accounts=[<location_id>], fields=["total_review_count","total_review_star_rating"], date_range_type="last_30_days", settings={"report_type":"ReviewsTotals"})` → `[count, avg_rating]`.
 3. Grave no bloco `google_business` do arquivo da loja (preserve todas as outras chaves do bloco e do arquivo):
-   - `serie_diaria_30d`: lista de dicts por dia (`actions_driving_directions` vira `actions_directions`);
+   - `serie_diaria_30d`: lista de dicts por dia (`actions_driving_directions` vira `actions_directions`). A chave do dia é **`data`**, nunca `date` (`date` é só o nome do campo na consulta): com `date` o painel inteiro deixava de abrir (11/12/2026);
    - `kpis_30d`: soma de cada métrica + `taxa_conversao_pct = round(actions_total / max(views_total,1) * 100, 2)`;
    - `rating = {"estrelas_media": round(avg,1), "reviews_total": int(count)}`;
    - `location_id` = o da tabela acima; `conectado_em` = hoje em BRT (ISO);
