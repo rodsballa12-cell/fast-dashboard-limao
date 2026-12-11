@@ -121,6 +121,11 @@ loja. No mesmo relatório, uma linha por loja:
 - **Resposta a story** chega como mensagem no Direct: conte junto das mensagens.
 - **Reclamação pública sem resposta** entra sempre em destaque, com a data.
 - Lead de mensagem **sem resposta há mais de 24 h**: destaque, com quantas horas.
+- **Resposta a cliente no WhatsApp e no Direct é do Mestre** (o outro assistente;
+  decisão do Rodrigo de 11/12/2026). Você não rascunha resposta. Lead sem resposta
+  no WhatsApp vira pendência "para o Mestre": a mensagem da cliente, transcrita,
+  vai só no resumo do dia em `Atendimento_DMs\Resumo_diario\` (OneDrive). No
+  briefing e em qualquer arquivo do repositório, só a contagem e a idade.
 - Se a rodada não rodou (PC desligado, Chrome sem login na Meta, permissão da
   página perdida), diga isso na primeira linha.
 
