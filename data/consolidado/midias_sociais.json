@@ -2278,6 +2278,86 @@
       ]
     },
     {
+      "data": "2026-10-27",
+      "hora": "22:30",
+      "tipo": "noturno",
+      "sincronizado_em": "2026-12-10T21:09:34-03:00",
+      "sincronizado_por": "auto (workflow conselho_sync.yml)",
+      "ata": "docs/atas/2026-10-27-conselho.md",
+      "mesa": {
+        "operacao": "atencao",
+        "financeiro": "critico",
+        "marketing": "atencao"
+      },
+      "decisoes": [
+        {
+          "n": 1,
+          "titulo": "Começar hoje as ligações aos 140 clientes sumidos. É a mesma decisão de 16/10 e de 22/10.",
+          "em_jogo": "faltam ~R$ 4 mil para a Escova bater outubro, e uma visita de cada sumido vale ~R$ 17 mil (conta de 22/10). É a única ação na mesa com tamanho para cobrir o buraco em 4 dias.",
+          "executor": null,
+          "status": "pendente",
+          "revisao_em": null,
+          "docs_decisao": "docs/decisoes/2026-10-27-conselho-comecar-hoje-as-ligacoes-aos-140-cliente.md"
+        },
+        {
+          "n": 2,
+          "titulo": "Devolver os olhos à empresa: recarregar o crédito das rotinas agendadas e abrir o cofre no PC.",
+          "em_jogo": "o sábado 24 (R$ 6.864 de meta) e os 4 dias que fecham outubro (~R$ 13 mil de meta) estão passando sem leitura.",
+          "executor": null,
+          "status": "pendente",
+          "revisao_em": null,
+          "docs_decisao": "docs/decisoes/2026-10-27-conselho-devolver-os-olhos-a-empresa-recarregar-o.md"
+        },
+        {
+          "n": 3,
+          "titulo": "Dizer quanto há de verdade na conta XP, com a Reserva incluída.",
+          "em_jogo": "com R$ 1.676 nas contas, R$ 54 mil a receber e outubro rumo a −R$ 17 mil, esse número decide se novembro é questão de prazo ou se vai faltar dinheiro.",
+          "executor": null,
+          "status": "pendente",
+          "revisao_em": null,
+          "docs_decisao": "docs/decisoes/2026-10-27-conselho-dizer-quanto-ha-de-verdade-na-conta-xp-c.md"
+        }
+      ],
+      "cruzamentos_chave": [],
+      "sem_dono": [
+        "Quanto entrou de 24 a 27/10 → **cofre** (a chave só existe no PC e nas Actions).",
+        "Extrato Stone depois de 16/10 (Escova) e 19/10 (Spa) → o senhor exporta o CSV, e o PC roda `stone_local.py`.",
+        "DRE depois de 20/10 → **Excel**, só no PC.",
+        "Pendências com a franqueadora (SULTS) → só no PC.",
+        "A mensagem aos sumidos saiu? → fila do WhatsApp trancada no cofre, ou a gerente responde.",
+        "Situação da Erika → Pessoas, com o senhor (aberta há 9 dias).",
+        "Escala por dia da semana (`densidade_dow.py`) → não rodou, porque lê o cache trancado.",
+        "⏰ Revisão vencida (5):**",
+        "Conselho 14/09: App Meta* (venceu 14/10): ninguém registrou o desfecho.",
+        "Migrar as duas unidades para o WhatsApp Cloud API* (venceu 14/10): nada indica que saiu. O WhatsApp segue sem envio automático.",
+        "Clientes sumindo: canal manual com dono e meta diária* (venceu 23/10): sem sinal de início. Volta como a Decisão 1.",
+        "Spa: confirmar se a mídia roda e nomear responsável* (venceu 23/10): **a mídia roda** (R$ 31–42/dia até 25/10). O responsável segue sem nome.",
+        "Spa usa o número da Escova, separar após 30 dias* (venceu 25/10): os 30 dias passaram em 24/10 e ninguém sabe se separou.",
+        "🔁 Parecem repetição:** são três cartões para a mesma pergunta, o saldo real da XP: 23/09, 06/10 e 07/10. **O de 07/10 vence**, e os outros dois fecham como SUPERADA. O de 06/10 (antecipar a Stone só depois de ver o saldo) depende da mesma resposta. Volta como a Decisão 3.",
+        "📋 Tocadas hoje:**",
+        "Caixa: R$ 1.436 na conta contra R$ 32.229 de custo fixo* (10 dias, Escova): é a Decisão 3.",
+        "Realocar a verba de vaga e dos posts impulsionados* (4 dias, R$ 1.481): o COMBO SEMANAL segue ligado, com R$ 16/dia reservados, e **sem gastar desde 08/10**.",
+        "Aprovar a mensagem aos 140 sumidos* (5 dias): é a Decisão 1.",
+        "Recarregar o crédito das rotinas* (5 dias): é a Decisão 2.",
+        "",
+        "Faturamento:** o refresh das 13:40 rodou, mas o resultado continua no cofre. **Ainda não vejo nada de 24 a 27/10.** As rotinas dos departamentos seguem sem parecer, há 76 horas.",
+        "Mídia** (lida às 12:57): a Escova melhorou. Nos últimos 7 dias o custo por conversa foi **R$ 8,55, 13% menor** que na semana anterior, e de 24 a 26/10 vieram 37 conversas com R$ 262. O COMBO SEMANAL segue parado desde 08/10, mas ligado, com R$ 16/dia reservados.",
+        "Fato novo: proposta para o Colégio Del Rios, versão 5, FECHADA.** São 27 professoras e uma cesta de R$ 367,70 por professora: 2 escovas, 2 pés e mãos e 1 Renove-se. Dá **R$ 9.928 por mês de receita e R$ 4.079 de margem**. Os textos de envio estão prontos, mas **nada foi enviado**.",
+        "A proposta ocupa justamente a parte vazia da casa (Operação).** O plano é de segunda a quinta, os dias em que a Escova perdeu 26% dos clientes na semana passada e em que terça pesa só 5,8% do movimento. A cadeira de unha está a 6,3% de ocupação. A proposta não disputa espaço com o sábado: preenche o vazio.",
+        "A massagem é o gargalo, e esse problema já tem cartão aberto há 34 dias (Pessoas × Memória).** O plano pede 27 Renove-se por mês, 36% acima das 76 que o Spa fez. Isso depende de massoterapeuta, não de cadeira vazia. A decisão \"Definir e cadastrar quem atende no Spa\" (R$ 15 mil em jogo) segue aberta desde 23/09. **Antes de assinar três meses, essa decisão precisa fechar.**",
+        "O dinheiro à vista ajuda, mas cria uma dívida invisível (Financeiro).** Três meses pagos à vista dão R$ 29.784, o que é 92% de um mês de custo fixo da Escova, num caixa de R$ 1.676. Só que são sessões devidas, que não aparecem em lugar nenhum do painel. Se fechar, isso precisa virar linha no financeiro, senão novembro parece mais folgado do que é.",
+        "A margem de R$ 4.079 usa comissão presumida (Pessoas × Financeiro).** As taxas de 30/50/25% estão no cadastro de serviços, não no motor de comissão do Trinks, que continua desligado. É a mesma ressalva de sempre, e agora com R$ 49 mil por ano pendurados nela.",
+        "Contradição confirmada no Spa (Marketing).** A rodada das 12:57 repetiu, palavra por palavra, os alertas de 30/09 (\"a campanha parou\"). A série diária mostra gasto de R$ 31 a R$ 63 por dia até 27/10. **O alerta está preso, e a série vale.**",
+        "1. Del Rios: enviar a proposta, mas antes nomear quem faz a massagem.**",
+        "Em jogo:** R$ 9.928 por mês (R$ 119 mil por ano) e R$ 29.784 de caixa, se vierem 3 meses à vista.",
+        "Se nada for feito:** a proposta esfria. Se for assinada sem massoterapeuta garantida, a loja promete 27 sessões que não consegue entregar.",
+        "Quem executa:** o senhor envia (os textos estão prontos). Pessoas e o Spa confirmam a escala da massagem. Depois do sim, o Financeiro cria a linha de \"sessões devidas\".",
+        "2. Ligar para os 140 clientes sumidos.** Continua valendo o que estava na ata da manhã. Faltam ~R$ 4 mil para a Escova fechar outubro, e restam 4 dias. A pergunta segue de pé: a Natacha soube que era com ela?",
+        "3. Devolver os olhos à empresa.** Recarregar o crédito das rotinas e rodar o `/conselho` no PC. Isso continua sem resposta.",
+        "O saldo real da XP (decisão 3 da manhã) desce para as pendências. Continua aberto, e a resposta passa a decidir também o que fazer com o dinheiro do Del Rios.*"
+      ]
+    },
+    {
       "data": "2026-10-31",
       "hora": "22:30",
       "tipo": "noturno",
@@ -5136,6 +5216,39 @@
       "revisao_em": null,
       "docs_decisao": "docs/decisoes/2026-12-09-conselho-a-comissao-da-carollina-pelos-servicos-q.md",
       "origem_conselho": "2026-12-09"
+    },
+    {
+      "sev": "warn",
+      "titulo": "[Conselho 2026-10-27] Começar hoje as ligações aos 140 clientes sumidos. É a mesma decisão de 16/10 e de 22/10.",
+      "detalhe": "faltam ~R$ 4 mil para a Escova bater outubro, e uma visita de cada sumido vale ~R$ 17 mil (conta de 22/10). É a única ação na mesa com tamanho para cobrir o buraco em 4 dias.",
+      "acao": "Executor a definir.",
+      "status": "pendente",
+      "aprovada_em": null,
+      "revisao_em": null,
+      "docs_decisao": "docs/decisoes/2026-10-27-conselho-comecar-hoje-as-ligacoes-aos-140-cliente.md",
+      "origem_conselho": "2026-10-27"
+    },
+    {
+      "sev": "warn",
+      "titulo": "[Conselho 2026-10-27] Devolver os olhos à empresa: recarregar o crédito das rotinas agendadas e abrir o cofre no PC.",
+      "detalhe": "o sábado 24 (R$ 6.864 de meta) e os 4 dias que fecham outubro (~R$ 13 mil de meta) estão passando sem leitura.",
+      "acao": "Executor a definir.",
+      "status": "pendente",
+      "aprovada_em": null,
+      "revisao_em": null,
+      "docs_decisao": "docs/decisoes/2026-10-27-conselho-devolver-os-olhos-a-empresa-recarregar-o.md",
+      "origem_conselho": "2026-10-27"
+    },
+    {
+      "sev": "warn",
+      "titulo": "[Conselho 2026-10-27] Dizer quanto há de verdade na conta XP, com a Reserva incluída.",
+      "detalhe": "com R$ 1.676 nas contas, R$ 54 mil a receber e outubro rumo a −R$ 17 mil, esse número decide se novembro é questão de prazo ou se vai faltar dinheiro.",
+      "acao": "Executor a definir.",
+      "status": "pendente",
+      "aprovada_em": null,
+      "revisao_em": null,
+      "docs_decisao": "docs/decisoes/2026-10-27-conselho-dizer-quanto-ha-de-verdade-na-conta-xp-c.md",
+      "origem_conselho": "2026-10-27"
     }
   ],
   "kpi_estrela": {
