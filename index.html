@@ -2723,10 +2723,10 @@ function renderBalcaoUnificado(container_id, bv, cats, catsAno, kpisPeriodo, kpi
   const nrec = franq.recepcionistas || 1;
   const esc = escala || 1;
   const C = cats || {}, A = catsAno || {};
-  const ehMes = janela === 'mes';
+  // Sem meta da franqueadora (Spa): mostra o que foi vendido, sem meta, comissão nem régua.
+  const temMeta = !!(catmes.pacotes || catmes.fast_retoque || catmes.produtos);
+  const ehMes = temMeta && janela === 'mes';
   const pc = (plano && plano.por_categoria) ? plano.por_categoria : null;
-
-  if(!catmes.pacotes && !catmes.fast_retoque && !catmes.produtos){ el.innerHTML=''; return; }
 
   // === TOP SKUs (produtos + pacotes) — subseção do card ===
   // Consome aba.ranking_produtos + aba.ranking_pacotes. Vazio => vira nada.
@@ -2775,7 +2775,7 @@ function renderBalcaoUnificado(container_id, bv, cats, catsAno, kpisPeriodo, kpi
     {k:'pacotes',      nome:'Pacotes',      emoji:'🎁'},
     {k:'fast_retoque', nome:'Fast Retoque', emoji:'✂️'},
     {k:'produtos',     nome:'Produtos',     emoji:'🧴'},
-  ];
+  ].filter(r => temMeta || r.k !== 'fast_retoque');
   let metaUnPeriodo = 0, feitoUn = 0, metaUnMes = 0;
   const totLoja = defs.map(r => {
     const ano = A[r.k] || {v:0,n:0};
@@ -2841,13 +2841,13 @@ function renderBalcaoUnificado(container_id, bv, cats, catsAno, kpisPeriodo, kpi
       <td style="text-align:right">${l.pacotes_n || '·'}<div style="color:var(--ink-3);font-size:10.5px">${l.pacotes_v ? brl0(l.pacotes_v) : ''}</div></td>
       <td style="text-align:right">${l.produtos_n || '·'}<div style="color:var(--ink-3);font-size:10.5px">${l.produtos_v ? brl0(l.produtos_v) : ''}</div></td>
       <td style="text-align:right;font-weight:600">${brl0(l.total_v)}</td>
-      <td style="text-align:right" class="${alvo>0?cor:''}">${alvo>0 ? pct(p) : '·'}</td>
+      ${temMeta ? `<td style="text-align:right" class="${alvo>0?cor:''}">${alvo>0 ? pct(p) : '·'}</td>` : ''}
       ${comissaoCel}${bonusCel}
     </tr>`;
   }).join('');
 
   // Fast Retoque loja (rodape)
-  const retLoja = totLoja.find(x=>x.k==='fast_retoque');
+  const retLoja = totLoja.find(x=>x.k==='fast_retoque') || {feito:0, valor:0};
   const rp = (pc && pc.fast_retoque) || {};
   const alvoRetLoja = (rp.faturamento_alvo || 0) * nrec;
   const pRet = alvoRetLoja > 0 ? retLoja.valor/alvoRetLoja*100 : 0;
@@ -2855,9 +2855,10 @@ function renderBalcaoUnificado(container_id, bv, cats, catsAno, kpisPeriodo, kpi
   el.innerHTML = `<div class="card">
     <h2>🧾 Balcão · vendas da recepção${ehMes ? ' + comissão' : ''}</h2>
     <div class="cap">O que a recepção vendeu no período — pacote e produto, item por item e pessoa por pessoa
-      (o Trinks grava <strong>quem vendeu</strong> em cada linha). Meta pessoal só vale
+      (o Trinks grava <strong>quem vendeu</strong> em cada linha).
+      ${temMeta ? `Meta pessoal só vale
       pra função <strong>Recepção</strong> (${brl0(metaPessoal)}/período: ${brl0((porRec.pacotes||0)*esc)} pac + ${brl0((porRec.produtos||0)*esc)} prod).
-      Venda de quem está na cadeira aparece como bônus, não meta.
+      Venda de quem está na cadeira aparece como bônus, não meta.` : 'Esta unidade não tem meta por categoria.'}
       ${ehMes ? ' A coluna comissão sai só na aba Mês (regra de pagamento é mês fechado).' : ''}
     </div>
     ${skusHTML}
@@ -2868,32 +2869,32 @@ function renderBalcaoUnificado(container_id, bv, cats, catsAno, kpisPeriodo, kpi
           <th style="text-align:right">🎁 pac</th>
           <th style="text-align:right">🧴 prod</th>
           <th style="text-align:right">total</th>
-          <th style="text-align:right" title="só para função Recepção">% meta</th>
+          ${temMeta ? '<th style="text-align:right" title="só para função Recepção">% meta</th>' : ''}
           ${ehMes ? '<th style="text-align:right" title="5% pac + 10% prod (regra franqueadora)">comissão</th><th style="text-align:center">bônus</th>' : ''}
         </tr></thead>
-        <tbody>${trPessoas || `<tr><td colspan="${ehMes?7:5}" style="color:var(--ink-3);padding:16px;text-align:center">Sem venda registrada no período.</td></tr>`}</tbody>
+        <tbody>${trPessoas || `<tr><td colspan="${ehMes?7:(temMeta?5:4)}" style="color:var(--ink-3);padding:16px;text-align:center">Sem venda registrada no período.</td></tr>`}</tbody>
         <tfoot>
           <tr style="border-top:2px solid var(--border);background:var(--surface-2);font-weight:600">
-            <td>TOTAL LOJA <span style="color:var(--ink-3);font-weight:400;font-size:11px">— inclui ✂️ Fast Retoque (${retLoja.feito}un · ${brl0(retLoja.valor)}) sem dono</span></td>
+            <td>TOTAL LOJA${temMeta ? ` <span style="color:var(--ink-3);font-weight:400;font-size:11px">— inclui ✂️ Fast Retoque (${retLoja.feito}un · ${brl0(retLoja.valor)}) sem dono</span>` : ''}</td>
             <td style="text-align:right">${totLoja.find(x=>x.k==='pacotes').feito}</td>
             <td style="text-align:right">${totLoja.find(x=>x.k==='produtos').feito}</td>
             <td style="text-align:right">${brl0(totLoja.reduce((s,x)=>s+x.valor,0))}</td>
-            <td colspan="${ehMes?3:1}" style="text-align:right;color:var(--ink-3);font-size:11px">
+            ${temMeta ? `<td colspan="${ehMes?3:1}" style="text-align:right;color:var(--ink-3);font-size:11px">
               ${totLoja.map(x => `${x.emoji} ${x.feito}/${x.metaUn.toFixed(x.metaUn<10?1:0)} (${pct(x.p)})`).join(' · ')}
-            </td>
+            </td>` : ''}
           </tr>
         </tfoot>
       </table>
     </div>
-    <div class="insight" style="margin-top:12px">
-      <strong>Régua do dia:</strong> hoje sai <strong>1 venda a cada ${umAcada ? umAcada.toFixed(1) : '—'} clientes</strong>${atendPer ? ` (${feitoUn} em ${atendPer})` : ''}.
-      Modelo pede <strong>1 a cada ${umAcadaA ? umAcadaA.toFixed(1) : '—'}</strong>.
+    ${temMeta || topProd || topPac || naoIdent.length ? `<div class="insight" style="margin-top:12px">
+      ${temMeta ? `<strong>Régua do dia:</strong> hoje sai <strong>1 venda a cada ${umAcada ? umAcada.toFixed(1) : '—'} clientes</strong>${atendPer ? ` (${feitoUn} em ${atendPer})` : ''}.
+      Modelo pede <strong>1 a cada ${umAcadaA ? umAcadaA.toFixed(1) : '—'}</strong>.` : '<strong>Destaques do período</strong>'}
       ${porDia > 0 ? ` <strong>Falta ${(metaUnPeriodo - feitoUn).toFixed(0)} vendas em ${diasRestantes}d = ${porDia.toFixed(1)}/rec/dia.</strong>` : ''}
       ${ehMes ? `<br><strong>✂️ Fast Retoque</strong>: ${brl0(retLoja.valor)} de ${brl0(alvoRetLoja)} (${pct(pRet)}) — da loja, sem dono. O Trinks grava quem <em>executou</em>, não quem vendeu; são ${brl0((rp.faturamento_alvo||0)*(rp.comissao_pct||0)/100 + (rp.bonus_ao_bater||0))} de comissão que não têm como ratear por pessoa.` : ''}
       ${topProd ? `<br>🧴 <strong>Campeão de produto:</strong> ${topProd.nome} — ${brl0(topProd.v)} em ${topProd.n} un.` : ''}
       ${topPac ? `<br>🎁 <strong>Campeão de pacote:</strong> ${topPac.nome} — ${brl0(topPac.v)} em ${topPac.n} un (${concentracaoPac.toFixed(0)}% dos pacotes).${concentracaoPac > 60 ? ' ⚠️ Dependência alta de um SKU só.' : ''}` : ''}
       ${naoIdent.length ? `<br>⚠ <strong>${naoIdent.length} vendedor(es) sem cadastro:</strong> ${naoIdent.map(l => `${l.nome} (${brl0(l.total_v)})`).join(', ')} — preencher em <code>data/prof_overrides.json</code>.` : ''}
-    </div>
+    </div>` : ''}
   </div>
   <style>@media (max-width:820px){.skus-grid{grid-template-columns:1fr!important;}}</style>`;
 }
