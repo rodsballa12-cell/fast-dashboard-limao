@@ -874,6 +874,24 @@ def conferir_preco_realizado(achados):
                 f"lancado no servico errado — confira em `preco_realizado.acoes`."))
 
 
+def conferir_balcao_consolidado(achados, dash):
+    """A lista de quem vendeu no consolidado tem de somar Escova + Spa.
+
+    Até 11/12/2026 ela trazia só as vendedoras da Escova, sem aviso nenhum.
+    """
+    def soma(unidade):
+        bloco = (dash[unidade] or {}).get("balcao_vendedor") or {}
+        linhas = (bloco.get("por_janela") or {}).get("ano")
+        return None if linhas is None else sum(p["total_v"] for p in linhas)
+
+    esc, spa, cons = soma("escova"), soma("spa"), soma("consolidado")
+    if None in (esc, spa, cons):
+        achados.append(("aviso", "Lista de quem vendeu pacote e produto ausente em uma das três visões."))
+    elif abs(esc + spa - cons) > 0.05:
+        achados.append(("erro", f"Quem vendeu pacote e produto no ano: Escova R$ {esc:,.2f} + Spa R$ {spa:,.2f} "
+                                f"não dá o consolidado (R$ {cons:,.2f})."))
+
+
 def conferir_taxa_comissao(achados):
     """Categoria sem taxa cadastrada cai no padrao de 30% em silencio.
 
@@ -1155,6 +1173,7 @@ def main() -> int:
             "Escova: bloco `balcao_vendedor` ausente ou vazio — o card "
             "\u0022Balc\u00e3o por pessoa\u0022 n\u00e3o vai renderizar e as metas nominais "
             "da recep\u00e7\u00e3o ficam sem acompanhamento."))
+    conferir_balcao_consolidado(achados, dash)
 
     conferir_aniversarios(achados)
     conferir_conversa_cliente(achados)

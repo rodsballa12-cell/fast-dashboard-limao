@@ -1208,6 +1208,32 @@ def corrigir_pessoas_unicas(c, esc, spa):
     print(f"[pessoas] consolidado: {n} pessoas unicas (soma das lojas {soma}; {ambas} nas duas)")
 
 
+def consolidar_balcao(c, esc, spa):
+    """Quem vendeu pacote e produto, somando as duas lojas pelo id da pessoa.
+
+    O merge genérico ficava só com a lista da Escova (11/12/2026): o consolidado
+    mostrava o total das duas lojas e as vendedoras de uma.
+    """
+    campos = ("pacotes_n", "pacotes_v", "produtos_n", "produtos_v", "total_v")
+    por_janela = {}
+    for janela in ("dia", "semana", "mes", "ano"):
+        pessoas = {}
+        for unidade, dados in (("escova", esc), ("spa", spa)):
+            for linha in dados["balcao_vendedor"]["por_janela"][janela]:
+                p = pessoas.get(linha["id"])
+                if p is None:
+                    pessoas[linha["id"]] = {**linha, "_unidade": unidade}
+                    continue
+                for k in campos:
+                    p[k] = round(p[k] + linha[k], 2)
+                p["_unidade"] = "ambas"
+                p["funcao"] = p["funcao"] or linha["funcao"]
+                if linha["identificado"] and not p["identificado"]:
+                    p["nome"], p["identificado"] = linha["nome"], True
+        por_janela[janela] = sorted(pessoas.values(), key=lambda p: -p["total_v"])
+    c["balcao_vendedor"] = {**esc["balcao_vendedor"], "por_janela": por_janela}
+
+
 def main():
     if not os.path.exists(ESC):
         raise SystemExit("Escova payload não existe.")
@@ -1227,6 +1253,12 @@ def main():
     anexar_cadastro_consolidado(consolidado, escova, spa)
     anexar_migracao_cruzada(consolidado, escova, spa)
     corrigir_pessoas_unicas(consolidado, escova, spa)
+    # Bloco ausente numa loja: não publica lista pela metade; a auditoria acusa.
+    if all((d.get("balcao_vendedor") or {}).get("por_janela") for d in (escova, spa)):
+        consolidar_balcao(consolidado, escova, spa)
+    else:
+        consolidado.pop("balcao_vendedor", None)
+        print("[consolida] AVISO: balcao_vendedor ausente numa das lojas; consolidado sem a lista")
 
     consolidado["_consolidado"] = True
     consolidado["_fontes"] = ["escova", "spa"]
