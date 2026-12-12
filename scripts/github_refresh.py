@@ -453,7 +453,13 @@ def analisar(agend, transac, ini: date, fim: date):
 
     # KPIs base
     receita_serv = sum(float(a.get("valor") or 0) for a in fin)
-    dias_com_op = len({parse_trinks_dt(a["dataHoraInicio"]).date() for a in fin})
+    # Dia com venda paga tambem e dia de operacao, mesmo sem horario
+    # finalizado na agenda (12/12/2026). O 08/12 ficou fora da lista dia a dia
+    # e da conta "falta por dia" por quatro noites: so contavam dias com
+    # agendamento finalizado. Mesmo criterio de "loja aberta" do Rodrigo
+    # (primeiro dia com venda paga no Trinks).
+    dias_com_op = len({parse_trinks_dt(a["dataHoraInicio"]).date() for a in fin}
+                      | {data_da_venda(t).date() for t in tr if float(t.get("totalPagar") or 0) > 0})
     unicos = len({(a.get("cliente") or {}).get("id") for a in fin if (a.get("cliente") or {}).get("id")})
     # clientes-dia = ticket médio do Trinks (1 cliente em 1 dia = 1 visita)
     # mesmo cliente com N serviços no mesmo dia conta como 1; se voltar noutro dia, +1
@@ -2018,7 +2024,8 @@ def main():
         dd = hoje - timedelta(days=i)
         if dd < ini_ano: break
         a = analisar(agend, transac, dd, dd)
-        if a["kpis"]["atend_fin"] > 0 or a["kpis"]["atend_total"] > 0:
+        if (a["kpis"]["atend_fin"] > 0 or a["kpis"]["atend_total"] > 0
+                or (a["kpis"].get("caixa") or 0) > 0):
             historico_dias[dd.isoformat()] = {
                 "kpis": a["kpis"],
                 "categorias": a.get("categorias", {}),
