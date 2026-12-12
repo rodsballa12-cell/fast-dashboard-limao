@@ -44,29 +44,42 @@ LOJA = {
 }
 HORARIO = 'de segunda a sábado das 8h às 20h, domingo e feriado das 9h às 15h'
 MODELOS = {
-    'elogio': ['Que bom ler isso, obrigada pelo carinho!',
-               'Ficamos muito felizes, obrigada!',
-               'Obrigada pelo carinho! A gente te espera por aqui',
-               'Que delícia receber esse recado, obrigada!'],
-    'elogio_equipe': ['Que bom ler isso, obrigada pelo carinho! A gente passa o recado para a equipe',
-                      'Ficamos muito felizes com o recado! Vamos passar para a equipe, obrigada.',
-                      'Obrigada por dizer isso! O recado já vai para a equipe',
-                      'Que delícia ler isso, obrigada! A equipe vai ficar feliz com o seu carinho'],
+    # Tom de 11/12/2026 (Rodrigo): conversa de recepcionista no celular, sem emoji, sem assinatura forçada,
+    # só o que a cliente pediu. Pools maiores: com 4 modelos a mesma frase voltava a cada 4 respostas.
+    'elogio': ['Que bom que você gostou, obrigada',
+               'Obrigada pelo carinho',
+               'A gente fica feliz de ler isso, obrigada',
+               'Que bom saber disso, obrigada',
+               'Obrigada, isso anima a gente',
+               'Que bom, obrigada por passar aqui e deixar o recado',
+               'Obrigada, viu',
+               'Que legal ler isso, obrigada',
+               'Obrigada por avisar que gostou'],
+    'elogio_equipe': ['Que bom que você gostou, vou passar pra equipe, obrigada',
+                      'Obrigada, a equipe vai ficar feliz de saber',
+                      'Que bom, já passo o recado pra equipe',
+                      'Obrigada pelo carinho, a equipe vai adorar ler',
+                      'Vou mostrar pra equipe, obrigada',
+                      'Que legal, obrigada, o recado vai pra equipe'],
     'preco': ['Oi{n}! {servico}: R$ {valor}. Qualquer dúvida, chama no direct',
-              'Oi{n}, tudo bem? {servico}: R$ {valor}. Mais detalhes, é só chamar no direct'],
-    'preco_direct': ['Oi{n}! Chama a gente no direct que passamos os valores certinho',
-                     'Oi{n}, tudo bem? Manda uma mensagem no nosso direct que te passamos os valores'],
-    'vai_vir': ['Oba, vamos te esperar! É só chegar, sem hora marcada',
-                'Que bom! Pode vir, é sem hora marcada. Te esperamos',
-                'Combinado, é só chegar! A gente te espera'],
-    'marcacao': ['Venham juntas! É só chegar, sem hora marcada',
-                 'Adoramos o convite! Podem vir, é sem hora marcada'],
-    'endereco': ['Oi! Fica na {end}. É sem hora marcada, é só chegar{horario}',
-                 'Oi, tudo bem? Estamos na {end}. Não precisa marcar, é só vir{horario}'],
-    'horario': ['Oi! A gente atende {h}, sem hora marcada',
-                'Oi, tudo bem? Nosso horário é {h}. É só chegar'],
-    'hora_marcada': ['Oi! Não precisa marcar, é só chegar',
-                     'Oi, tudo bem? Atendemos sem hora marcada, pode vir quando quiser'],
+              'Oi{n}, tudo bem? {servico} fica R$ {valor}. Se quiser saber mais, chama no direct',
+              'Oi{n}, {servico}: R$ {valor}. Se precisar de mais alguma coisa, é só chamar no direct'],
+    'preco_direct': ['Oi{n}! Chama a gente no direct que te passo os valores certinho',
+                     'Oi{n}, tudo bem? Manda uma mensagem no direct que eu te passo os valores',
+                     'Oi{n}! No direct eu te passo os valores direitinho, me chama lá'],
+    'vai_vir': ['Pode vir, é sem hora marcada',
+                'Combinado, é só chegar',
+                'Que bom, a gente te espera. É sem hora marcada',
+                'Vem sim, não precisa marcar'],
+    'marcacao': ['Podem vir, é sem hora marcada',
+                 'Venham sim, é só chegar',
+                 'Vem com ela, não precisa marcar'],
+    'endereco': ['Oi{n}! Fica na {end}. É sem hora marcada, é só chegar',
+                 'Oi{n}, tudo bem? Estamos na {end}. Não precisa marcar'],
+    'horario': ['Oi{n}! A gente atende {h}, sem hora marcada',
+                'Oi{n}, tudo bem? Nosso horário é {h}. É só chegar'],
+    'hora_marcada': ['Oi{n}! Não precisa marcar, é só chegar',
+                     'Oi{n}, tudo bem? É sem hora marcada, pode vir quando quiser'],
 }
 # Preço (Rodrigo, 07/12/2026): valor no comentário só para um serviço da tabela em precos_comentarios.py.
 MODELOS_LOJA = {}
@@ -290,7 +303,7 @@ def regra_fixa(texto):
     if RUIM_EMOJI & set(t) or SENSIVEL.search(s) or (NATAL.search(s) and NATAL_HORA.search(s)):
         return 'ameaca' if AMEACA.search(s) else 'reclamacao' if RECLAMA.search(s) or RUIM_EMOJI & set(t) else 'rodrigo'
     if not re.search(r'\w', t):  # só emoji: elogio apenas se for claramente positivo; o resto fica sem resposta
-        return 'elogio' if set(t) & BOM_EMOJI else 'ruido'
+        return 'ruido'  # comentário só de emoji não recebe texto: 20 respostas iguais num sorteio parecem robô (11/12)
     return None
 
 
