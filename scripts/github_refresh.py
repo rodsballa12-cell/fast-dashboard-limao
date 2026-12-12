@@ -1190,7 +1190,7 @@ def peso_janela(ini: date, fim: date, peso_dow):
 
 def calc_meta(caixa, meta, dias_real, dias_total, peso_realizado=None, peso_restante=None,
               meta_corrida=None, projecao_forcada=None, metodo_rotulo=None,
-              baixa_confianca_extra=False):
+              baixa_confianca_extra=False, dias_restantes=None):
     """KPIs de meta do período, com a meta proporcional aos dias já corridos.
 
     'pct' compara o realizado com a meta do período INTEIRO. No dia 3 de 30 ele
@@ -1247,7 +1247,12 @@ def calc_meta(caixa, meta, dias_real, dias_total, peso_realizado=None, peso_rest
     """
     pct = caixa / max(meta, 1) * 100
     falta = meta - caixa
-    dias_rest = max(dias_total - dias_real, 0)
+    # `dias_restantes` vem do calendario (dias de porta aberta que ainda vem).
+    # "total - vendidos" erra quando a loja fechou num dia ja passado: em
+    # 08/12/2026 a Escova nao abriu e o dia fechado virava um "dia que falta",
+    # diluindo quanto falta vender por dia no mes e na semana.
+    dias_rest = (max(dias_total - dias_real, 0) if dias_restantes is None
+                 else max(int(dias_restantes), 0))
     necessario = falta / max(dias_rest, 1) if dias_rest else 0
     ritmo = caixa / max(dias_real, 1)
 
@@ -2924,10 +2929,19 @@ def main():
     meta_mes_corrida = round(sum(v for k, v in meta_por_data.items()
                                  if k.year == hoje.year and k.month == hoje.month
                                  and k <= hoje), 2)
+    # Dias que ainda vem, pelo calendario: de hoje ao fim da janela, sem hoje
+    # se hoje ja vendeu (hoje vendido ja conta em "dias vendidos").
+    _hoje_vendeu = 1 if a_diario["kpis"]["dias_op"] > 0 else 0
+    def _dias_rest(ate: date) -> int:
+        n = sum(1 for i in range((ate - hoje).days + 1)
+                if opera_no_dia(hoje + timedelta(days=i)))
+        return max(n - (_hoje_vendeu if opera_no_dia(hoje) else 0), 0)
     meta_mensal = calc_meta(a_mensal["kpis"]["caixa"], META_MENSAL,
                             a_mensal["kpis"]["dias_op"], dias_op_mes_real,
                             peso_realizado=p_real_mes, peso_restante=p_rest_mes,
-                            meta_corrida=meta_mes_corrida)
+                            meta_corrida=meta_mes_corrida,
+                            dias_restantes=_dias_rest(date(hoje.year, hoje.month,
+                                                           monthrange(hoje.year, hoje.month)[1])))
 
     # Meta do DIA: valor específico da data (respeita dow + peso da semana-do-mês).
     meta_dia_valor = meta_por_data.get(hoje, 0.0) if opera_no_dia(hoje) else 0.0
@@ -3036,7 +3050,8 @@ def main():
     meta_sem = calc_meta(a_semanal["kpis"]["caixa"], round(meta_sem_valor, 2),
                          a_semanal["kpis"]["dias_op"], dias_op_sem_real,
                          peso_realizado=p_real_sem, peso_restante=p_rest_sem,
-                         meta_corrida=round(meta_sem_corrida, 2))
+                         meta_corrida=round(meta_sem_corrida, 2),
+                         dias_restantes=_dias_rest(dom))
 
     # META ANO: soma das metas mensais dos 12 meses. Cada mes usa
     # META_MENSAL_POR_MES[YYYY-MM] se definido; senao META_MENSAL (fallback).
