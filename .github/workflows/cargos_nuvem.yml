@@ -95,6 +95,11 @@ jobs:
           pula=nao
           if [ "${{ github.event_name }}" = "schedule" ]; then
             if [ $((10#$hora)) -ge 8 ]; then pula=sim; fi
+            # 0h-4h e a janela da fila do PC (00h40 ate ~03h). Em 11/12/2026 os
+            # disparos das 04h-06h de 10/12 chegaram ~20 h atrasados, cairam no
+            # meio da fila do PC e um deles nao conseguiu empurrar a ata (os dois
+            # gravam data/saude.json). Agendado so vale das 04h as 08h.
+            if [ $((10#$hora)) -lt 4 ]; then pula=sim; fi
             if [ $((10#$hora)) -lt 12 ]; then dia=$(TZ=America/Sao_Paulo date -d yesterday +%F); fi
           fi
           # 10/12/2026: a reserva de nuvem (tarefa do Claude às 06h15) dispara à mão
@@ -119,9 +124,9 @@ jobs:
           TZ: America/Sao_Paulo
         run: |
           if [ "${{ steps.qual.outputs.pula }}" = "sim" ]; then
-            # execução agendada que o GitHub atrasou para depois das 08h: não gasta cota
+            # execução agendada que o GitHub atrasou para fora da janela 04h-08h: não gasta cota
             echo "tem=sim" >> "$GITHUB_OUTPUT"
-            echo "Fora da janela da madrugada (depois das 08h): pulado."
+            echo "Fora da janela da madrugada (antes das 04h ou depois das 08h): pulado."
             exit 0
           fi
           r=$(python3 scripts/agenda/gravar_ata.py --ja-tem "${{ steps.qual.outputs.agente }}" "${{ steps.qual.outputs.dia }}")

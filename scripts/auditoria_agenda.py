@@ -56,7 +56,16 @@ def main() -> int:
     ap.add_argument("--dia", help="AAAA-MM-DD (padrao: ontem em BRT)")
     args = ap.parse_args()
 
-    dia = date.fromisoformat(args.dia) if args.dia else (datetime.now(BRT).date() - timedelta(days=1))
+    if args.dia:
+        dia = date.fromisoformat(args.dia)
+    else:
+        agora = datetime.now(BRT)
+        # Antes das 06h a fila do PC (00h40) pode ainda nao ter gravado as atas
+        # de ontem. Em 08/12 e 10/12/2026 o cron das 09h chegou ~15 h atrasado,
+        # rodou as 00h03 e 00h20 e acusou falta de atas que chegaram minutos
+        # depois. De madrugada, confere o dia ja fechado: anteontem.
+        dias_atras = 2 if agora.hour < 6 else 1
+        dia = agora.date() - timedelta(days=dias_atras)
     presentes = atas_do_dia(dia)
 
     print(f"Reuniao de {dia} ({['seg','ter','qua','qui','sex','sab','dom'][dia.weekday()]})")
