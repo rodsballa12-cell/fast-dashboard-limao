@@ -6,6 +6,7 @@
  * 1) Na planilha: Extensoes > Apps Script. Apague tudo e cole este codigo. Salvar.
  * 2) Configuracoes do projeto (engrenagem) > Propriedades do script > Adicionar:
  *      TOKEN = <o valor de FAST_LIFT_SYNC_TOKEN do arquivo .cofre/chaves.env>
+ *      TOKEN_DONO = <a mesma senha do dono que esta em FAST_LIFT_DONO>
  * 3) Implantar > Nova implantacao > Tipo: App da Web
  *      Executar como: Eu   |   Quem tem acesso: Qualquer pessoa
  * 4) Autorize quando pedir. Copie o endereco que termina em /exec e entregue ao Claude.
@@ -24,12 +25,20 @@ function aba_() {
   return sh;
 }
 function saida_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function token_() { return PropertiesService.getScriptProperties().getProperty('TOKEN'); }
+function papel_(t) {
+  var pr = PropertiesService.getScriptProperties(), dono = pr.getProperty('TOKEN_DONO'), time = pr.getProperty('TOKEN');
+  if (dono && t === dono) return 'dono';
+  return time && t === time ? 'time' : '';
+}
+// O time le a fila, a lista de profissionais e so os cadastros do proprio aparelho; o resto e do dono.
+var LER_TIME = /^(fila\/|config\/|atendimentos\/d[a-z0-9]{6,}\/)/;
+var GRAVAR_TIME = /^(fila\/[a-z0-9]+|atendimentos\/d[a-z0-9]{6,}(\/itens\/[a-z0-9]+)?)$/;
 
 function doGet(e) {
-  var p = e.parameter || {};
-  if (!token_() || p.token !== token_()) return saida_({ ok: false, erro: 'token' });
-  var pre = String(p.prefixo || ''), vals = aba_().getDataRange().getValues(), docs = [];
+  var p = e.parameter || {}, papel = papel_(p.token), pre = String(p.prefixo || '');
+  if (!papel) return saida_({ ok: false, erro: 'token' });
+  if (papel !== 'dono' && !LER_TIME.test(pre)) return saida_({ ok: false, erro: 'permissao' });
+  var vals = aba_().getDataRange().getValues(), docs = [];
   for (var i = 1; i < vals.length; i++) {
     if (!vals[i][0] || String(vals[i][0]).indexOf(pre) !== 0) continue;
     docs.push({ path: vals[i][0], data: JSON.parse(vals[i][1] || '{}') });
@@ -40,7 +49,10 @@ function doGet(e) {
 function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return saida_({ ok: false, erro: 'json' }); }
-  if (!token_() || body.token !== token_()) return saida_({ ok: false, erro: 'token' });
+  var papel = papel_(body.token);
+  if (!papel) return saida_({ ok: false, erro: 'token' });
+  if (papel !== 'dono' && e.postData.contents.length > 4000) return saida_({ ok: false, erro: 'tamanho' });
+  if (papel !== 'dono' && !(body.ops || []).every(function (op) { return op.op !== 'delete' && GRAVAR_TIME.test(op.path); })) return saida_({ ok: false, erro: 'permissao' });
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {

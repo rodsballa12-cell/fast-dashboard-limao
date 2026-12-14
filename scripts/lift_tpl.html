@@ -188,7 +188,7 @@ $('salvar').addEventListener('click',async function(){
 });
 // Fechamento (só aparece se a leitura for permitida)
 var ULT=[];
-function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
+function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 async function carregar(dia){
   try{
     var us=await dbRef.collection('atendimentos').get();

@@ -31,6 +31,9 @@ def main():
     falta = [k for k in ("FAST_LIFT_SENHA","FAST_LIFT_DONO","FAST_LIFT_SYNC_TOKEN","FAST_LIFT_SYNC_URL") if not e.get(k)]
     if falta:
         print("FALTA em .cofre/chaves.env:", ", ".join(falta)); return 1
+    # os .enc ficam em repositorio publico: senha curta cairia por tentativa e erro
+    if min(len(e["FAST_LIFT_SENHA"]), len(e["FAST_LIFT_DONO"])) < 16 or e["FAST_LIFT_SENHA"] == e["FAST_LIFT_DONO"]:
+        print("As duas senhas precisam ter 16 caracteres ou mais e ser diferentes."); return 1
     marca = REPO / "docs" / "marketing" / "marca"
     u = lambda f: "data:image/png;base64," + base64.b64encode((marca / f).read_bytes()).decode()
     t = (REPO / "scripts" / "lift_tpl.html").read_text(encoding="utf-8")
@@ -48,7 +51,7 @@ def main():
     (REPO / "lift.html").write_text(html, encoding="utf-8")
     cfg = {"url": e["FAST_LIFT_SYNC_URL"], "token": e["FAST_LIFT_SYNC_TOKEN"], "profissionais": [{"nome": n, "apelido": a, "unidade": un} for a, n, un in PROF]}
     (REPO / "data" / "lift_acesso.json.enc").write_bytes(cifrar(json.dumps(cfg, ensure_ascii=False).encode(), e["FAST_LIFT_SENHA"]))
-    (REPO / "data" / "lift_dono.json.enc").write_bytes(cifrar(json.dumps({"dono": True}).encode(), e["FAST_LIFT_DONO"]))
+    (REPO / "data" / "lift_dono.json.enc").write_bytes(cifrar(json.dumps({"dono": True, "token": e["FAST_LIFT_DONO"]}).encode(), e["FAST_LIFT_DONO"]))
     print("ok: lift.html, lift-app.js, lift-shim.js, data/lift_acesso.json.enc, data/lift_dono.json.enc")
     return 0
 
