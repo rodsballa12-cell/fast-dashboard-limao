@@ -26,9 +26,22 @@ function aba_() {
   return sh;
 }
 function saida_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function hash_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+// Senha curta da equipe: conferida aqui (nao em arquivo publico) e travada apos 15 erros em 10 min.
+// shortcut: contagem sem trava de concorrencia e unica para todos; quem ja entrou nao e afetado.
+function entrar_(senha) {
+  var cache = CacheService.getScriptCache(), erros = Number(cache.get('erros') || 0);
+  if (erros >= 15) return { ok: false, erro: 'espere' };
+  var e = JSON.parse(PropertiesService.getScriptProperties().getProperty('ENTRADA') || 'null');
+  if (e && hash_(String(senha).trim().toLowerCase()) === e.hash) return { ok: true, cfg: e.cfg };
+  cache.put('erros', String(erros + 1), 600);
+  return { ok: false, erro: 'senha' };
+}
 function papel_(t) {
   if (!t) return '';
-  var h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t)).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+  var h = hash_(t);
   return h === HASH_DONO ? 'dono' : h === HASH_TIME ? 'time' : '';
 }
 // O time le a fila, a lista de profissionais e so os cadastros do proprio aparelho; o resto e do dono.
@@ -50,8 +63,14 @@ function doGet(e) {
 function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return saida_({ ok: false, erro: 'json' }); }
+  if (body.entrar !== undefined) return saida_(entrar_(body.entrar));
   var papel = papel_(body.token);
   if (!papel) return saida_({ ok: false, erro: 'token' });
+  if (body.definir) {
+    if (papel !== 'dono') return saida_({ ok: false, erro: 'permissao' });
+    PropertiesService.getScriptProperties().setProperty('ENTRADA', JSON.stringify({ hash: hash_(body.definir.senha), cfg: body.definir.cfg }));
+    return saida_({ ok: true });
+  }
   if (papel !== 'dono' && e.postData.contents.length > 4000) return saida_({ ok: false, erro: 'tamanho' });
   if (papel !== 'dono' && !(body.ops || []).every(function (op) { return op.op !== 'delete' && GRAVAR_TIME.test(op.path); })) return saida_({ ok: false, erro: 'permissao' });
   var lock = LockService.getScriptLock();

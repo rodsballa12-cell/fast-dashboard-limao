@@ -1,5 +1,5 @@
 (function(){
-var ARQ='data/lift_acesso.json.enc',DONO='data/lift_dono.json.enc',H12=12*3600*1000,quer=/[?&]dono/.test(location.search);
+var URL_='__URL__',DONO='data/lift_dono.json.enc',H12=12*3600*1000,quer=/[?&]dono/.test(location.search);
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function b64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
@@ -15,9 +15,15 @@ async function abrir(arq,chave,titulo){var env=await buscar(arq),msg='Digite a s
  for(;;){if(Date.now()<lk.ate){msg='Muitas tentativas. Espere '+Math.ceil((lk.ate-Date.now())/60000)+' min e abra de novo.';await pedir(titulo,msg);continue}
   var senha=await pedir(titulo,msg);try{var o=await decifrar(env,senha);lsSet(chave,{s:senha,t:Date.now()});lsSet('lift_lock',{n:0,ate:0});return o}catch(e){lk.n=(lk.n||0)+1;if(lk.n>=5){lk={n:0,ate:Date.now()+5*60000};msg='Bloqueado por 5 minutos.'}else msg='Senha incorreta. Restam '+(5-lk.n)+' tentativas.';lsSet('lift_lock',lk)}}}
 function carregar(src){return new Promise(function(ok,er){var s=document.createElement('script');s.src=src+'?v='+Date.now();s.onload=ok;s.onerror=function(){er(new Error(src))};document.body.appendChild(s)})}
+async function entrar(){var s=lsGet('lift_c'),msg='Digite a senha da equipe. Ela vale por 12 horas neste aparelho.';
+ if(s&&Date.now()-s.t<H12)return s.c;
+ for(;;){var senha=await pedir('Atendimento Lift',msg);
+  var av=document.createElement('div');av.setAttribute('role','status');av.style.cssText='padding:32px 24px;font:600 16px Montserrat,system-ui,sans-serif;text-align:center';av.textContent='Conferindo a senha...';document.body.appendChild(av);
+  var j=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({entrar:senha})}).then(function(r){return r.json()}).catch(function(){return {erro:'rede'}});av.remove();
+  if(j.ok){lsSet('lift_c',{c:j.cfg,t:Date.now()});return j.cfg}
+  msg=j.erro==='senha'?'Senha incorreta. Tente de novo.':j.erro==='espere'?'Muitas tentativas. Espere 10 minutos.':'Sem resposta. Confira a internet e tente de novo.'}}
 async function iniciar(){try{
- var cfg=await abrir(ARQ,'lift_s','Atendimento Lift');
- if(quer){try{var dn=await abrir(DONO,'lift_sd','Painel do dono');cfg.dono=true;cfg.token=dn.token}catch(e){}}
+ var cfg=quer?await abrir(DONO,'lift_sd','Painel do dono'):await entrar();
  window.LIFT_CFG=cfg;window.LIFT_OK=true;await carregar('lift-shim.js');await carregar('lift-app.js')}
  catch(e){var d=document.createElement('div');d.style.cssText='padding:24px;font-family:system-ui';d.textContent='Não foi possível abrir. Verifique a internet e atualize a página.';document.body.appendChild(d)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
