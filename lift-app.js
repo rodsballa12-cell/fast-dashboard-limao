@@ -7,6 +7,12 @@ var dbRef=null,uid="";
 function diaSP(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date())}
 function valor(){if(!S.servico||!S.pagamento)return 0;return S.pagamento==="Gratis"?0:(PRECO[S.servico]||0)}
 function brl(n){return "R$ "+n.toLocaleString('pt-BR',{minimumFractionDigits:0})}
+var DA_LOJA={"Escova":"Escova","Spa":"Quick Massage"};
+function meuServico(){var p=PROF.filter(function(x){return x.nome===ATE})[0];return p?(DA_LOJA[p.unidade]||''):''}
+function porLoja(){var m=meuServico();FILTRO=m||'todos';S.servico=m;$('chips').style.display=m?'none':'';
+  document.querySelectorAll('[data-k="servico"] button').forEach(function(b){b.style.display=!m||b.getAttribute('data-v')===m?'':'none'});
+  $('chips').querySelectorAll('button').forEach(function(c){c.classList.toggle('on',c.getAttribute('data-f')===FILTRO)});
+  pintar();desenharFila()}
 function pintar(){
   document.querySelectorAll('.seg').forEach(function(g){var k=g.getAttribute('data-k');g.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',S[k]===b.getAttribute('data-v'))})});
   $('valor').textContent=brl(valor());
@@ -45,7 +51,7 @@ $('salvar').addEventListener('click',async function(){
     await tempo(dbRef.doc('fila/'+id).set({nome:curto,servico:S.servico,vinculo:S.vinculo,pagamento:S.pagamento,status:'aguardando',profissional:ATE,criadoEm:dados.criadoEm,dia:dados.dia}));
     var svc0=S.servico;msg('Salvo: '+nome+' · '+svc0+' · '+brl(valor())+'. Entrou na fila, posição '+aguardando+'.','ok');
     somar();
-    $('nome').value='';$('zap').value='';$('pagador').value='';$('aceite').checked=false;S.vinculo='';S.servico='';pintar();
+    $('nome').value='';$('zap').value='';$('pagador').value='';$('aceite').checked=false;S.vinculo='';S.servico=meuServico();pintar();
     window.scrollTo({top:0,behavior:'smooth'});
     setTimeout(function(){aba('fila')},900);
   }catch(e){msg(e&&e.message==='tempo'?'Sem resposta. Pode estar sem sinal. Confira na aba Fila se entrou, antes de tentar de novo, para não duplicar.':'Não salvou. Tente de novo; se repetir, avise o Rodrigo.','er')}
@@ -85,9 +91,10 @@ function rot(p){if(p.apelido&&p.apelido.length>1)return p.apelido;var a=p.nome.s
 function montarProf(){var s=$('ate');
   s.innerHTML='<option value="">'+(PROF.length?'Escolha o seu nome':'Nenhuma profissional cadastrada')+'</option>'+PROF.map(function(p){return '<option value="'+esc(p.nome)+'">'+esc(rot(p))+(p.unidade?' ('+esc(p.unidade)+')':'')+'</option>'}).join('');
   if(PROF.some(function(p){return p.nome===ATE}))s.value=ATE;else{ATE='';s.value=''}
+  porLoja();
   $('admLista').innerHTML=PROF.map(function(p,i){return '<div class="it2"><span>'+esc(p.nome)+'</span><button data-r="'+i+'">Remover</button></div>'}).join('');
   $('admLista').querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){var L=PROF.slice();L.splice(+b.getAttribute('data-r'),1);gravarProf(L)})})}
-$('ate').addEventListener('change',function(){ATE=$('ate').value;$('ate').style.borderColor='';try{localStorage.setItem('lift_ate',ATE)}catch(e){}});
+$('ate').addEventListener('change',function(){ATE=$('ate').value;$('ate').style.borderColor='';try{localStorage.setItem('lift_ate',ATE)}catch(e){}porLoja()});
 async function gravarProf(L){try{await dbRef.doc('config/profissionais').set({lista:L});$('admMsg').textContent='Lista salva.'}catch(e){$('admMsg').textContent='Não salvou: só o dono da página pode cadastrar profissionais.'}}
 $('admAbrir').addEventListener('click',function(){var b=$('admBox');b.style.display=b.style.display==='none'?'block':'none'});
 $('admAdd').addEventListener('click',function(){var n=$('admNome').value.trim().replace(/\s+/g,' ');if(n.length<3)return;if(PROF.some(function(p){return p.nome===n})){$('admNome').value='';return}gravarProf(PROF.concat([{nome:n,apelido:'',unidade:''}]));$('admNome').value=''});
@@ -106,7 +113,7 @@ async function marcar(id,st){
 function alert_(t){var el=$('nota_fila');if(!el){el=document.createElement('div');el.id='nota_fila';el.className='msg er';$('aguard').parentNode.insertBefore(el,$('aguard'))}el.textContent=t;setTimeout(function(){el.textContent=''},3000)}
 function desenharFila(){
   var ag=FILA.filter(function(x){return x.status==='aguardando'});
-  $('nFila').textContent=ag.length;
+  $('nFila').textContent=ag.filter(function(x){return FILTRO==='todos'||x.servico===FILTRO}).length;
   var pos={};var h='';
   ag.forEach(function(x){pos[x.servico]=(pos[x.servico]||0)+1;if(FILTRO!=='todos'&&x.servico!==FILTRO)return;
     var q=x.servico==='Quick Massage';
