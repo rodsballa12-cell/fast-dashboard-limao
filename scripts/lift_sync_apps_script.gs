@@ -1,4 +1,5 @@
 /**
+ * @OnlyCurrentDoc  (a autorizacao do Google vale so para esta planilha)
  * Banco da pagina Lift (cadastro, fila e fechamento) - FAST Limao.
  * Use uma PLANILHA NOVA do Google, so sua (ela guarda nome e WhatsApp de clientes).
  * Nao reaproveite a planilha da recepcao: sao dados e chaves separados.
