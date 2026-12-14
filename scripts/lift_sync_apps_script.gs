@@ -3,16 +3,16 @@
  * Use uma PLANILHA NOVA do Google, so sua (ela guarda nome e WhatsApp de clientes).
  * Nao reaproveite a planilha da recepcao: sao dados e chaves separados.
  *
- * 1) Na planilha: Extensoes > Apps Script. Apague tudo e cole este codigo. Salvar.
- * 2) Configuracoes do projeto (engrenagem) > Propriedades do script > Adicionar:
- *      TOKEN = <o valor de FAST_LIFT_SYNC_TOKEN do arquivo .cofre/chaves.env>
- *      TOKEN_DONO = <a mesma senha do dono que esta em FAST_LIFT_DONO>
+ * 1) No PC: python scripts/lift_gerar.py --chaves  (gera .cofre/lift_para_colar.gs)
+ * 2) Na planilha: Extensoes > Apps Script. Apague tudo e cole aquele arquivo. Salvar.
+ *    Ele traz so o SHA-256 das chaves sorteadas, nunca as chaves.
  * 3) Implantar > Nova implantacao > Tipo: App da Web
  *      Executar como: Eu   |   Quem tem acesso: Qualquer pessoa
  * 4) Autorize quando pedir. Copie o endereco que termina em /exec e entregue ao Claude.
  * Toda chamada confere o token; sem ele nada e lido nem gravado.
  */
 var ABA = 'dados';
+var HASH_TIME = '__HASH_TIME__', HASH_DONO = '__HASH_DONO__';
 
 function aba_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -26,9 +26,9 @@ function aba_() {
 }
 function saida_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function papel_(t) {
-  var pr = PropertiesService.getScriptProperties(), dono = pr.getProperty('TOKEN_DONO'), time = pr.getProperty('TOKEN');
-  if (dono && t === dono) return 'dono';
-  return time && t === time ? 'time' : '';
+  if (!t) return '';
+  var h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t)).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+  return h === HASH_DONO ? 'dono' : h === HASH_TIME ? 'time' : '';
 }
 // O time le a fila, a lista de profissionais e so os cadastros do proprio aparelho; o resto e do dono.
 var LER_TIME = /^(fila\/|config\/|atendimentos\/d[a-z0-9]{6,}\/)/;

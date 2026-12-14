@@ -1,14 +1,15 @@
 #!/usr/bin/env python
 """Gera a pagina Lift (lift.html + lift-app.js) e os dois cofres cifrados.
 
+  python scripts/lift_gerar.py --chaves   -> sorteia as chaves que estiverem vazias e gera .cofre/lift_para_colar.gs
   python scripts/lift_gerar.py            -> usa .cofre/chaves.env
 Precisa em .cofre/chaves.env (nunca no git, nunca no chat):
   FAST_LIFT_SENHA   senha do time (abre a pagina)
   FAST_LIFT_DONO    senha do dono (abre o painel do dono: ?dono)
-  FAST_LIFT_SYNC_TOKEN, FAST_LIFT_SYNC_URL  (endereco /exec da planilha)
+  FAST_LIFT_SYNC_TOKEN, FAST_LIFT_SYNC_TOKEN_DONO, FAST_LIFT_SYNC_URL  (endereco /exec da planilha)
 O que vai ao GitHub: so lift.html, lift-app.js, lift-shim.js e data/lift_*.json.enc (cifrados).
 """
-import base64, json, os, re, sys
+import base64, hashlib, json, os, re, secrets, sys
 from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
@@ -26,9 +27,38 @@ def env():
 
 PROF = [("Charles","Charles Roger Alves","Escova"),("João Felipe","João Felipe Ferraz Cavalheiro","Escova"),("Katyane","Katyane Augusta Muniz","Escova"),("Mattheus","Matheus Almeida","Escova"),("Beatriz","Beatriz Ferreira Francisco","Escova"),("Fabiana","Fabiana De Souza","Spa"),("Gisele","Gisele Ismene Teixeira","Spa"),("Ligia","Ligia Maria Caviccchioli","Spa"),("Marcella","Marcella Lacerda Pereto","Spa"),("Monique","Monique Carvalho Da Silva","Spa"),("Sarah","Sarah Barbosa Carmelita","Spa")]
 
-def main():
+def frase(n):
+    """Senha facil de digitar no celular: n silabas sorteadas, em grupos de 2 (6 bits por silaba)."""
+    s = ["".join((secrets.choice("bcdfgjkmnprtvz"), secrets.choice("aeiou"))) for _ in range(n)]
+    return "-".join(s[i] + s[i + 1] for i in range(0, n, 2))
+
+def chaves():
+    """Preenche so o que esta vazio; nunca troca valor existente nem mostra valor na tela."""
+    f = REPO / ".cofre" / "chaves.env"
+    t = f.read_bytes().decode("utf-8")
+    novos = {"FAST_LIFT_SENHA": frase(8), "FAST_LIFT_DONO": frase(10),
+             "FAST_LIFT_SYNC_TOKEN": secrets.token_hex(16), "FAST_LIFT_SYNC_TOKEN_DONO": secrets.token_hex(16)}
+    for k, v in novos.items():
+        if re.search(rf"(?m)^\ufeff?{k}=[^\r\n]*\S", t):
+            print(k, "ja existia, mantida"); continue
+        t, n = re.subn(rf"(?m)^(\ufeff?{k}=)[ \t]*(?=\r?$)", lambda m: m.group(1) + v, t, count=1)
+        if not n:
+            t = t.rstrip("\r\n") + f"\r\n{k}={v}\r\n"
+        print(k, "sorteada")
+    f.write_bytes(t.encode("utf-8"))
     e = env()
-    falta = [k for k in ("FAST_LIFT_SENHA","FAST_LIFT_DONO","FAST_LIFT_SYNC_TOKEN","FAST_LIFT_SYNC_URL") if not e.get(k)]
+    g = (REPO / "scripts" / "lift_sync_apps_script.gs").read_text(encoding="utf-8")
+    for marca, k in (("__HASH_TIME__", "FAST_LIFT_SYNC_TOKEN"), ("__HASH_DONO__", "FAST_LIFT_SYNC_TOKEN_DONO")):
+        g = g.replace(marca, hashlib.sha256(e[k].encode()).hexdigest())
+    (REPO / ".cofre" / "lift_para_colar.gs").write_text(g, encoding="utf-8")
+    print("ok: .cofre/lift_para_colar.gs")
+    return 0
+
+def main():
+    if "--chaves" in sys.argv:
+        return chaves()
+    e = env()
+    falta = [k for k in ("FAST_LIFT_SENHA","FAST_LIFT_DONO","FAST_LIFT_SYNC_TOKEN","FAST_LIFT_SYNC_TOKEN_DONO","FAST_LIFT_SYNC_URL") if not e.get(k)]
     if falta:
         print("FALTA em .cofre/chaves.env:", ", ".join(falta)); return 1
     # os .enc ficam em repositorio publico: senha curta cairia por tentativa e erro
@@ -51,7 +81,7 @@ def main():
     (REPO / "lift.html").write_text(html, encoding="utf-8")
     cfg = {"url": e["FAST_LIFT_SYNC_URL"], "token": e["FAST_LIFT_SYNC_TOKEN"], "profissionais": [{"nome": n, "apelido": a, "unidade": un} for a, n, un in PROF]}
     (REPO / "data" / "lift_acesso.json.enc").write_bytes(cifrar(json.dumps(cfg, ensure_ascii=False).encode(), e["FAST_LIFT_SENHA"]))
-    (REPO / "data" / "lift_dono.json.enc").write_bytes(cifrar(json.dumps({"dono": True, "token": e["FAST_LIFT_DONO"]}).encode(), e["FAST_LIFT_DONO"]))
+    (REPO / "data" / "lift_dono.json.enc").write_bytes(cifrar(json.dumps({"dono": True, "token": e["FAST_LIFT_SYNC_TOKEN_DONO"]}).encode(), e["FAST_LIFT_DONO"]))
     print("ok: lift.html, lift-app.js, lift-shim.js, data/lift_acesso.json.enc, data/lift_dono.json.enc")
     return 0
 
