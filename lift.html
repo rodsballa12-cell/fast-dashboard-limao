@@ -153,7 +153,7 @@ async function abrir(arq,chave,titulo){var env=await buscar(arq),msg='Digite a s
 function carregar(src){return new Promise(function(ok,er){var s=document.createElement('script');s.src=src+'?v='+Date.now();s.onload=ok;s.onerror=function(){er(new Error(src))};document.body.appendChild(s)})}
 async function iniciar(){try{
  var cfg=await abrir(ARQ,'lift_s','Atendimento Lift');
- if(quer){try{await abrir(DONO,'lift_sd','Painel do dono');cfg.dono=true}catch(e){}}
+ if(quer){try{var dn=await abrir(DONO,'lift_sd','Painel do dono');cfg.dono=true;cfg.token=dn.token}catch(e){}}
  window.LIFT_CFG=cfg;window.LIFT_OK=true;await carregar('lift-shim.js');await carregar('lift-app.js')}
  catch(e){var d=document.createElement('div');d.style.cssText='padding:24px;font-family:system-ui';d.textContent='Não foi possível abrir. Verifique a internet e atualize a página.';document.body.appendChild(d)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
