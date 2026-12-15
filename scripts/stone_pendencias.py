@@ -130,6 +130,21 @@ def montar(riscos_itens: list, ledger_itens: list, baixas: list | None = None) -
             r["quem"] = "Recepção (confirmar sim ou não)"
         rows.append(r)
 
+    orfas = []  # baixa antes de juntar a lista manual: o item manual da linha baixada reaparece sozinho, nao some junto
+    for b in baixas or []:  # resposta do Rodrigo a uma linha do painel: bate/resolvido some, nao_bate fica com a nota
+        chave = (b["data"], round(float(b["valor"]), 2), _sa(b["cliente"]))
+        alvo = None if chave[2] in ("", "?") else next((r for r in rows if r["nivel"] == b["nivel"] and _chave_baixa(r) == chave), None)
+        if alvo is None:
+            orfas.append(b)  # a baixa nao achou linha: nome/valor/data digitado diferente, ou o item ja saiu do painel
+            continue
+        if b["tipo"] == "nao_bate":
+            if "não bate" not in alvo["nota"]:
+                alvo["nota"] = (alvo["nota"] + f" Conferido à mão em {b['em']}: não bate.").strip()
+        else:
+            rows.remove(alvo)
+    if orfas:
+        print(f"[stone] AVISO: {len(orfas)} baixa(s) sem linha no painel (confira data, valor e nome): " + "; ".join(f"{b['data']} R$ {b['valor']} {b['cliente']}" for b in orfas))
+
     def chaves(r):  # (data, valor, primeiro nome) de tudo que a linha do painel representa
         its = (r.get("trinks_itens", []) + r.get("stone_itens", [])) or [{"data": r["data"], "valor": r["valor"], "cliente": r["cliente"]}]
         return [(str(x["data"])[:10], round(float(x["valor"]), 2), _nm(x.get("cliente") or x.get("origem")), "pix") for x in its]
@@ -147,21 +162,6 @@ def montar(riscos_itens: list, ledger_itens: list, baixas: list | None = None) -
         rows.append({"id": f"m{k}", "nivel": "aberto", "lado": LADO.get(i["grupo"], "?"), "data": i["data"], "hora": i["hora"],
                      "valor": float(i["valor"]), "cliente": i.get("cliente") or "", "grupo": i["grupo"], "texto": i["o_que"] + extra,
                      "quem": i["quem"], "origem": "manual", "nota": "", "possiveis": [], "via": i["via"]})
-
-    orfas = []
-    for b in baixas or []:  # resposta do Rodrigo a uma linha do painel: bate/resolvido some, nao_bate fica com a nota
-        chave = (b["data"], round(float(b["valor"]), 2), _sa(b["cliente"]))
-        alvo = None if chave[2] in ("", "?") else next((r for r in rows if r["nivel"] == b["nivel"] and _chave_baixa(r) == chave), None)
-        if alvo is None:
-            orfas.append(b)  # a baixa nao achou linha: nome/valor/data digitado diferente, ou o item ja saiu do painel
-            continue
-        if b["tipo"] == "nao_bate":
-            if "não bate" not in alvo["nota"]:
-                alvo["nota"] = (alvo["nota"] + f" Conferido à mão em {b['em']}: não bate.").strip()
-        else:
-            rows.remove(alvo)
-    if orfas:
-        print(f"[stone] AVISO: {len(orfas)} baixa(s) sem linha no painel (confira data, valor e nome): " + "; ".join(f"{b['data']} R$ {b['valor']} {b['cliente']}" for b in orfas))
 
     t_pool, s_pool = [], []  # cada item guarda em _ref a linha de onde veio
     for r in rows:
