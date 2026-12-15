@@ -1045,6 +1045,7 @@ var s=document.getElementById('brand-sub');if(s)s.textContent='Clientes · recep
       <!-- Profissionais + Comissões unificados num único card -->
       <div id="per-prof"></div>
       <div id="per-utilizacao"></div>
+      <div id="per-agregacao"></div>
       <div id="per-escala-fluxo"></div>
       <!-- LEGADO (mantidos vazios pra compat, novos cards escrevem em per-escala-fluxo) -->
       <div id="per-densidade-dow"></div>
@@ -2515,6 +2516,49 @@ function renderCategTile(container_id, titulo, subtitle, categorias){
     tile('c3','Produtos',brl0((c.produtos||{}).v),`${(c.produtos||{}).n||0} vendas · ${pct((c.produtos||{}).pct)} do faturamento`),
   ].join('');
   document.getElementById(container_id).innerHTML=`<div class="card"><h2>${titulo}</h2><div class="cap">${subtitle}</div><div class="categ-grid">${tiles}</div></div>`;
+}
+
+// ============= VENDA AGREGADA (reunião com o comercial, 15/12/2026) =============
+// Das visitas com o serviço principal, quantas levaram o agregado no mesmo dia.
+// Crédito: quem fez o serviço principal. Meta da franquia na Escova: 40%.
+function renderAgregacao(container_id, periodo, aba, anual){
+  const el = document.getElementById(container_id);
+  if(!el) return;
+  const blocos = Object.entries((aba || {}).agregacao || {}).filter(([,b]) => b && b.visitas > 0);
+  if(!blocos.length){ el.innerHTML = ''; return; }
+  const hist = (anual || {}).agregacao || {};
+  const pct = (c, n) => n ? 100 * c / n : 0;
+  const f1 = v => v.toFixed(1).replace('.', ',') + '%';
+  const nomeLoja = {escova:'Escova', spa:'Spa'};
+  const cor = (v, meta) => meta == null ? 'var(--ink-2)' : (v >= meta ? 'var(--good)' : (v >= meta / 2 ? 'var(--warn)' : 'var(--crit)'));
+  const barra = (v, meta) => `<div style="position:relative;height:10px;background:var(--surface-2);border-radius:5px;border:1px solid var(--border)">
+      <div style="height:100%;width:${Math.min(100, v)}%;background:${cor(v, meta)};border-radius:5px"></div>
+      ${meta != null ? `<div title="meta ${meta}%" style="position:absolute;top:-3px;bottom:-3px;left:${meta}%;width:2px;background:var(--ink)"></div>` : ''}
+    </div>`;
+  const html = blocos.map(([u, b]) => {
+    const v = pct(b.com_agregado, b.visitas), meta = b.meta_pct;
+    const falta = meta != null ? Math.max(0, Math.ceil(b.visitas * meta / 100) - b.com_agregado) : null;
+    const meses = ((hist[u] || {}).por_mes || []).slice(-6).map(m =>
+      `<span style="margin-right:12px">${m.nome.slice(5)}/${m.nome.slice(2,4)}: <strong style="color:${cor(pct(m.c,m.n), meta)}">${f1(pct(m.c, m.n))}</strong></span>`).join('');
+    const profs = b.por_prof.map(p => {
+      const pv = pct(p.c, p.n);
+      return `<tr><td>${p.nome}</td><td style="text-align:right">${p.n}</td><td style="text-align:right">${p.c}</td>
+        <td style="text-align:right;color:${cor(pv, meta)}"><strong>${f1(pv)}</strong>${p.n < 10 ? ' <span style="color:var(--ink-3)">· poucas</span>' : ''}</td></tr>`;
+    }).join('');
+    const top = (b.agregados_top || []).map(t => `${t.nome.toLowerCase()} (${t.n})`).join(' · ');
+    return `<div style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+        <span><strong>${nomeLoja[u] || u}</strong> · ${b.rotulo_principal} que levou ${b.rotulo_agregado}</span>
+        <span><strong style="color:${cor(v, meta)}">${f1(v)}</strong> · ${b.com_agregado} de ${b.visitas} · meta ${meta != null ? meta + '%' : 'NÃO VEJO'}</span>
+      </div>
+      ${barra(v, meta)}
+      ${falta ? `<div class="cap" style="margin-top:6px">Para bater ${meta}% neste ${periodo}, faltariam <strong>${falta}</strong> ${b.rotulo_agregado}s a mais nestas mesmas ${b.visitas} visitas.</div>` : ''}
+      ${meses ? `<div class="cap" style="margin-top:6px">Evolução: ${meses}</div>` : ''}
+      <table style="width:100%;font-size:12px;margin-top:8px"><thead><tr style="color:var(--ink-3)"><th style="text-align:left">Profissional do serviço principal</th><th style="text-align:right">visitas</th><th style="text-align:right">com ${b.rotulo_agregado}</th><th style="text-align:right">taxa</th></tr></thead><tbody>${profs}</tbody></table>
+      ${top ? `<div class="cap" style="margin-top:6px">O que mais saiu junto: ${top}</div>` : ''}
+    </div>`;
+  }).join('');
+  el.innerHTML = `<div class="card"><h2>Venda agregada · ${periodo}</h2><div class="cap">Visitas do mesmo cliente no mesmo dia. Pacote usado conta como agregado; lavagem e adicional de modeladora não contam.</div>${html}</div>`;
 }
 
 // ============= UTILIZAÇÃO POR CADEIRA FÍSICA (por tipo) =============
@@ -4632,7 +4676,7 @@ function clearPerContainers(){
    'per-meses','per-dia','per-dow','per-sala-wrap',
    'per-categorias','per-balcao','per-ticket-meta','per-rentabilidade',
    'per-categoria-native','per-desvio-tabela',
-   'per-prof','per-utilizacao','per-hora','per-comissoes','per-insights'
+   'per-prof','per-utilizacao','per-agregacao','per-hora','per-comissoes','per-insights'
   ].forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = ''; });
 }
 
@@ -4693,6 +4737,7 @@ function renderAnual(data){
   renderRentabilidade('per-rentabilidade', '💰 Rentabilidade por serviço', '2026 · R$/hora ao lado do volume revela onde há upside real', a.rentabilidade_hora || []);
   renderEscalaFluxo('per-escala-fluxo', data.densidade_dow, a.hora_media, '2026 · '+k.dias_op+'d op.');
   renderUtilizacao('per-utilizacao', 'ano', k, a, data.unidade_config);
+  renderAgregacao('per-agregacao', 'ano', a, (data.abas||{}).anual);
   // CONSOLIDAÇÃO C · Novos vs Recorr agora só em Clientes
   // Categorias nativas Trinks agora vivem dentro do card "Detalhamento por categoria"
   renderDesvioTabela('per-desvio-tabela', data.catalogo_servicos);
@@ -4784,6 +4829,7 @@ function renderMensal(data){
   renderHeatmapMeta('per-heatmap', data.sazonalidade, m.por_dia_mes, data.hoje);
   renderTicketMeta('per-ticket-meta', 'mês', k, 'mensal');
   renderUtilizacao('per-utilizacao', 'mês', k, m, data.unidade_config);
+  renderAgregacao('per-agregacao', 'mês', m, (data.abas||{}).anual);
   {
     const {mf, esc} = franqNoPeriodo(data.metas_franqueadora || {}, m.meta);
     renderCategoriasMeta('per-categorias','mês',m.categorias,m.meta.meta,m.meta.realizado,m.meta.projecao, mf, esc, m.categoria_native, (data.abas.anual||{}).categoria_native, m.pacotes_por_categoria, m.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, m.descontos, data.unidade_config, m._escova, (data.abas.anual||{})._escova);
@@ -4819,6 +4865,7 @@ function renderSemanal(data){
   // Removido renderComparacaoSemana — duplicava info que ja aparece nos KPIs
   // do topo (Faturamento com delta_pct, Visitas com delta_pct, Ticket delta).
   renderUtilizacao('per-utilizacao', 'semana', k, s, data.unidade_config);
+  renderAgregacao('per-agregacao', 'semana', s, (data.abas||{}).anual);
   {
     const {mf, esc} = franqNoPeriodo(data.metas_franqueadora || {}, s.meta);
     renderCategoriasMeta('per-categorias','semana',s.categorias,s.meta.meta,s.meta.realizado,s.meta.projecao, mf, esc, s.categoria_native, (data.abas.anual||{}).categoria_native, s.pacotes_por_categoria, s.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, s.descontos, data.unidade_config, s._escova, (data.abas.anual||{})._escova);
@@ -4853,6 +4900,7 @@ function renderDiario(data){
   const pacePane = document.getElementById('per-pace'); if(pacePane) pacePane.innerHTML = '';
   renderTicketMeta('per-ticket-meta', 'hoje', k, 'diario');
   renderUtilizacao('per-utilizacao', 'hoje', k, d, data.unidade_config);
+  renderAgregacao('per-agregacao', 'hoje', d, (data.abas||{}).anual);
   {
     const {mf, esc} = franqNoPeriodo(data.metas_franqueadora || {}, d.meta);
     renderCategoriasMeta('per-categorias','hoje',d.categorias,d.meta.meta,d.meta.realizado,d.meta.projecao, mf, esc, d.categoria_native, (data.abas.anual||{}).categoria_native, d.pacotes_por_categoria, d.pacotes_sem_categoria_v, (data.abas.anual||{}).pacotes_por_categoria, (data.abas.anual||{}).pacotes_sem_categoria_v, d.descontos, data.unidade_config, d._escova, (data.abas.anual||{})._escova);
@@ -8034,7 +8082,11 @@ function renderRankings(){
   const marcas = UNIDADE_ATIVA === 'consolidado' ? ['escova','spa'] : [UNIDADE_ATIVA === 'spa' ? 'spa' : 'escova'];
   const todos = (RANKING && RANKING.retratos) || [];
   el.innerHTML = marcas.map(marca => {
-    const rs = todos.filter(r => r.marca === marca);
+    const brutos = todos.filter(r => r.marca === marca);
+    const mesAtual = brutos.length ? brutos[brutos.length-1].mes : '';
+    // mês passado: só o fechado (ou o último parcial, se o fechado não veio); mês corrente: todos os parciais
+    const rs = brutos.filter((r, i) => r.mes === mesAtual || !r.parcial ||
+      (!brutos.some(o => o.mes === r.mes && !o.parcial) && !brutos.slice(i+1).some(o => o.mes === r.mes)));
     const nome = marca === 'spa' ? 'FAST Spa' : 'FAST Escova';
     if(!rs.length) return `<div class="card"><h2>🏆 ${nome}</h2><div class="cap">Nenhum ranking registrado ainda. NÃO VEJO a planilha desta marca.</div></div>`;
     const atual = rs[rs.length-1], ant = rs.length > 1 ? rs[rs.length-2] : null;
