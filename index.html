@@ -8038,7 +8038,11 @@ function renderRankings(){
   const marcas = UNIDADE_ATIVA === 'consolidado' ? ['escova','spa'] : [UNIDADE_ATIVA === 'spa' ? 'spa' : 'escova'];
   const todos = (RANKING && RANKING.retratos) || [];
   el.innerHTML = marcas.map(marca => {
-    const rs = todos.filter(r => r.marca === marca);
+    const brutos = todos.filter(r => r.marca === marca);
+    const mesAtual = brutos.length ? brutos[brutos.length-1].mes : '';
+    // mês passado: só o fechado (ou o último parcial, se o fechado não veio); mês corrente: todos os parciais
+    const rs = brutos.filter((r, i) => r.mes === mesAtual || !r.parcial ||
+      (!brutos.some(o => o.mes === r.mes && !o.parcial) && !brutos.slice(i+1).some(o => o.mes === r.mes)));
     const nome = marca === 'spa' ? 'FAST Spa' : 'FAST Escova';
     if(!rs.length) return `<div class="card"><h2>🏆 ${nome}</h2><div class="cap">Nenhum ranking registrado ainda. NÃO VEJO a planilha desta marca.</div></div>`;
     const atual = rs[rs.length-1], ant = rs.length > 1 ? rs[rs.length-2] : null;
