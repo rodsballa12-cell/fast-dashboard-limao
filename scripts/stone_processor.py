@@ -1246,6 +1246,8 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
                     "valor": _r(t["valor"]),
                     "meio": t["meio"],
                     "cliente": t.get("cliente", ""),
+                    "pagamento": "Pix" if t["meio"] == "PIX" else "Cartão",
+                    "profissional": t.get("profissional") or "NÃO VEJO",
                 })
 
     gap_trinks_stone = {

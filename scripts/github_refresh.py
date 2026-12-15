@@ -3226,6 +3226,26 @@ def main():
         from stone_processor import processar_stone_csv
         # extrair transações Trinks (só cartão/PIX/dinheiro) para o matcher
         trinks_tx = []
+        try:
+            _pm = ((json.loads(PROF_CACHE.read_text(encoding="utf-8")).get("payload") or {}).get("prof_map")) or {}
+        except Exception as _e:
+            _pm = {}
+            print(f"[stone] aviso: nomes de profissionais indisponiveis ({_e}); coluna fica NAO VEJO")
+        def _quem(tr):
+            # Trinks nao grava quem lancou o pagamento: so quem executou o servico e quem vendeu pacote/produto.
+            out = []
+            for chave, lista, papel in (("idProfissionalQueRealizouServico", "servicos", "executou"),
+                                        ("IdProfissionalQueRealizouAVenda", "pacotes", "vendeu"),
+                                        ("IdProfissionalQueRealizouAVenda", "produtos", "vendeu")):
+                for it in (tr.get(lista) or []):
+                    pid = it.get(chave)
+                    if not pid:
+                        continue
+                    nome = _pm.get(str(pid)) or "NÃO VEJO"
+                    rot = f"{nome} ({papel})"
+                    if rot not in out:
+                        out.append(rot)
+            return " · ".join(out)
         for tr in transac:
             dt = None
             dt_full = None
@@ -3243,6 +3263,7 @@ def main():
                     "meio": fp.get("nome", ""),
                     "valor": float(fp.get("valor") or 0),
                     "cliente": cli,
+                    "profissional": _quem(tr),
                 })
         stone_data = processar_stone_csv(STONE_CSV, trinks_tx, hoje=hoje)  # hoje em BRT
         print(f"[stone] {'OK · ' + str(stone_data['total_lancamentos']) + ' lancamentos' if stone_data else 'sem CSV · aba vazia'}")
