@@ -1553,10 +1553,26 @@ def main():
         except Exception:
             return True
 
+    def _semanal_pendente(path):
+        """Domingo e o cache do ano ainda não foi refeito hoje.
+
+        Antes bastava ser domingo: TODA execução do domingo relia o ano inteiro.
+        Em 13/12/2026 isso gastou ~1.180 consultas da Escova num dia (11 releituras,
+        contra ~20 consultas por execução normal) e ameaçou a cota do mês.
+        """
+        if not eh_domingo:
+            return False
+        try:
+            ger = json.loads(path.read_text(encoding="utf-8")).get("gerado_em", "")[:10]
+            return ger != hoje.isoformat()
+        except Exception:
+            return True
+
     cache_existe = AGEND_ANO_CACHE.exists()
     virada = cache_existe and _cache_antes_do_mes(AGEND_ANO_CACHE)
-    if eh_domingo or not cache_existe or virada:
-        motivo = ("domingo · refresh semanal" if eh_domingo
+    semanal = cache_existe and _semanal_pendente(AGEND_ANO_CACHE)
+    if semanal or not cache_existe or virada:
+        motivo = ("domingo · refresh semanal" if semanal
                   else "virada do mês · cache anterior ao dia 1" if virada else "cache miss")
         print(f"[fetch] agendamentos ANO ({motivo})...")
         agend_ano = list(t.paginate("/v1/agendamentos", {"dataInicio": ini_ano.isoformat(), "dataFim": fim_ano.isoformat()}))
@@ -1590,8 +1606,9 @@ def main():
     TRANSAC_ANO_CACHE = DATA_UNIT / "transacoes_ano_cache.json"
     cache_tx_existe = TRANSAC_ANO_CACHE.exists()
     virada_tx = cache_tx_existe and _cache_antes_do_mes(TRANSAC_ANO_CACHE)
-    if eh_domingo or not cache_tx_existe or virada_tx:
-        motivo = ("domingo · refresh semanal" if eh_domingo
+    semanal_tx = cache_tx_existe and _semanal_pendente(TRANSAC_ANO_CACHE)
+    if semanal_tx or not cache_tx_existe or virada_tx:
+        motivo = ("domingo · refresh semanal" if semanal_tx
                   else "virada do mês · cache anterior ao dia 1" if virada_tx else "cache miss")
         print(f"[fetch] transacoes ANO ({motivo})...")
         transac_ano = _transacoes(t, ini_ano, fim_ano)
