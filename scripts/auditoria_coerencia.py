@@ -1161,7 +1161,7 @@ def conferir_aniversarios(achados):
 def conferir_agregacao(achados, dash):
     """Card "Venda agregada" (15/12/2026): escova com tratamento, massagem com
     adicional. Nasce no github_refresh; se sumir, o card fica vazio sem aviso."""
-    esperado = {"escova": ["escova"], "spa": ["spa"], "consolidado": ["escova", "spa"]}
+    esperado = {"escova": ["escova", "escova_unha"], "spa": ["spa"], "consolidado": ["escova", "escova_unha", "spa"]}
     for u, lojas in esperado.items():
         d = dash.get(u)
         if not isinstance(d, dict):

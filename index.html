@@ -2533,7 +2533,7 @@ function renderAgregacao(container_id, periodo, aba, anual){
   const hist = (anual || {}).agregacao || {};
   const pct = (c, n) => n ? 100 * c / n : 0;
   const f1 = v => v.toFixed(1).replace('.', ',') + '%';
-  const nomeLoja = {escova:'Escova', spa:'Spa'};
+  const nomeLoja = {escova:'Escova', escova_unha:'Escova · unhas', spa:'Spa'};
   const cor = (v, meta) => meta == null ? 'var(--ink-2)' : (v >= meta ? 'var(--good)' : (v >= meta / 2 ? 'var(--warn)' : 'var(--crit)'));
   const barra = (v, meta) => `<div style="position:relative;height:10px;background:var(--surface-2);border-radius:5px;border:1px solid var(--border)">
       <div style="height:100%;width:${Math.min(100, v)}%;background:${cor(v, meta)};border-radius:5px"></div>
@@ -2549,7 +2549,7 @@ function renderAgregacao(container_id, periodo, aba, anual){
       return `<tr><td>${p.nome}</td><td style="text-align:right">${p.n}</td><td style="text-align:right">${p.c}</td>
         <td style="text-align:right;color:${cor(pv, meta)}"><strong>${f1(pv)}</strong>${p.n < 10 ? ' <span style="color:var(--ink-3)">· poucas</span>' : ''}</td></tr>`;
     }).join('');
-    const top = (b.agregados_top || []).map(t => `${t.nome.toLowerCase()} (${t.n})`).join(' · ');
+    const top = (b.agregados_top || []).map(t => `${t.nome.toLowerCase()} ${t.n} (${f1(pct(t.n, b.visitas))})`).join(' · ');
     return `<div style="margin-bottom:18px">
       <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
         <span><strong>${nomeLoja[u] || u}</strong> · ${b.rotulo_principal} que levou ${b.rotulo_agregado}</span>
@@ -2562,7 +2562,7 @@ function renderAgregacao(container_id, periodo, aba, anual){
       ${top ? `<div class="cap" style="margin-top:6px">O que mais saiu junto: ${top}</div>` : ''}
     </div>`;
   }).join('');
-  el.innerHTML = `<div class="card" data-aberto><h2>Venda agregada · ${periodo}</h2><div class="cap">Visitas do mesmo cliente no mesmo dia. Pacote usado conta como agregado; lavagem e adicional de modeladora não contam.</div>${html}</div>`;
+  el.innerHTML = `<div class="card" data-aberto><h2>Venda agregada · ${periodo}</h2><div class="cap">Visitas do mesmo cliente no mesmo dia. Pacote usado conta como agregado; lavagem e adicional de modeladora não contam. Unhas: mãos ou pés comuns que levaram velaterapia, gel, blindagem, plástica ou francesinha.</div>${html}</div>`;
 }
 
 // ============= UTILIZAÇÃO POR CADEIRA FÍSICA (por tipo) =============

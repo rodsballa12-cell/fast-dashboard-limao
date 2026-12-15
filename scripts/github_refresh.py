@@ -388,7 +388,15 @@ AGREGACAO = {
     "spa": {"principal": {"CORPORAL", "FACIAL"}, "agregado": {"ADICIONAIS"},
             "fora": ("ADICIONAL PACOTE",),
             "rotulo_principal": "massagem ou facial", "rotulo_agregado": "adicional", "meta_pct": None},
+    # Unha (Rodrigo, 15/12): mãos/pés que levou velaterapia, gel, blindagem,
+    # plástica ou francesinha. Sem meta da franquia ainda.
+    "escova_unha": {"principal": set(), "agregado": set(), "fora": ("RETIRADA",),
+                    "principal_nomes": {"MÃOS", "PÉS", "PÉS E MÃOS"},
+                    "agregado_tem": ("VELATERAPIA", "GEL", "BLINDAGEM", "PLÁSTICA", "FRANCESINHA"),
+                    "rotulo_principal": "mãos ou pés", "rotulo_agregado": "adicional de unha", "meta_pct": None},
 }
+# Quais regras rodam em cada loja.
+AGREGACAO_POR_LOJA = {"escova": ("escova", "escova_unha"), "spa": ("spa",)}
 
 
 def calc_agregacao(fin, servicos_catg, regra):
@@ -400,6 +408,10 @@ def calc_agregacao(fin, servicos_catg, regra):
         nome = (s.get("nome") or "").upper()
         if any(f in nome for f in regra["fora"]):
             return None
+        if nome in regra.get("principal_nomes", ()):
+            return "p"
+        if any(t in nome for t in regra.get("agregado_tem", ())):
+            return "a"
         cat = (servicos_catg.get(s.get("id")) or "").upper()
         return "p" if cat in regra["principal"] else ("a" if cat in regra["agregado"] else None)
 
@@ -1126,7 +1138,7 @@ def analisar(agend, transac, ini: date, fim: date):
             "utilizacao_agregada_pct": round(util_agregada, 1),
         },
         "cadeiras_utilizacao": cadeiras_detalhe,
-        "agregacao": {UNIT: calc_agregacao(fin, servicos_catg, AGREGACAO[UNIT])} if UNIT in AGREGACAO else {},
+        "agregacao": {r: calc_agregacao(fin, servicos_catg, AGREGACAO[r]) for r in AGREGACAO_POR_LOJA.get(UNIT, ())},
         "densidade_hora": densidade_hora,
         # B1 · pct das categorias usa o BRUTO como denominador (numerador = valor bruto
         # de pacote/serviço/produto, então dividir por `caixa` líquido inflava a soma
