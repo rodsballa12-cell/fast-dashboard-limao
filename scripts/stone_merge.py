@@ -12,7 +12,8 @@ Como usar: largue o CSV exportado em `data/stone_entrada/` e rode
 
     python3 scripts/stone_merge.py
 
-O script soma, descarta as linhas repetidas, ordena do mais recente para o
+O script soma, descarta as copias que o historico ja tem (linha identica dentro
+do mesmo arquivo e mantida, com aviso: podem ser duas vendas iguais), ordena do mais recente para o
 mais antigo, grava `data/stone_extrato.csv` e apaga o que foi consumido. Roda
 sozinho pelo workflow `stone_entrada.yml` quando um CSV e commitado naquela
 pasta.
@@ -128,7 +129,11 @@ def main() -> int:
     def chave(x):
         return tuple(x[i] for i in cols_chave) + (x[i_data][:16],)
 
-    vistos = {chave(x) for x in antigas}
+    # Conta quantas vezes cada chave aparece, nao so se aparece (15/12/2026): duas
+    # vendas iguais no mesmo minuto (Spa, 07/12 07h55, 2 x R$ 175,33 no Trinks) geram
+    # linhas identicas, e com um set a segunda sumia. Um arquivo so acrescenta as
+    # copias que passam do que o historico ja tem.
+    vistos = Counter(chave(x) for x in antigas)
     total_antes = len(antigas)
     acumulado = list(antigas)
 
@@ -150,10 +155,15 @@ def main() -> int:
             continue
 
         add = []
+        no_arquivo: Counter = Counter()
         for x in linhas_n:
             k = chave(x)
-            if k not in vistos:
-                vistos.add(k)
+            no_arquivo[k] += 1
+            if no_arquivo[k] > vistos[k]:
+                vistos[k] += 1
+                if no_arquivo[k] > 1:  # linha identica a outra do arquivo: conferir no Trinks
+                    print(f"[stone_merge] AVISO {p.name}: lancamento repetido aceito "
+                          f"({k[0]} {k[2]} em {k[5]}) - confira no Trinks se foram 2 vendas", file=sys.stderr)
                 add.append(x)
         acumulado.extend(add)
         consumidos.append(p)
