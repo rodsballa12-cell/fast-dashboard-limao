@@ -11204,7 +11204,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var nomeTipo={critico:'Crítico',atencao:'Atenção',oportunidade:'Oportunidade',info:'Bom sinal'};
 
     var snap=((T.abas.anual||{}).clientes_snapshot)||{}, churn=((T.abas.anual||{}).churn_early)||{};
-    var fk=(F&&F.kpis)||{}, st=T.stone||{}, res=st.aplicacao_reserva||{};
+    var fk=(F&&F.kpis)||{}, st=T.stone||{}, res=st.aplicacao_reserva||{}; var ncS=st.nao_conciliado||{};
     var ma=(M&&M.meta_ads&&M.meta_ads.por_periodo&&M.meta_ads.por_periodo.mtd)||null, ig=(M&&M.instagram)||null;
 
     var h='';
@@ -11265,7 +11265,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     h+='<div class="rs-secao">Como está cada área</div><div class="rs-areas">';
     h+='<div class="rs-box"><h3>Dinheiro'+fonteTag('planilha',F&&F.baseline)+' <a href="#" '+irPara('financeiro')+'>financeiro →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Caixa em conta</div><div class="v">'+R$(fk.caixa_conta)+'</div><div class="n">'+(F&&F.baseline?'posição de '+dataBR(F.baseline):'não vejo')+'</div></div>'+
-       '<div class="rs-num"><div class="l">A receber Stone</div><div class="v">'+R$(fk.a_receber_stone)+'</div><div class="n">'+(fk.a_receber_ate?'extrato até '+dataBR(fk.a_receber_ate):'não vejo')+'</div></div>'+
+       '<div class="rs-num"><div class="l">A receber Stone</div><div class="v">'+R$(ncS.a_receber_d30!=null?ncS.a_receber_d30:fk.a_receber_stone)+'</div><div class="n">'+((ncS.a_receber_d30!=null?ncS.extrato_cobre_ate:fk.a_receber_ate)?'extrato até '+dataBR(ncS.a_receber_d30!=null?ncS.extrato_cobre_ate:fk.a_receber_ate):'não vejo')+'</div></div>'+
        '<div class="rs-num"><div class="l">Reserva Stone</div><div class="v">'+R$(res.saldo_aplicado)+'</div><div class="n">aplicado</div></div>'+
        '<div class="rs-num"><div class="l">Vendas sem extrato</div><div class="v">'+R$((st.gap_trinks_stone||{}).vendas_trinks_apos_v)+'</div><div class="n">'+N((st.gap_trinks_stone||{}).vendas_trinks_apos_n)+' vendas após o último extrato</div></div>'+
        '</div><div class="rs-fonte">Dois relógios: o caixa vem da planilha (até '+(F&&F.baseline?dataBR(F.baseline):'—')+'), o a receber vem do extrato Stone (até '+dataBR(fk.a_receber_ate)+'). Venda depois disso ainda não aparece aqui.</div></div>';

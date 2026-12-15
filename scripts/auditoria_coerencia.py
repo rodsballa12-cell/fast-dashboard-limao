@@ -519,10 +519,13 @@ def conferir_caixa_a_receber(achados):
         ar[nome] = extrato
         dre = float((f.get("kpis") or {}).get("a_receber_stone") or 0.0)
         if abs(extrato - dre) > 1.0:
-            achados.append(("erro",
-                f"{nome}: o DRE diz R$ {dre:,.2f} a receber da Stone e o extrato "
-                f"da propria loja diz R$ {extrato:,.2f}. O card e o DRE vao "
-                f"mostrar numeros diferentes na mesma tela."))
+            # Desde 15/12/2026 toda tela le o a-receber do extrato do painel, que
+            # muda a cada refresh; o DRE e um retrato do momento em que foi
+            # gerado. Diferenca so e erro quando o DRE nem foi preenchido.
+            achados.append(("erro" if dre == 0 and extrato > 0 else "aviso",
+                f"{nome}: o DRE guardou R$ {dre:,.2f} a receber da Stone e o "
+                f"extrato de agora diz R$ {extrato:,.2f}. A tela mostra o extrato; "
+                f"o DRE fica em dia na proxima vez que for gerado."))
         caixa = (f.get("kpis") or {}).get("caixa_conta")
         if nome == "Spa" and caixa == 0:
             achados.append(("erro",
@@ -536,7 +539,7 @@ def conferir_caixa_a_receber(achados):
         soma = round(sum(ar.values()), 2)
         dre_c = float((fc.get("kpis") or {}).get("a_receber_stone") or 0.0)
         if abs(soma - dre_c) > 1.0:
-            achados.append(("erro",
+            achados.append(("erro" if dre_c == 0 and soma > 0 else "aviso",
                 f"Consolidado: a-receber da holding diz R$ {dre_c:,.2f} e as duas "
                 f"lojas somam R$ {soma:,.2f} (Escova R$ {ar['Escova']:,.2f} + Spa "
                 f"R$ {ar['Spa']:,.2f})."))
