@@ -548,6 +548,8 @@ def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
             "nivel": "confirmar", "valor": round(v, 2),
             "data": min(str(x.get("data")) for x in pv["trinks"] + pv["stone"]),
             "trinks": quem_t, "stone": quem_s, "tipo": pv["tipo"],
+            "trinks_itens": [{"cliente": x.get("cliente") or "?", "valor": round(float(x["valor"]), 2), "data": str(x.get("data"))[:10]} for x in pv["trinks"]],
+            "stone_itens": [{"origem": x.get("origem") or "?", "valor": round(float(x["valor"]), 2), "data": str(x.get("data"))[:10]} for x in pv["stone"]],
             "pergunta": f"O PIX de {quem_s} é o pagamento de {quem_t}? (sim/não)",
         })
     for t in tr:
@@ -669,6 +671,8 @@ def ler_em_aberto(arq: Path) -> dict:
                 or not isinstance(i["valor"], (int, float)) or i["valor"] <= 0):
             raise ValueError(f"item invalido: {i}")
         date.fromisoformat(i["data"])  # data mal digitada vira erro, nao "5-1" na tela
+        if i["via"] not in ("pix", "cartao"):
+            raise ValueError(f"item sem via pix ou cartao: {i}")
         for k in ("grupo", "data", "hora", "o_que", "quem"):
             if not i[k]:
                 raise ValueError(f"item sem {k}: {i}")
@@ -1267,6 +1271,19 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
     else:
         print(f"[stone] AVISO: sem {arq_ab.name} em {arq_ab.parent.name}/ (cofre fechado?); a aba fica sem a lista Em aberto")
 
+    # Lista unica "o que pede explicacao" + "em aberto", com possiveis pares (scripts/stone_pendencias.py).
+    try:
+        from stone_pendencias import montar, resumo
+        manual = (em_aberto or {}).get("itens", [])
+        linhas_pend = montar(nao_conciliado["riscos"]["itens"], manual)
+        pendencias = {"itens": linhas_pend, **resumo(linhas_pend),
+                      "conferido_em": (em_aberto or {}).get("conferido_em"), "base": (em_aberto or {}).get("base", ""),
+                      "manual_erro": bool(em_aberto and em_aberto.get("erro")),
+                      "manual_ausente": em_aberto is None}
+    except Exception as e:  # qualquer falha aqui nao pode derrubar a conciliacao inteira
+        pendencias = {"erro": 1}
+        print(f"[stone] ERRO na lista unica de pendencias, a aba avisa que ela esta indisponivel: {e}")
+
     vendas_apos = []
     if ultima_dt_stone:
         limite = ultima_dt_stone
@@ -1293,6 +1310,7 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
         "vendas_apos_lista": vendas_apos[:50],
         "cartao_conexao": conexao,
         "em_aberto": em_aberto,
+        "pendencias": pendencias,
         "horas_desatualizado": round((_agora_brt_naive() - ultima_dt_stone).total_seconds() / 3600, 1) if ultima_dt_stone else 0,
     }
 

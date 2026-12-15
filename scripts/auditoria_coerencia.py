@@ -508,6 +508,12 @@ def conferir_em_aberto(achados, dash):
     idade = (datetime.date.today() - datetime.date.fromisoformat(ab["consolidado"]["conferido_em"])).days
     if idade > 7:
         achados.append(("aviso", f"Aba Stone: a lista \u0022Em aberto\u0022 foi conferida h\u00e1 {idade} dias; reconfira e atualize stone_em_aberto.json."))
+    pe = {u: ((((dash.get(u) or {}).get("stone") or {}).get("gap_trinks_stone") or {}).get("pendencias")) for u in ("escova", "spa", "consolidado")}
+    if not all(pe.values()) or any(p.get("erro") for p in pe.values()):
+        achados.append(("aviso", "Aba Stone: a lista unica de pendencias esta ausente ou com erro em "
+                        + ", ".join(u for u, p in pe.items() if not p or p.get("erro")) + "."))
+    elif len(pe["consolidado"]["itens"]) != len(pe["escova"]["itens"]) + len(pe["spa"]["itens"]):
+        achados.append(("erro", "Aba Stone: a lista unica de pendencias do consolidado nao soma as duas lojas."))
     n_u = len(ab["escova"]["itens"]) + len(ab["spa"]["itens"])
     if len(ab["consolidado"]["itens"]) != n_u:
         achados.append(("erro", f"Aba Stone: a lista \u0022Em aberto\u0022 do consolidado tem {len(ab['consolidado']['itens'])} linhas e as lojas somam {n_u}."))

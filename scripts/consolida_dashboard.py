@@ -1053,6 +1053,19 @@ def anexar_lado_a_lado(c, esc, spa):
                 "itens": [dict(i, loja=n) for n, a in zip(("Escova", "Spa"), ab) for i in a["itens"]],
                 **{k: sum(a[k] for a in ab) for k in ("aberto_n", "par_n")},
                 **{k: round(sum(a[k] for a in ab), 2) for k in ("aberto_v", "par_v")}}
+    # Lista unica de pendencias da aba Stone: as duas lojas, com a loja em cada linha.
+    pe = [(((x.get("stone") or {}).get("gap_trinks_stone") or {}).get("pendencias")) for x in (esc, spa)]
+    if gap is not None and any(pe):
+        if not all(pe) or any(p.get("erro") for p in pe):
+            gap["pendencias"] = {"erro": 1, "lojas": [n for n, p in zip(("Escova", "Spa"), pe) if not p or p.get("erro")]}
+        else:
+            from stone_pendencias import resumo as _resumo_pend
+            itens_pe = [dict(i, loja=n, id=f"{n[0]}{i['id']}") for n, p in zip(("Escova", "Spa"), pe) for i in p["itens"]]
+            gap["pendencias"] = {"itens": itens_pe, **_resumo_pend(itens_pe),
+                                 "conferido_em": min((p["conferido_em"] for p in pe if p["conferido_em"]), default=None),
+                                 "base": " · ".join(dict.fromkeys(p.get("base", "") for p in pe)),
+                                 "manual_erro": any(p.get("manual_erro") for p in pe),
+                                 "manual_ausente": any(p.get("manual_ausente") for p in pe)}
     st = (esc.get("stone") or {})
     c["_frescor"] = {
         "escova_dashboard": esc.get("gerado_em"), "spa_dashboard": spa.get("gerado_em"),
