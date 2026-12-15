@@ -394,9 +394,13 @@ AGREGACAO = {
                     "principal_nomes": {"MÃOS", "PÉS", "PÉS E MÃOS"},
                     "agregado_tem": ("VELATERAPIA", "GEL", "BLINDAGEM", "PLÁSTICA", "FRANCESINHA"),
                     "rotulo_principal": "mãos ou pés", "rotulo_agregado": "adicional de unha", "meta_pct": None},
+    # Facial do Spa (Rodrigo, 15/12): limpeza/facial que levou adicional
+    # (máscara de LED, spa dos lábios etc.). Sem meta da franquia ainda.
+    "spa_facial": {"principal": {"FACIAL"}, "agregado": {"ADICIONAIS"}, "fora": ("ADICIONAL PACOTE",),
+                   "rotulo_principal": "facial", "rotulo_agregado": "adicional", "meta_pct": None},
 }
 # Quais regras rodam em cada loja.
-AGREGACAO_POR_LOJA = {"escova": ("escova", "escova_unha"), "spa": ("spa",)}
+AGREGACAO_POR_LOJA = {"escova": ("escova", "escova_unha"), "spa": ("spa", "spa_facial")}
 
 
 def calc_agregacao(fin, servicos_catg, regra):
