@@ -150,7 +150,7 @@ try:
 except Exception:
     pass
 # Cadeiras/salas: primeiro tenta config da unidade, depois global (Escova legacy)
-CADEIRAS_FIS = _unit_cfg.get("cadeiras") or _cfg.get("cadeiras") or {"cabelo": 5, "maquiagem": 3, "unhas": 8}
+CADEIRAS_FIS = _unit_cfg.get("cadeiras") or _cfg.get("cadeiras") or {"cabelo": 5, "maquiagem": 3, "unhas": 6}
 HORAS_OPERACAO_DIA = _cfg.get("horas_operacao_dia", 12)
 # Jornada de operação por dow (0=seg .. 6=dom). Default: 12h seg-sáb, 0 dom.
 _horas_dow_cfg = _cfg.get("horas_operacao_por_dow") or {}
