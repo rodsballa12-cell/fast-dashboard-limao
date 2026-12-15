@@ -5323,6 +5323,15 @@ function renderAuditoria(data){
 }
 
 // ============= LOAD =============
+function linhaStoneCartao(gap){
+  const c = gap && gap.cartao_conexao;
+  if(!c) return '';
+  if(c.erro) return '<br><small><strong>A conexão de cartão com a Stone falhou em uma das lojas:</strong> o cartão segue sem conferência até rodar de novo.</small>';
+  const rs = v => (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const dm = d => d.slice(8,10)+'/'+d.slice(5,7);
+  return `<br><small>Cartão conferido pela conexão com a Stone de ${dm(c.conexao_desde)} a ${dm(c.conexao_ate)}: ${c.conferidas_n} vendas (${rs(c.conferidas_v)}). Na Stone sem venda igual no Trinks: ${c.sem_venda_n} (${rs(c.sem_venda_v)}). Pix continua pelo extrato.<br>Aguardando a Stone: ${c.aguardando_n} lançamentos de 30/11 e 01/12 (${rs(c.aguardando_v)}), não contam como conferidos.</small>`;
+}
+
 function renderStone(data){
   const s = data.stone;
   const el = document.getElementById('stone-content');
@@ -5345,6 +5354,9 @@ function renderStone(data){
   const auditEl = document.getElementById('stone-audit');
   const gap = s.gap_trinks_stone;
 
+  // Cartão conferido pela conexão com a Stone (scripts/stone_api.py); Pix segue no extrato.
+  const linhaConexao = linhaStoneCartao(gap);
+
   // Prioridade 1: gap ATUAL entre Trinks vivo × Stone snapshot
   if(auditEl && gap && gap.ultima_data_stone){
     const horas = gap.horas_desatualizado;
@@ -5355,12 +5367,12 @@ function renderStone(data){
       auditEl.style.borderLeftColor = 'var(--warn)';
       auditEl.innerHTML = `<div>⚠️</div><div style="color:var(--warn);">
         <strong>Gap Trinks × Stone:</strong> CSV Stone atualizado até <strong>${gap.ultima_data_stone.slice(-8).replace('T',' ')}</strong> (${desat_txt}) ·
-        <strong style="color:var(--crit)">${gap.vendas_trinks_apos_n} vendas novas no Trinks (${brl0(gap.vendas_trinks_apos_v)})</strong> ainda não têm contrapartida no extrato Stone.
+        <strong style="color:var(--crit)">${gap.vendas_trinks_apos_n} vendas novas no Trinks (${brl0(gap.vendas_trinks_apos_v)})</strong> ainda não têm contrapartida na Stone.${linhaConexao}
         <br><small>Isso é esperado — o Trinks é ao vivo, o CSV Stone é snapshot manual. Suba CSV atualizado para reconciliar as novas vendas.</small>
       </div>`;
     } else {
       auditEl.style.borderLeftColor = 'var(--good)';
-      auditEl.innerHTML = `<div>✅</div><div><strong>Reconciliação em dia:</strong> CSV Stone (até ${gap.ultima_data_stone.slice(-8).replace('T',' ')}) inclui todas as vendas Trinks até o momento.</div>`;
+      auditEl.innerHTML = `<div>✅</div><div><strong>${gap.cartao_conexao ? 'Sem venda pendente:' : 'Reconciliação em dia:'}</strong> ${gap.cartao_conexao ? 'Pix pelo extrato Stone e cartão pela conexão.' : `CSV Stone (até ${gap.ultima_data_stone.slice(-8).replace('T',' ')}) inclui todas as vendas Trinks até o momento.`}${linhaConexao}</div>`;
     }
   } else if(auditEl && s.periodo_ini && s.periodo_ini > '2026-07-23'){
     // Prioridade 2: cobertura parcial de dias iniciais
@@ -5780,7 +5792,7 @@ function renderStone(data){
     bloco_gap = `
       <div class="card" style="border-left:3px solid var(--warn);">
         <h2>⚠️ Vendas ao vivo · Trinks após último CSV Stone</h2>
-        <div class="cap">Vendas registradas no Trinks depois de ${(gap.ultima_data_stone||'').slice(-8).replace('T',' ')} — Stone ainda não foi baixado. Normal até você subir o extrato novo</div>
+        <div class="cap">Vendas registradas no Trinks depois de ${(gap.ultima_data_stone||'').slice(-8).replace('T',' ')} — sem conferência na Stone. Normal até você subir o extrato novo.${linhaStoneCartao(gap)}</div>
         <div class="categ-grid">
           ${tile('','Vendas novas',gap.vendas_trinks_apos_n+'',`transações Trinks pós-CSV`)}
           ${tile('c2','Valor bruto',brl0(gap.vendas_trinks_apos_v),`aguardando novo extrato Stone p/ reconciliar`)}
@@ -11343,7 +11355,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   function stone(T){
     var st=T.stone||{}, nc=st.nao_conciliado||{}, gap=st.gap_trinks_stone||{}, rs=st.aplicacao_reserva||{}, fl=st.fluxo_caixa||{};
     var h=topo('Stone · onde está o dinheiro','O extrato da Stone vai até <span class="mau">'+dBR(nc.extrato_cobre_ate)+'</span>: '+R$(gap.vendas_trinks_apos_v)+' em vendas ainda sem conferência.',
-      N(gap.vendas_trinks_apos_n)+' vendas do Trinks aconteceram depois do último extrato. Isso não é dinheiro sumido — é extrato atrasado. Suba o CSV novo para conciliar.');
+      N(gap.vendas_trinks_apos_n)+' vendas do Trinks depois do último extrato ainda sem conferência. Isso não é dinheiro sumido — é extrato atrasado. Suba o CSV novo para conciliar.'+linhaStoneCartao(gap));
     h+='<div class="ab-nums">'+num('A receber no cartão',R$(nc.a_receber_d30),'cai em até 30 dias')+num('Reserva Stone',R$(rs.saldo_aplicado),'aplicado')+
       (nc.riscos ? num('Risco · pode não ter entrado',R$(nc.riscos.risco_v),N(nc.riscos.risco_n)+' venda(s) Pix sem dinheiro',nc.riscos.risco_n?'mau':'')+num('Lançar no Trinks',R$(nc.riscos.controle_v),N(nc.riscos.controle_n)+' Pix sem venda · '+N(nc.riscos.confirmar_n)+' a confirmar','') : num('Pix na Stone sem venda',R$(nc.orfaos_stone_v),N(nc.orfaos_stone_n)+' pagamentos',nc.orfaos_stone_n?'mau':'')+num('Pix no Trinks sem entrada',R$(nc.orfaos_trinks_v),N(nc.orfaos_trinks_n)+' pagamentos',nc.orfaos_trinks_n?'mau':''))+'</div>';
     var it=[['Entradas Pix',fl.entradas_pix_liq],['Entradas cartão',fl.entradas_cartao_liq],['Transferências',fl.transf_stone],['Saídas (varredura)',fl.saidas_transacao],['Pix enviados',fl.pix_enviados_v]].filter(function(x){return x[1]!=null;});
