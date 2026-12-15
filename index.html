@@ -7983,6 +7983,44 @@ function _rkValor(ind, v){
   if(v==null) return '—';
   return ind==='Ticket Médio' ? 'R$ '+v.toFixed(2).replace('.',',') : v.toFixed(1).replace('.',',')+'%';
 }
+// Linha do tempo de um indicador: % de lojas que ficaram atrás de nós em cada retrato
+// (alto = bom). Ponto cheio = mês fechado; tracejado = metade da rede.
+function _rkSpark(rs, ind){
+  const pts = rs.map(r => ({r, x:(r.indicadores[ind]||{})})).filter(o => o.x.posicao != null && o.x.total);
+  if(pts.length < 2) return '';
+  const W=180, H=46, P=5, n=pts.length;
+  const xy = pts.map((o,i) => [P + i*(W-2*P)/(n-1), P + (o.x.posicao/o.x.total)*(H-2*P), o]);
+  const ult = xy[n-1][2].x.posicao, pri = xy[0][2].x.posicao;
+  const cor = ult < pri ? 'var(--good)' : ult > pri ? 'var(--crit)' : 'var(--ink-3)';
+  const dots = xy.map(([x,y,o]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o.r.parcial?2:3.2}" fill="${o.r.parcial?'var(--surface)':cor}" stroke="${cor}" stroke-width="1.3"><title>${_rkData(o.r.enviado)}: ${o.x.posicao}º de ${o.x.total}${o.r.parcial?' (parcial)':' (mês fechado)'}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="margin-top:6px;display:block" role="img" aria-label="Evolução da posição em ${n} retratos">
+    <line x1="${P}" x2="${W-P}" y1="${H/2}" y2="${H/2}" stroke="var(--border)" stroke-dasharray="3 3"/>
+    <polyline points="${xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${cor}" stroke-width="1.6"/>${dots}</svg>
+    <div class="rk-n" style="display:flex;justify-content:space-between"><span>${_rkData(pts[0].r.enviado)} · ${pri}º</span><span>${_rkData(pts[n-1].r.enviado)} · ${ult}º</span></div>`;
+}
+// Oportunidades: onde estamos no terço de baixo ou abaixo da média da rede,
+// e o que já é força. Só usa números lidos da planilha; a conta é diferença simples.
+function _rkOport(atual){
+  const ops = [], forcas = [];
+  const vol = ['Faturamento','Fat-Cadeira','Comanda','Cliente'];
+  for(const [ind, x] of Object.entries(atual.indicadores)){
+    if(x.posicao == null) continue;
+    const rot = RK_ROTULO[ind] || ind, pct = x.posicao / Math.max(x.total,1);
+    const temRede = x.valor != null && x.valor_rede != null;
+    if(temRede && x.valor < x.valor_rede){
+      ops.push({pct, txt:`<b>${rot}</b>: ${_rkValor(ind,x.valor)} contra ${_rkValor(ind,x.valor_rede)} da rede (${x.posicao}º de ${x.total}). Chegar à média da rede já sobe posições.`});
+    } else if(!temRede && pct > 2/3){
+      ops.push({pct, txt:`<b>${rot}</b>: ${x.posicao}º de ${x.total}, no terço de baixo da rede.${vol.includes(ind)?' É volume (movimento de clientes), não preço.':''}`});
+    } else if(pct <= 1/3 || (temRede && x.valor > x.valor_rede)){
+      forcas.push(`<b>${rot}</b> (${x.posicao}º${temRede?', '+_rkValor(ind,x.valor)+' vs '+_rkValor(ind,x.valor_rede)+' da rede':''})`);
+    }
+  }
+  ops.sort((a,b) => b.pct - a.pct);
+  if(!ops.length && !forcas.length) return '';
+  return `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border)">
+    ${ops.length?`<div class="rk-l" style="margin-bottom:4px">🎯 Onde ganhar posição (maior oportunidade primeiro)</div><ol style="margin:0 0 6px 18px;padding:0;font-size:13px;line-height:1.45">${ops.slice(0,5).map(o=>'<li>'+o.txt+'</li>').join('')}</ol>`:''}
+    ${forcas.length?`<div class="rk-n">💪 Já é força, manter: ${forcas.join(' · ')}</div>`:''}</div>`;
+}
 function renderRankings(){
   const el = document.getElementById('rk-content');
   if(!el) return;
@@ -8004,8 +8042,7 @@ function renderRankings(){
       const d = p0 != null ? p0 - x.posicao : null;
       const delta = d == null ? '' : (d > 0 ? `<span class="up">▲ subiu ${d}</span>` : d < 0 ? `<span class="dn">▼ caiu ${-d}</span>` : '<span>= parado</span>');
       const comp = x.valor != null ? `<div class="rk-n">nós ${_rkValor(ind,x.valor)} · rede ${_rkValor(ind,x.valor_rede)}</div>` : '';
-      const serie = rs.map(r => (r.indicadores[ind]||{}).posicao).filter(v => v != null);
-      const trilha = serie.length > 1 ? `<div class="rk-n">${serie.map(v=>v+'º').join(' → ')}</div>` : '';
+      const trilha = _rkSpark(rs, ind);
       return `<div class="rk-card"><div class="rk-l">${rot}</div>
         <div class="rk-pos ${cls}">${x.posicao}º <small>de ${x.total}</small></div>
         <div class="rk-bar"><span style="left:${(pct*100).toFixed(1)}%"></span></div>
@@ -8016,6 +8053,7 @@ function renderRankings(){
       : `<div class="cap" style="margin-top:10px">Primeiro retrato guardado: a evolução (setas e trilha de posições) aparece a partir do próximo ranking.</div>`;
     return `<div class="card m-fold aberto"><h2>🏆 ${nome} · ${_rkMes(atual.mes)} ${atual.parcial?'(parcial)':'(fechado)'}</h2>
       <div class="cap">Planilha da regional enviada em ${_rkData(atual.enviado)}. Posição entre as lojas da rede: quanto menor, melhor. Barra: esquerda é o topo.</div>
+      ${_rkOport(atual)}
       <div class="rk-grid">${cards}</div>${hist}</div>`;
   }).join('');
 }

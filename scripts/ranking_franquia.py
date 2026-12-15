@@ -67,7 +67,7 @@ def ler(xlsx, loja="limao"):
                 continue
             if cab is None or len(row) < 3:
                 continue
-            if row[0] is None and norm(row[2]) == "rede":
+            if "rede" in (norm(row[0]), norm(row[2])):  # Escova: col C; Spa: col A
                 rede = {norm(cab[i]): numero(row[i]) for i in range(3, len(cab)) if cab[i]}
                 continue
             if isinstance(row[0], (int, float)):
@@ -88,7 +88,8 @@ def ler(xlsx, loja="limao"):
             "valor_rede": rede.get(col) if col else None,
         }
     # Retoque, Produto e Pacote: o % de cada um vem do Resumo.
-    for aba, col in (("Retoque", "% fast retoque"), ("Produto", "% produto"), ("Pacote", "% pacote")):
+    for aba, col in (("Retoque", "% fast retoque"), ("Produto", "% produto"), ("Pacote", "% pacote"),
+                     ("Pacotes", "% pacote"), ("Vale Presente", "% vale presente")):
         if aba in indicadores and indicadores[aba]["valor"] is None:
             indicadores[aba]["valor"] = nosso.get(col)
             indicadores[aba]["valor_rede"] = rede.get(col)
