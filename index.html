@@ -2562,7 +2562,7 @@ function renderAgregacao(container_id, periodo, aba, anual){
       ${top ? `<div class="cap" style="margin-top:6px">O que mais saiu junto: ${top}</div>` : ''}
     </div>`;
   }).join('');
-  el.innerHTML = `<div class="card"><h2>Venda agregada · ${periodo}</h2><div class="cap">Visitas do mesmo cliente no mesmo dia. Pacote usado conta como agregado; lavagem e adicional de modeladora não contam.</div>${html}</div>`;
+  el.innerHTML = `<div class="card" data-aberto><h2>Venda agregada · ${periodo}</h2><div class="cap">Visitas do mesmo cliente no mesmo dia. Pacote usado conta como agregado; lavagem e adicional de modeladora não contam.</div>${html}</div>`;
 }
 
 // ============= UTILIZAÇÃO POR CADEIRA FÍSICA (por tipo) =============
@@ -11650,7 +11650,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
       var idx=[].indexOf.call(c.children,cab); if(idx>1) return;
       if(cab.getBoundingClientRect().height>220) return;   /* cabeçalho grande demais: não é um cabeçalho */
       c.classList.add('m-fold'); cab.classList.add('m-fold-head');
-      var k=chave(h); if(abertos[k]) c.classList.add('aberto');
+      var k=chave(h); if(k in abertos ? abertos[k] : c.hasAttribute('data-aberto')) c.classList.add('aberto');  /* data-aberto: card que nasce aberto */
       cab.addEventListener('click',function(e){ if(e.target.closest('a,button,select,input,summary')) return; c.classList.toggle('aberto'); abertos[k]=c.classList.contains('aberto'); });
     });
   }
