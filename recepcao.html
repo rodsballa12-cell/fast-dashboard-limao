@@ -5787,7 +5787,7 @@ function renderStone(data){
   let bloco_gap = '';
   if(gap && gap.vendas_trinks_apos_n > 0){
     const rows = gap.vendas_apos_lista.map(v =>
-      `<tr><td>${fmtDate(v.data||'')}</td><td>${v.meio}</td><td>${brl0(v.valor)}</td><td>${v.cliente||'?'}</td></tr>`
+      `<tr><td>${fmtDate(v.data||'')}</td><td>${v.pagamento||''} · ${v.meio}</td><td>${brl0(v.valor)}</td><td>${v.cliente||'?'}</td><td>${v.profissional||'NÃO VEJO'}</td></tr>`
     ).join('');
     bloco_gap = `
       <div class="card" style="border-left:3px solid var(--warn);">
@@ -5799,7 +5799,7 @@ function renderStone(data){
           ${tile('c3','CSV desatualizado há',gap.horas_desatualizado.toFixed(1)+'h',`última movimentação: ${(gap.ultima_data_stone||'').slice(-8).replace('T',' ')}`)}
         </div>
         <table class="simple" style="margin-top:14px;">
-          <thead><tr><th>Data</th><th>Meio</th><th>Valor</th><th>Cliente</th></tr></thead>
+          <thead><tr><th>Data</th><th>Pagamento</th><th>Valor</th><th>Cliente</th><th>Profissional (executou/vendeu)</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
         <div class="insight">
