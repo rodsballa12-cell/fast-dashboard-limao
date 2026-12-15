@@ -613,6 +613,48 @@ def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
     }
 
 
+def conferir_cartao(trinks_tx: list, dados: dict) -> tuple[set, dict]:
+    """Casa vendas no cartao do Trinks com as da conexao Stone (scripts/stone_api.py).
+
+    Devolve (id() das vendas do Trinks confirmadas, resumo). So confirma mesmo valor no
+    mesmo dia, ou a soma de um mesmo cliente no dia: somar clientes ou aceitar outro
+    dia confirmava venda por coincidencia de preco (revisao de 14/12/2026).
+    """
+    ini, fim = _d(dados["desde"]), _d(dados["ate"])
+    datas = [t["data"] for t in trinks_tx if t.get("data")]
+    if datas:  # sem isso, em janeiro o dezembro da Stone viraria "venda sem Trinks"
+        ini = max(ini, min(datas))
+    tr = [t for t in trinks_tx if t.get("data") and ini <= t["data"] <= fim and t.get("valor", 0) > 0]
+    st = [{"data": _d(x["dh"]), "valor": x["v"]} for x in dados["vendas"] if ini <= _d(x["dh"]) <= fim]
+    usados, ok = set(), set()
+
+    def casar(grupo, valor, dia):
+        for s in st:
+            if id(s) not in usados and s["data"] == dia and round(abs(s["valor"] - valor), 2) <= 0.01:
+                usados.add(id(s)); ok.update(id(t) for t in grupo)
+                return
+
+    for t in tr:
+        casar([t], t["valor"], t["data"])
+    por_cliente = defaultdict(list)
+    for t in tr:
+        if id(t) not in ok and t.get("cliente"):
+            por_cliente[(t["cliente"], t["data"])].append(t)
+    for (_, dia), grupo in por_cliente.items():
+        if len(grupo) > 1:
+            casar(grupo, sum(t["valor"] for t in grupo), dia)
+
+    conf = [t for t in tr if id(t) in ok]
+    sobra = [s for s in st if id(s) not in usados]
+    ag = dados.get("aguardando") or []
+    return ok, {
+        "conexao_desde": dados["desde"], "conexao_ate": dados["ate"],
+        "conferidas_n": len(conf), "conferidas_v": _r(sum(t["valor"] for t in conf)),
+        "sem_venda_n": len(sobra), "sem_venda_v": _r(sum(s["valor"] for s in sobra)),
+        "aguardando_n": len(ag), "aguardando_v": _r(sum(a["v"] for a in ag)),
+    }
+
+
 def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | None = None) -> dict | None:
     if not csv_path.exists():
         return None
@@ -1176,12 +1218,26 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
     from datetime import datetime as _dt
     # ultima_dt_stone ja foi calculada la em cima, junto com ini/fim.
 
+    # Cartao confirmado pela conexao com a Stone nao e "sem conferencia". Pix segue no extrato.
+    confirmadas, conexao = set(), None
+    arq_cartao = csv_path.with_name("stone_cartao.json")
+    if arq_cartao.exists():
+        import json as _jc
+        try:
+            confirmadas, conexao = conferir_cartao(
+                [t for t in transacoes_trinks if t.get("meio") in CARTAO_MEIOS],
+                _jc.loads(arq_cartao.read_text(encoding="utf-8")))
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            confirmadas, conexao = set(), {"erro": 1}
+            print(f"[stone] ERRO na conexao de cartao ({arq_cartao.name}), cartao fica sem conferencia: {e}")
+
     vendas_apos = []
     if ultima_dt_stone:
         limite = ultima_dt_stone
         for t in transacoes_trinks:
             if not t.get("data") or not t.get("meio"): continue
             if t["meio"] not in (list(CARTAO_MEIOS) + ["PIX"]): continue
+            if id(t) in confirmadas: continue
             # usa datetime completo se disponível, senão fim do dia
             t_dt = t.get("data_hora") or _dt.combine(t["data"], _dt.max.time())
             if t_dt > limite:
@@ -1197,6 +1253,7 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
         "vendas_trinks_apos_n": len(vendas_apos),
         "vendas_trinks_apos_v": _r(sum(x["valor"] for x in vendas_apos)),
         "vendas_apos_lista": vendas_apos[:50],
+        "cartao_conexao": conexao,
         "horas_desatualizado": round((_agora_brt_naive() - ultima_dt_stone).total_seconds() / 3600, 1) if ultima_dt_stone else 0,
     }
 

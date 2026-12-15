@@ -57,7 +57,7 @@ NAO_SOMAR = {
 # cada loja tinha 124,8 h. Horas -> maior valor; data do ultimo extrato ->
 # a mais antiga (e ela que define ate onde a conciliacao enxerga).
 PIOR_CASO_MAX = {"horas_desatualizado"}
-PIOR_CASO_MIN = {"ultima_data_stone"}
+PIOR_CASO_MIN = {"ultima_data_stone", "conexao_ate"}
 
 # Chaves de identidade — pega da Escova (baseline)
 IDENTIDADE = {
@@ -1037,6 +1037,11 @@ def anexar_lado_a_lado(c, esc, spa):
         "aviso": ("Escova aberta há %d dias, Spa há %d. Comparar mês cheio de uma loja com mês parcial da outra "
                   "inventa queda — e a meta do Spa no mês da abertura é a cheia, sem ratear." % (dias(ini_e), dias(ini_s))),
     }
+    # Conexao de cartao so numa loja: o total das duas seria o numero de uma so.
+    gap = (c.get("stone") or {}).get("gap_trinks_stone")
+    lados = [(((x.get("stone") or {}).get("gap_trinks_stone") or {}).get("cartao_conexao") or {}) for x in (esc, spa)]
+    if gap and any(lados) and not all("conexao_ate" in x for x in lados):
+        gap["cartao_conexao"] = {"erro": 1}
     st = (esc.get("stone") or {})
     c["_frescor"] = {
         "escova_dashboard": esc.get("gerado_em"), "spa_dashboard": spa.get("gerado_em"),
