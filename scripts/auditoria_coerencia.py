@@ -505,7 +505,7 @@ def conferir_em_aberto(achados, dash):
         achados.append(("aviso", "Aba Stone: lista \u0022Em aberto\u0022 ausente ou com erro em " + ", ".join(ruins) + "."))
         return
     # Lista conferida a mao: parada, mostra por semanas item ja resolvido com a auditoria verde.
-    idade = (date.today() - date.fromisoformat(ab["consolidado"]["conferido_em"])).days
+    idade = (datetime.date.today() - datetime.date.fromisoformat(ab["consolidado"]["conferido_em"])).days
     if idade > 7:
         achados.append(("aviso", f"Aba Stone: a lista \u0022Em aberto\u0022 foi conferida h\u00e1 {idade} dias; reconfira e atualize stone_em_aberto.json."))
     n_u = len(ab["escova"]["itens"]) + len(ab["spa"]["itens"])
