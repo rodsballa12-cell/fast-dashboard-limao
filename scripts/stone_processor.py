@@ -655,6 +655,31 @@ def conferir_cartao(trinks_tx: list, dados: dict) -> tuple[set, dict]:
     }
 
 
+def ler_em_aberto(arq: Path) -> dict:
+    """Lista "Em aberto" da aba Stone, conferida a mao em 15/12/2026 (stone_em_aberto.json, cofre).
+
+    Tipo "aberto" = falta resposta; "par_provavel" = a soma fecha com um par no Trinks, falta confirmar.
+    Item sem campo obrigatorio levanta erro: o chamador mostra {"erro":1} em vez de esconder a lista.
+    """
+    import json as _jab
+    d = _jab.loads(arq.read_text(encoding="utf-8"))
+    itens = d["itens"]
+    for i in itens:
+        if (i["tipo"] not in ("aberto", "par_provavel") or isinstance(i["valor"], bool)
+                or not isinstance(i["valor"], (int, float)) or i["valor"] <= 0):
+            raise ValueError(f"item invalido: {i}")
+        date.fromisoformat(i["data"])  # data mal digitada vira erro, nao "5-1" na tela
+        for k in ("grupo", "data", "hora", "o_que", "quem"):
+            if not i[k]:
+                raise ValueError(f"item sem {k}: {i}")
+    ab = [i for i in itens if i["tipo"] == "aberto"]
+    pp = [i for i in itens if i["tipo"] == "par_provavel"]
+    date.fromisoformat(d["conferido_em"])
+    return {"conferido_em": d["conferido_em"], "base": d.get("base", ""), "itens": itens,
+            "aberto_n": len(ab), "aberto_v": _r(sum(i["valor"] for i in ab)),
+            "par_n": len(pp), "par_v": _r(sum(i["valor"] for i in pp))}
+
+
 def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | None = None) -> dict | None:
     if not csv_path.exists():
         return None
@@ -1231,6 +1256,17 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
             confirmadas, conexao = set(), {"erro": 1}
             print(f"[stone] ERRO na conexao de cartao ({arq_cartao.name}), cartao fica sem conferencia: {e}")
 
+    em_aberto = None
+    arq_ab = csv_path.with_name("stone_em_aberto.json")
+    if arq_ab.exists():
+        try:
+            em_aberto = ler_em_aberto(arq_ab)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            em_aberto = {"erro": 1}
+            print(f"[stone] ERRO na lista Em aberto ({arq_ab.name}), a aba avisa que ela esta indisponivel: {e}")
+    else:
+        print(f"[stone] AVISO: sem {arq_ab.name} em {arq_ab.parent.name}/ (cofre fechado?); a aba fica sem a lista Em aberto")
+
     vendas_apos = []
     if ultima_dt_stone:
         limite = ultima_dt_stone
@@ -1256,6 +1292,7 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
         "vendas_trinks_apos_v": _r(sum(x["valor"] for x in vendas_apos)),
         "vendas_apos_lista": vendas_apos[:50],
         "cartao_conexao": conexao,
+        "em_aberto": em_aberto,
         "horas_desatualizado": round((_agora_brt_naive() - ultima_dt_stone).total_seconds() / 3600, 1) if ultima_dt_stone else 0,
     }
 

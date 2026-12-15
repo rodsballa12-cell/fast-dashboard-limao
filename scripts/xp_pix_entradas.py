@@ -63,7 +63,9 @@ def ler() -> dict:
         if v <= 0:
             continue
         desc = " ".join(str(b or "").split())
-        if FORA.search(_norm(desc)) or FORA.search(_norm(g)):
+        # "Recebimento de cliente (fora da Stone)" e justamente o Pix direto na XP: nao pode cair no filtro de "stone".
+        sem_fora = lambda t: " ".join(_norm(t).split()).replace("fora da stone", "")
+        if FORA.search(sem_fora(desc)) or FORA.search(sem_fora(g)):
             continue
         itens.append({"data": a.date().isoformat(), "valor": round(float(v), 2),
                       "origem": desc, "categoria": str(g or "").strip()})

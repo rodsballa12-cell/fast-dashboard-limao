@@ -1042,6 +1042,17 @@ def anexar_lado_a_lado(c, esc, spa):
     lados = [(((x.get("stone") or {}).get("gap_trinks_stone") or {}).get("cartao_conexao") or {}) for x in (esc, spa)]
     if gap and any(lados) and not all("conexao_ate" in x for x in lados):
         gap["cartao_conexao"] = {"erro": 1}
+    # Lista "Em aberto" (stone_em_aberto.json): junta as duas lojas, com a loja em cada linha.
+    ab = [(((x.get("stone") or {}).get("gap_trinks_stone") or {}).get("em_aberto")) for x in (esc, spa)]
+    if gap is not None and any(ab):
+        if not all(ab) or any(a.get("erro") for a in ab):
+            gap["em_aberto"] = {"erro": 1, "lojas": [n for n, a in zip(("Escova", "Spa"), ab) if not a or a.get("erro")]}
+        else:
+            gap["em_aberto"] = {
+                "conferido_em": min(a["conferido_em"] for a in ab), "base": " · ".join(dict.fromkeys(a.get("base", "") for a in ab)),
+                "itens": [dict(i, loja=n) for n, a in zip(("Escova", "Spa"), ab) for i in a["itens"]],
+                **{k: sum(a[k] for a in ab) for k in ("aberto_n", "par_n")},
+                **{k: round(sum(a[k] for a in ab), 2) for k in ("aberto_v", "par_v")}}
     st = (esc.get("stone") or {})
     c["_frescor"] = {
         "escova_dashboard": esc.get("gerado_em"), "spa_dashboard": spa.get("gerado_em"),

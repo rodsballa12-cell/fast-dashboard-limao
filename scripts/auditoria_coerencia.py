@@ -494,6 +494,25 @@ def conferir_funil_roas(achados):
                 f"numero — a recepcao precisa perguntar em toda ficha nova."))
 
 
+def conferir_em_aberto(achados, dash):
+    """Lista "Em aberto" da aba Stone (15/12/2026): bloco derivado que some sem avisar.
+
+    Tem de existir nas duas lojas e no consolidado, sem erro, e o consolidado tem de ter as linhas das duas.
+    """
+    ab = {u: ((((dash.get(u) or {}).get("stone") or {}).get("gap_trinks_stone") or {}).get("em_aberto")) for u in ("escova", "spa", "consolidado")}
+    ruins = [u for u, a in ab.items() if not a or a.get("erro")]
+    if ruins:
+        achados.append(("aviso", "Aba Stone: lista \u0022Em aberto\u0022 ausente ou com erro em " + ", ".join(ruins) + "."))
+        return
+    # Lista conferida a mao: parada, mostra por semanas item ja resolvido com a auditoria verde.
+    idade = (date.today() - date.fromisoformat(ab["consolidado"]["conferido_em"])).days
+    if idade > 7:
+        achados.append(("aviso", f"Aba Stone: a lista \u0022Em aberto\u0022 foi conferida h\u00e1 {idade} dias; reconfira e atualize stone_em_aberto.json."))
+    n_u = len(ab["escova"]["itens"]) + len(ab["spa"]["itens"])
+    if len(ab["consolidado"]["itens"]) != n_u:
+        achados.append(("erro", f"Aba Stone: a lista \u0022Em aberto\u0022 do consolidado tem {len(ab['consolidado']['itens'])} linhas e as lojas somam {n_u}."))
+
+
 def conferir_caixa_a_receber(achados):
     """O a-receber do DRE bate com o extrato da propria loja?
 
@@ -1191,6 +1210,7 @@ def main() -> int:
     conferir_comissoes_quinzena(achados, dash)
     conferir_preco_realizado(achados)
     conferir_caixa_a_receber(achados)
+    conferir_em_aberto(achados, dash)
     conferir_estoque(achados, fin)
     for _u in ("escova", "spa"):
         conferir_custo_fixo_sumido(achados, fin[_u], f"Financeiro {_u}")
