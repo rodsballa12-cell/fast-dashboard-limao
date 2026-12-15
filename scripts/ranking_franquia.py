@@ -49,7 +49,8 @@ assert numero("R$\xa0136,14") == 136.14 and numero("-16,9%") == -16.9 and numero
 def ler(xlsx, loja="limao"):
     wb = openpyxl.load_workbook(xlsx, data_only=True)
     capa = " ".join(str(c) for r in wb.worksheets[0].iter_rows(max_row=10, values_only=True) for c in r if c)
-    m = re.search(r"(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/(\d{4})", norm(capa))
+    # Escova escreve "dez/2026"; Spa escreve "Dezembro · 2026".
+    m = re.search(r"\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\W{1,4}(\d{4})", norm(capa))
     if not m:
         sys.exit(f"Nao achei o mes na capa: {capa[:120]!r}")
     mes = f"{m.group(2)}-{MESES[m.group(1)]:02d}"
@@ -103,6 +104,7 @@ def main():
     datetime.strptime(a.enviado, "%Y-%m-%d")
 
     mes, parcial, ind = ler(a.xlsx)
+    parcial = parcial or a.enviado[:7] == mes  # capa do Spa nao diz "em andamento"
     if all(v["posicao"] is None for v in ind.values()):
         sys.exit("O Limao nao aparece em nenhuma aba: planilha de outra marca ou o nome mudou.")
 
