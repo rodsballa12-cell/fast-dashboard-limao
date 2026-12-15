@@ -385,9 +385,10 @@ AGREGACAO = {
     "escova": {"principal": {"ESCOVA"}, "agregado": {"TRATAMENTO"},
                "fora": ("ADICIONAL", "FAST LAVAGEM", "INCLUIDO"),
                "rotulo_principal": "escova", "rotulo_agregado": "tratamento", "meta_pct": 40},
-    "spa": {"principal": {"CORPORAL", "FACIAL"}, "agregado": {"ADICIONAIS"},
+    # Spa separado em massagem e facial (Rodrigo, 15/12): cada visita numa linha só.
+    "spa": {"principal": {"CORPORAL"}, "agregado": {"ADICIONAIS"},
             "fora": ("ADICIONAL PACOTE",),
-            "rotulo_principal": "massagem ou facial", "rotulo_agregado": "adicional", "meta_pct": None},
+            "rotulo_principal": "massagem", "rotulo_agregado": "adicional", "meta_pct": None},
     # Unha (Rodrigo, 15/12): mãos/pés que levou velaterapia, gel, blindagem,
     # plástica ou francesinha. Sem meta da franquia ainda.
     "escova_unha": {"principal": set(), "agregado": set(), "fora": ("RETIRADA",),
