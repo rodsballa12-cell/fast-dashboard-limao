@@ -5348,23 +5348,31 @@ function linhaStoneCartao(gap){
   return `<br><small>Cartão conferido pela conexão com a Stone de ${dm(c.conexao_desde)} a ${dm(c.conexao_ate)}: ${c.conferidas_n} vendas (${rs(c.conferidas_v)}). Na Stone sem venda igual no Trinks: ${c.sem_venda_n} (${rs(c.sem_venda_v)}). Pix continua pelo extrato.<br>Aguardando a Stone: ${c.aguardando_n} lançamentos de 30/11 e 01/12 (${rs(c.aguardando_v)}), não contam como conferidos.</small>`;
 }
 
-function blocoEmAberto(gap){
-  const ab = gap && gap.em_aberto;
-  if(!ab) return '';
-  const card = corpo => `<div class="card" style="border-left:3px solid var(--warn);"><h2>📋 Em aberto · Stone</h2>${corpo}</div>`;
-  if(ab.erro) return card(`<div class="cap"><strong>A lista Em aberto não carregou${ab.lojas && ab.lojas.length ? ' em: '+ab.lojas.join(', ') : ''}.</strong> Ela é conferida à mão e vem de um arquivo à parte: veja o log da atualização.</div>`);
+function tabelaPendencias(pe){
   const h = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const dm = d => h(d.slice(8,10)+'/'+d.slice(5,7));
-  const dias = Math.floor((Date.now() - new Date(ab.conferido_em+'T12:00:00')) / 864e5);
-  const velha = dias >= 3 ? ` <strong style="color:var(--crit)">Conferência de ${dias} dias atrás: pode já ter mudado.</strong>` : '';
-  const multi = ab.itens.some(i => i.loja);
-  const itens = ab.itens.slice().sort((a,b) => (a.tipo===b.tipo ? 0 : a.tipo==='aberto' ? -1 : 1) || (multi && a.loja!==b.loja ? (a.loja<b.loja?-1:1) : 0) || (a.data+a.hora < b.data+b.hora ? -1 : 1));
-  const soma = (l, t) => { const x = l.filter(i => i.tipo===t); return [x.length, x.reduce((s,i)=>s+i.valor,0)]; };
-  const resumo = l => { const a = soma(l,'aberto'), p = soma(l,'par_provavel'); return `${a[0]} em aberto (${brl(a[1])}) · ${p[0]} com par provável (${brl(p[1])})`; };
-  const porLoja = multi ? ['Escova','Spa'].map(n => `<strong>${n}:</strong> ${resumo(ab.itens.filter(i => i.loja===n))}`).join('<br>') + '<br>' : '';
-  const linhas = itens.map(i => `<tr><td>${i.tipo==='aberto' ? 'Em aberto' : 'Par provável'}</td>${multi ? `<td>${h(i.loja)}</td>` : ''}<td>${dm(i.data)}</td><td>${h(i.hora)}</td><td>${brl(i.valor)}</td><td>${h(i.cliente) || '—'}</td><td>${h(i.grupo)}: ${h(i.o_que)}${i.par ? `<br><strong>Par:</strong> ${h(i.par)}` : ''}</td><td>${h(i.quem)}</td></tr>`).join('');
-  return card(`<div class="cap">Conferência feita à mão em ${dm(ab.conferido_em)} (${h(ab.base)}).${velha} Os itens não saem sozinhos: saem quando alguém confere e tira da lista. A soma mistura coisas diferentes (Pix sem crédito, cartão sem venda, crédito sem venda): não é dinheiro perdido.<br>${porLoja}<strong>Total:</strong> ${resumo(ab.itens)}</div>
-    <div style="overflow-x:auto"><table class="simple" style="margin-top:14px;"><thead><tr><th>Situação</th>${multi ? '<th>Loja</th>' : ''}<th>Data</th><th>Hora</th><th>Valor</th><th>Cliente</th><th>O que falta</th><th>Quem confere</th></tr></thead><tbody>${linhas}</tbody></table></div>`);
+  const dm = d => h(String(d).slice(8,10)+'/'+String(d).slice(5,7));
+  const multi = pe.itens.some(i => i.loja);
+  const ordem = {risco:0, controle:1, aberto:2, confirmar:3};
+  const rot = i => i.nivel==='risco' ? '🔴 Pode não ter entrado' : i.nivel==='controle' ? '🟡 Entrou, falta lançar' : i.nivel==='confirmar' ? '⚪ Par provável' : (i.lado==='T' ? '📋 Trinks sem Stone' : '📋 Stone sem Trinks');
+  const cor = f => f==='forte' ? 'var(--good)' : f==='média' ? 'var(--warn)' : 'var(--ink-3)';
+  const chip = (f, txt) => `<div style="font-size:11.5px;line-height:1.4;margin:0 0 4px"><strong style="color:${cor(f)}">${h(f)}</strong> ${txt}</div>`;
+  const par = i => {
+    let o = '';
+    (i.possiveis||[]).forEach(p => { o += chip(p.forca, `${p.com.map(h).join(' + ')}<br><span style="color:var(--ink-2)">${h(p.motivo)}</span>`); });
+    if(i.alternativa) o += chip(i.alternativa.forca, `<em>outra leitura:</em> ${i.alternativa.com.map(h).join(' + ')}<br><span style="color:var(--ink-2)">${h(i.alternativa.motivo)}</span>`);
+    return o || '<span style="color:var(--ink-3);font-size:11.5px">sem par possível</span>';
+  };
+  const linha = i => `<tr><td style="white-space:nowrap">${rot(i)}</td>${multi ? `<td>${h(i.loja)}</td>` : ''}<td style="white-space:nowrap">${dm(i.data)}${i.hora ? ' '+h(i.hora) : ''}</td><td style="white-space:nowrap">${brl(i.valor)}</td><td style="text-align:left">${h(i.cliente) || '—'}</td><td style="text-align:left;font-size:12px;line-height:1.45">${h(i.texto)}${i.nota ? `<br><small>${h(i.nota)}</small>` : ''}</td><td style="text-align:left">${par(i)}</td><td style="text-align:left;font-size:12px">${h(i.quem)}</td></tr>`;
+  const tab = l => `<div style="overflow-x:auto"><table class="simple"><thead><tr><th>Situação</th>${multi ? '<th>Loja</th>' : ''}<th>Data</th><th>Valor</th><th style="text-align:left">Cliente</th><th style="text-align:left">O que falta</th><th style="text-align:left">Possível par</th><th style="text-align:left">Quem confere</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table></div>`;
+  const ord = pe.itens.slice().sort((a,b) => ordem[a.nivel]-ordem[b.nivel] || b.valor-a.valor);
+  const corte = new Date(Date.now() - 30*864e5).toISOString().slice(0,10);
+  const rec = ord.filter(i => i.data >= corte), ant = ord.filter(i => i.data < corte);
+  const dias = pe.conferido_em ? Math.floor((Date.now() - new Date(pe.conferido_em+'T12:00:00')) / 864e5) : null;
+  const aviso = (pe.manual_ausente ? '<div class="cap" style="color:var(--crit)"><strong>A lista conferida à mão não foi encontrada</strong> (cofre fechado?): só aparece o que o painel classifica sozinho.</div>' : '') + (pe.manual_erro ? '<div class="cap" style="color:var(--crit)"><strong>A lista conferida à mão não carregou:</strong> as linhas dela não aparecem abaixo.</div>' : '') + (pe.conferido_em ? `<div class="cap">Parte desta lista foi conferida à mão em ${dm(pe.conferido_em)} (${h(pe.base)}).${dias >= 3 ? ` <strong style="color:var(--crit)">Conferência de ${dias} dias atrás: pode já ter mudado.</strong>` : ''}</div>` : '');
+  const perguntas = ord.filter(i => /^Recepção/.test(i.quem) && i.nivel!=='confirmar').map((i,k) => `${k+1}. ${i.texto}`).join('\n');
+  return aviso + (rec.length ? tab(rec) : '<div class="cap">Nada com menos de 30 dias em aberto.</div>') +
+    (ant.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">Mais de 30 dias (${ant.length} linhas, ${brl(ant.reduce((s,i)=>s+i.valor,0))})</summary>${tab(ant)}</details>` : '') +
+    (perguntas ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">📋 Copiar as perguntas para a recepção</summary><textarea readonly style="width:100%;min-height:140px;margin-top:8px;font-size:12px;font-family:inherit">${perguntas.replace(/</g,'&lt;')}</textarea></details>` : '');
 }
 
 function renderStone(data){
@@ -5965,6 +5973,8 @@ function renderStone(data){
   // agora junta esses pares como "confirmar" e separa risco de controle.
   let bloco_explicacoes = '';
   const rk = nc.riscos;
+  const pe = gap && gap.pendencias && !gap.pendencias.erro ? gap.pendencias : null;
+  const peErro = gap && gap.pendencias && gap.pendencias.erro ? `<div class="cap" style="color:var(--crit)"><strong>A lista única não carregou${gap.pendencias.lojas && gap.pendencias.lojas.length ? ' em: '+gap.pendencias.lojas.join(', ') : ''}:</strong> abaixo só o que o painel classifica sozinho; a lista conferida à mão não aparece.</div>` : '';
   if(rk && rk.itens){
     const cor = rk.risco_n ? 'var(--crit)' : (rk.controle_n ? 'var(--warn)' : 'var(--good)');
     const rotulo = {risco:'🔴 Risco', controle:'🟡 Lançar', confirmar:'⚪ Confirmar'};
@@ -5972,17 +5982,18 @@ function renderStone(data){
     const perguntas = rk.itens.map((i,k)=>`${k+1}. ${i.pergunta}`).join('\n');
     bloco_explicacoes = `<div class="card" style="border-left:4px solid ${cor}">
       <h2>🎯 O que pede explicação <span class="hi">conciliação Stone × Trinks · até ${fmtDate(nc.extrato_cobre_ate||'')}</span></h2>
+      ${peErro}
       <div class="cap">${rk.resumo}</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">
+      ${pe ? (() => { const g = l => { const x = pe.itens.filter(i => i.lado===l); return [x.length, x.reduce((a,i)=>a+i.valor,0)]; }; const T = g('T'), S = g('S'), P = g('P'); const tl = (c, t, v, n, d) => `<div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${c}"><div style="font-size:11px;font-weight:800;color:${c}">${t}</div><div style="font-size:20px;font-weight:800">${v}</div><div style="font-size:11px;color:var(--ink-2)">${n}</div></div>`; return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">${tl('var(--crit)','🔴 TRINKS DIZ QUE RECEBEU · STONE NÃO MOSTRA',brl0(T[1]),T[0]+' linha(s): Pix, ou cartão sem venda na Stone')}${tl('var(--warn)','🟡 STONE MOSTRA · FALTA VENDA NO TRINKS',brl0(S[1]),S[0]+' linha(s): Pix e créditos de cartão')}${tl('var(--ink-3)','⚪ PAR PROVÁVEL A CONFIRMAR',brl0(P[1]),P[0]+' par(es): outra pessoa pagou ou outro dia')}${tl('var(--accent)','🔎 COM POSSÍVEL PAR SUGERIDO',String(pe.com_par_n),'linhas com par possível ao lado')}</div>`; })() : `      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--crit)"><div style="font-size:11px;font-weight:800;color:var(--crit)">🔴 RISCO · pode não ter entrado</div><div style="font-size:20px;font-weight:800">${brl0(rk.risco_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.risco_n} venda(s) PIX sem dinheiro na Stone</div></div>
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--warn)"><div style="font-size:11px;font-weight:800;color:var(--warn)">🟡 LANÇAR · dinheiro já na conta</div><div style="font-size:20px;font-weight:800">${brl0(rk.controle_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.controle_n} PIX sem venda no Trinks</div></div>
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--ink-3)"><div style="font-size:11px;font-weight:800;color:var(--ink-2)">⚪ CONFIRMAR · provável mesmo pagamento</div><div style="font-size:20px;font-weight:800">${brl0(rk.confirmar_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.confirmar_n} par(es): outra pessoa pagou ou outro dia</div></div>
-      </div>
+      </div>`}
       ${rk.recebido_xp_n ? `<div class="cap" style="margin-bottom:6px">✅ <strong>${rk.recebido_xp_n} venda(s) Pix (${brl0(rk.recebido_xp_v)}) foram achadas na conta XP</strong> (XP conferida até ${fmtDate(rk.xp_cobre_ate||'')}): não são risco. <details style="display:inline"><summary style="cursor:pointer;display:inline">ver</summary>${(rk.recebidos_xp||[]).map(x=>`<div style="font-size:11.5px">${x.trinks} · ${brl0(x.valor)} · ${fmtDate(x.data||'')} → XP: ${x.xp}</div>`).join('')}</details></div>` : (rk.xp_cobre_ate ? '' : `<div class="cap" style="margin-bottom:6px">⚠️ A conta XP ainda não entrou nesta conferência: um Pix que caiu na XP aparece aqui como risco até o PC rodar a caixa de entrada.</div>`)}
       ${(rk.interno_n||rk.empresa_n) ? `<div class="cap" style="margin-bottom:6px">🏢 <strong>Não é cliente, fora da conta:</strong> ${rk.interno_n?`${brl0(rk.interno_v)} de movimentação interna (Stone Crédito, Siibello, sócios)`:''}${rk.interno_n&&rk.empresa_n?' · ':''}${rk.empresa_n?`${brl0(rk.empresa_v)} de empresa sem venda (fornecedor devolvendo? conferir)`:''}. <details style="display:inline"><summary style="cursor:pointer;display:inline">ver</summary>${[...(rk.internos||[]).map(x=>['interna',x]),...(rk.empresas||[]).map(x=>['empresa',x])].map(([t,x])=>`<div style="font-size:11.5px">${fmtDate(x.data||'')} · ${brl0(x.valor)} · ${x.origem||'?'} <em>(${t})</em></div>`).join('')}</details></div>` : ''}
       <div class="cap" style="margin-bottom:6px"><strong>Não é risco e não está aqui:</strong> cartão a receber no prazo (${brl0(nc.a_receber_d30||0)}) e PIX posteriores ao extrato (${brl0(nc.orfaos_fora_extrato_v||0)}), que somem quando o extrato novo entrar.</div>
-      ${rk.itens.length ? `<div style="overflow-x:auto"><table class="simple"><thead><tr><th>Tipo</th><th>Valor</th><th style="text-align:left">Pergunta para a recepção</th></tr></thead><tbody>${linhas}</tbody></table></div>
-      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">📋 Copiar as perguntas para mandar à Carollina</summary><textarea readonly style="width:100%;min-height:140px;margin-top:8px;font-size:12px;font-family:inherit">${perguntas.replace(/</g,'&lt;')}</textarea></details>` : ''}
+      ${pe ? tabelaPendencias(pe) : (rk.itens.length ? `<div style="overflow-x:auto"><table class="simple"><thead><tr><th>Tipo</th><th>Valor</th><th style="text-align:left">Pergunta para a recepção</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">📋 Copiar as perguntas para mandar à Carollina</summary><textarea readonly style="width:100%;min-height:140px;margin-top:8px;font-size:12px;font-family:inherit">${perguntas.replace(/</g,'&lt;')}</textarea></details>` : '')}
       <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--ink-2)">🔬 Ver as listas brutas (antes da classificação)</summary>${bloco_orf_stone}${bloco_orf_trinks}</details>
     </div>`;
   }
@@ -5995,7 +6006,7 @@ function renderStone(data){
     ? (antec ? `<div class="audit" style="margin:0 0 14px"><div>💡</div><div><strong>Antecipar cartão?</strong> Não compensa agora: antecipar ${brl0(antec.total.bruto||0)} custaria ${brl0(custoAnt)}. Espere cair.</div></div>` : '')
     : bloco_antecipacao;
   const mais = bloco_periodos + bloco_dinheiro + bloco_aplicacao + bloco_fluxo;
-  el.innerHTML = bloco_hero + bloco_par + bloco_gap + blocoEmAberto(gap) + bloco_orf + bloco_antec_enxuto + bloco_receb +
+  el.innerHTML = bloco_hero + bloco_par + bloco_gap + bloco_orf + bloco_antec_enxuto + bloco_receb +
     (mais.trim() ? `<details class="card" style="padding:14px 18px"><summary style="cursor:pointer;font-weight:700">📂 Mais detalhes da Stone (períodos, movimento da conta, Reserva, fluxo)</summary>${mais}${(custoAnt<100 && antec)?bloco_antecipacao:''}</details>` : '');
 
   // CONSOLIDAÇÃO K · handler do seletor Stone por período
@@ -7979,6 +7990,44 @@ function _rkValor(ind, v){
   if(v==null) return '—';
   return ind==='Ticket Médio' ? 'R$ '+v.toFixed(2).replace('.',',') : v.toFixed(1).replace('.',',')+'%';
 }
+// Linha do tempo de um indicador: % de lojas que ficaram atrás de nós em cada retrato
+// (alto = bom). Ponto cheio = mês fechado; tracejado = metade da rede.
+function _rkSpark(rs, ind){
+  const pts = rs.map(r => ({r, x:(r.indicadores[ind]||{})})).filter(o => o.x.posicao != null && o.x.total);
+  if(pts.length < 2) return '';
+  const W=180, H=46, P=5, n=pts.length;
+  const xy = pts.map((o,i) => [P + i*(W-2*P)/(n-1), P + (o.x.posicao/o.x.total)*(H-2*P), o]);
+  const ult = xy[n-1][2].x.posicao, pri = xy[0][2].x.posicao;
+  const cor = ult < pri ? 'var(--good)' : ult > pri ? 'var(--crit)' : 'var(--ink-3)';
+  const dots = xy.map(([x,y,o]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o.r.parcial?2:3.2}" fill="${o.r.parcial?'var(--surface)':cor}" stroke="${cor}" stroke-width="1.3"><title>${_rkData(o.r.enviado)}: ${o.x.posicao}º de ${o.x.total}${o.r.parcial?' (parcial)':' (mês fechado)'}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="margin-top:6px;display:block" role="img" aria-label="Evolução da posição em ${n} retratos">
+    <line x1="${P}" x2="${W-P}" y1="${H/2}" y2="${H/2}" stroke="var(--border)" stroke-dasharray="3 3"/>
+    <polyline points="${xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${cor}" stroke-width="1.6"/>${dots}</svg>
+    <div class="rk-n" style="display:flex;justify-content:space-between"><span>${_rkData(pts[0].r.enviado)} · ${pri}º</span><span>${_rkData(pts[n-1].r.enviado)} · ${ult}º</span></div>`;
+}
+// Oportunidades: onde estamos no terço de baixo ou abaixo da média da rede,
+// e o que já é força. Só usa números lidos da planilha; a conta é diferença simples.
+function _rkOport(atual){
+  const ops = [], forcas = [];
+  const vol = ['Faturamento','Fat-Cadeira','Comanda','Cliente'];
+  for(const [ind, x] of Object.entries(atual.indicadores)){
+    if(x.posicao == null) continue;
+    const rot = RK_ROTULO[ind] || ind, pct = x.posicao / Math.max(x.total,1);
+    const temRede = x.valor != null && x.valor_rede != null;
+    if(temRede && x.valor < x.valor_rede){
+      ops.push({pct, txt:`<b>${rot}</b>: ${_rkValor(ind,x.valor)} contra ${_rkValor(ind,x.valor_rede)} da rede (${x.posicao}º de ${x.total}). Chegar à média da rede já sobe posições.`});
+    } else if(!temRede && pct > 2/3){
+      ops.push({pct, txt:`<b>${rot}</b>: ${x.posicao}º de ${x.total}, no terço de baixo da rede.${vol.includes(ind)?' É volume (movimento de clientes), não preço.':''}`});
+    } else if(pct <= 1/3 || (temRede && x.valor > x.valor_rede)){
+      forcas.push(`<b>${rot}</b> (${x.posicao}º${temRede?', '+_rkValor(ind,x.valor)+' vs '+_rkValor(ind,x.valor_rede)+' da rede':''})`);
+    }
+  }
+  ops.sort((a,b) => b.pct - a.pct);
+  if(!ops.length && !forcas.length) return '';
+  return `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border)">
+    ${ops.length?`<div class="rk-l" style="margin-bottom:4px">🎯 Onde ganhar posição (maior oportunidade primeiro)</div><ol style="margin:0 0 6px 18px;padding:0;font-size:13px;line-height:1.45">${ops.slice(0,5).map(o=>'<li>'+o.txt+'</li>').join('')}</ol>`:''}
+    ${forcas.length?`<div class="rk-n">💪 Já é força, manter: ${forcas.join(' · ')}</div>`:''}</div>`;
+}
 function renderRankings(){
   const el = document.getElementById('rk-content');
   if(!el) return;
@@ -8000,8 +8049,7 @@ function renderRankings(){
       const d = p0 != null ? p0 - x.posicao : null;
       const delta = d == null ? '' : (d > 0 ? `<span class="up">▲ subiu ${d}</span>` : d < 0 ? `<span class="dn">▼ caiu ${-d}</span>` : '<span>= parado</span>');
       const comp = x.valor != null ? `<div class="rk-n">nós ${_rkValor(ind,x.valor)} · rede ${_rkValor(ind,x.valor_rede)}</div>` : '';
-      const serie = rs.map(r => (r.indicadores[ind]||{}).posicao).filter(v => v != null);
-      const trilha = serie.length > 1 ? `<div class="rk-n">${serie.map(v=>v+'º').join(' → ')}</div>` : '';
+      const trilha = _rkSpark(rs, ind);
       return `<div class="rk-card"><div class="rk-l">${rot}</div>
         <div class="rk-pos ${cls}">${x.posicao}º <small>de ${x.total}</small></div>
         <div class="rk-bar"><span style="left:${(pct*100).toFixed(1)}%"></span></div>
@@ -8012,6 +8060,7 @@ function renderRankings(){
       : `<div class="cap" style="margin-top:10px">Primeiro retrato guardado: a evolução (setas e trilha de posições) aparece a partir do próximo ranking.</div>`;
     return `<div class="card m-fold aberto"><h2>🏆 ${nome} · ${_rkMes(atual.mes)} ${atual.parcial?'(parcial)':'(fechado)'}</h2>
       <div class="cap">Planilha da regional enviada em ${_rkData(atual.enviado)}. Posição entre as lojas da rede: quanto menor, melhor. Barra: esquerda é o topo.</div>
+      ${_rkOport(atual)}
       <div class="rk-grid">${cards}</div>${hist}</div>`;
   }).join('');
 }
