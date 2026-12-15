@@ -1158,6 +1158,25 @@ def conferir_aniversarios(achados):
             achados.append(("aviso", "data/recepcao_crm.json ilegivel."))
 
 
+def conferir_agregacao(achados, dash):
+    """Card "Venda agregada" (15/12/2026): escova com tratamento, massagem com
+    adicional. Nasce no github_refresh; se sumir, o card fica vazio sem aviso."""
+    esperado = {"escova": ["escova"], "spa": ["spa"], "consolidado": ["escova", "spa"]}
+    for u, lojas in esperado.items():
+        d = dash.get(u)
+        if not isinstance(d, dict):
+            continue
+        ag = ((d.get("abas") or {}).get("anual") or {}).get("agregacao") or {}
+        faltam = [l for l in lojas if l not in ag]
+        if faltam:
+            achados.append(("aviso", f"{u.capitalize()}: bloco `agregacao` sem {', '.join(faltam)} "
+                            "na aba do ano — o card Venda agregada (escova com tratamento) não vai renderizar."))
+        vazias = [l for l in lojas if l in ag and not (ag[l] or {}).get("visitas")]
+        if vazias:
+            achados.append(("aviso", f"{u.capitalize()}: Venda agregada com zero visitas no ano em "
+                            f"{', '.join(vazias)} — provável catálogo de serviços (servicos_cache) ilegível."))
+
+
 def main() -> int:
     achados: list[tuple[str, str]] = []
 
@@ -1208,6 +1227,7 @@ def main() -> int:
             "\u0022Balc\u00e3o por pessoa\u0022 n\u00e3o vai renderizar e as metas nominais "
             "da recep\u00e7\u00e3o ficam sem acompanhamento."))
     conferir_balcao_consolidado(achados, dash)
+    conferir_agregacao(achados, dash)
 
     conferir_aniversarios(achados)
     conferir_conversa_cliente(achados)

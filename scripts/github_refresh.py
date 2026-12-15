@@ -377,6 +377,58 @@ CATS_SEM_TAXA: dict[str, str] = {}
 TAXA_PADRAO: list[float] = [0.30]
 
 
+# Venda agregada (reuniao com o comercial da franquia, 15/12/2026): das visitas
+# com o servico principal, quantas levaram um servico da categoria agregada no
+# mesmo dia. Escova: meta da franquia 40% (Rodrigo, 15/12). Spa: sem meta.
+# Credito vai para quem fez o servico principal.
+AGREGACAO = {
+    "escova": {"principal": {"ESCOVA"}, "agregado": {"TRATAMENTO"},
+               "fora": ("ADICIONAL", "FAST LAVAGEM", "INCLUIDO"),
+               "rotulo_principal": "escova", "rotulo_agregado": "tratamento", "meta_pct": 40},
+    "spa": {"principal": {"CORPORAL", "FACIAL"}, "agregado": {"ADICIONAIS"},
+            "fora": ("ADICIONAL PACOTE",),
+            "rotulo_principal": "massagem ou facial", "rotulo_agregado": "adicional", "meta_pct": None},
+}
+
+
+def calc_agregacao(fin, servicos_catg, regra):
+    """fin = agendamentos finalizados do periodo; servicos_catg = id -> categoria."""
+    if not servicos_catg:
+        print("[agregacao] AVISO: catalogo de servicos vazio; card Venda agregada sem dados")
+    def _tipo(a):
+        s = a.get("servico") or {}
+        nome = (s.get("nome") or "").upper()
+        if any(f in nome for f in regra["fora"]):
+            return None
+        cat = (servicos_catg.get(s.get("id")) or "").upper()
+        return "p" if cat in regra["principal"] else ("a" if cat in regra["agregado"] else None)
+
+    visitas = defaultdict(list)
+    for a in fin:
+        cid = (a.get("cliente") or {}).get("id")
+        if cid is not None and a.get("dataHoraInicio"):
+            visitas[(cid, a["dataHoraInicio"][:10])].append(a)
+    prof = defaultdict(lambda: [0, 0]); mes = defaultdict(lambda: [0, 0]); agreg = Counter()
+    for (_, dia), itens in visitas.items():
+        princ = sorted((i for i in itens if _tipo(i) == "p"), key=lambda i: i["dataHoraInicio"])
+        if not princ:
+            continue
+        ag = [i for i in itens if _tipo(i) == "a"]
+        nome = ((princ[0].get("profissional") or {}).get("nome") or "").strip().title() or "—"
+        for alvo in (prof[nome], mes[dia[:7]]):
+            alvo[0] += 1; alvo[1] += bool(ag)
+        agreg.update(i["servico"]["nome"] for i in ag)
+    _l = lambda d: [{"nome": k, "n": n, "c": c} for k, (n, c) in d.items()]
+    return {
+        "rotulo_principal": regra["rotulo_principal"], "rotulo_agregado": regra["rotulo_agregado"],
+        "meta_pct": regra["meta_pct"],
+        "visitas": sum(n for n, _ in mes.values()), "com_agregado": sum(c for _, c in mes.values()),
+        "por_prof": sorted(_l(prof), key=lambda x: -x["n"]),
+        "por_mes": sorted(_l(mes), key=lambda x: x["nome"]),
+        "agregados_top": [{"nome": k, "n": v} for k, v in agreg.most_common(8)],
+    }
+
+
 def analisar(agend, transac, ini: date, fim: date):
     """Retorna dict com kpis, categorias, hora_abs, dow, ranking_prof, ranking_serv, meios_pagamento, por_dia_mes, rentabilidade_hora, clientes_top."""
     ag = [a for a in agend if a.get("dataHoraInicio") and ini <= parse_trinks_dt(a["dataHoraInicio"]).date() <= fim]
@@ -1074,6 +1126,7 @@ def analisar(agend, transac, ini: date, fim: date):
             "utilizacao_agregada_pct": round(util_agregada, 1),
         },
         "cadeiras_utilizacao": cadeiras_detalhe,
+        "agregacao": {UNIT: calc_agregacao(fin, servicos_catg, AGREGACAO[UNIT])} if UNIT in AGREGACAO else {},
         "densidade_hora": densidade_hora,
         # B1 · pct das categorias usa o BRUTO como denominador (numerador = valor bruto
         # de pacote/serviço/produto, então dividir por `caixa` líquido inflava a soma
@@ -3675,6 +3728,7 @@ def main():
                 "meios_pagamento": a_anual["meios_pagamento"], "descontos": a_anual["descontos"],
                 "clientes_top": a_anual["clientes_top"],
                 "cadeiras_utilizacao": a_anual["cadeiras_utilizacao"],
+                "agregacao": a_anual.get("agregacao", {}),
                 "densidade_hora": a_anual["densidade_hora"],
                 "parcelas": a_anual.get("parcelas", []),
                 "categoria_native": a_anual.get("categoria_native", []),
@@ -3712,6 +3766,7 @@ def main():
                 "meios_pagamento": a_mensal["meios_pagamento"], "descontos": a_mensal["descontos"],
                 "clientes_top": a_mensal["clientes_top"],
                 "cadeiras_utilizacao": a_mensal["cadeiras_utilizacao"],
+                "agregacao": a_mensal.get("agregacao", {}),
                 "densidade_hora": a_mensal["densidade_hora"],
             },
             "semanal": {
@@ -3736,6 +3791,7 @@ def main():
                 "clientes_top": a_semanal["clientes_top"],
                 "semana_anterior": semana_anterior,
                 "cadeiras_utilizacao": a_semanal["cadeiras_utilizacao"],
+                "agregacao": a_semanal.get("agregacao", {}),
                 "densidade_hora": a_semanal["densidade_hora"],
             },
             "diario": {
@@ -3756,6 +3812,7 @@ def main():
                 "meios_pagamento": a_diario["meios_pagamento"],
                 "clientes_top": a_diario["clientes_top"],
                 "cadeiras_utilizacao": a_diario["cadeiras_utilizacao"],
+                "agregacao": a_diario.get("agregacao", {}),
                 "densidade_hora": a_diario["densidade_hora"],
             },
         },
