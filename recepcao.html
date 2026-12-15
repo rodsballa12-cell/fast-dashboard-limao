@@ -5348,6 +5348,25 @@ function linhaStoneCartao(gap){
   return `<br><small>Cartão conferido pela conexão com a Stone de ${dm(c.conexao_desde)} a ${dm(c.conexao_ate)}: ${c.conferidas_n} vendas (${rs(c.conferidas_v)}). Na Stone sem venda igual no Trinks: ${c.sem_venda_n} (${rs(c.sem_venda_v)}). Pix continua pelo extrato.<br>Aguardando a Stone: ${c.aguardando_n} lançamentos de 30/11 e 01/12 (${rs(c.aguardando_v)}), não contam como conferidos.</small>`;
 }
 
+function blocoEmAberto(gap){
+  const ab = gap && gap.em_aberto;
+  if(!ab) return '';
+  const card = corpo => `<div class="card" style="border-left:3px solid var(--warn);"><h2>📋 Em aberto · Stone</h2>${corpo}</div>`;
+  if(ab.erro) return card(`<div class="cap"><strong>A lista Em aberto não carregou${ab.lojas && ab.lojas.length ? ' em: '+ab.lojas.join(', ') : ''}.</strong> Ela é conferida à mão e vem de um arquivo à parte: veja o log da atualização.</div>`);
+  const h = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const dm = d => h(d.slice(8,10)+'/'+d.slice(5,7));
+  const dias = Math.floor((Date.now() - new Date(ab.conferido_em+'T12:00:00')) / 864e5);
+  const velha = dias >= 3 ? ` <strong style="color:var(--crit)">Conferência de ${dias} dias atrás: pode já ter mudado.</strong>` : '';
+  const multi = ab.itens.some(i => i.loja);
+  const itens = ab.itens.slice().sort((a,b) => (a.tipo===b.tipo ? 0 : a.tipo==='aberto' ? -1 : 1) || (multi && a.loja!==b.loja ? (a.loja<b.loja?-1:1) : 0) || (a.data+a.hora < b.data+b.hora ? -1 : 1));
+  const soma = (l, t) => { const x = l.filter(i => i.tipo===t); return [x.length, x.reduce((s,i)=>s+i.valor,0)]; };
+  const resumo = l => { const a = soma(l,'aberto'), p = soma(l,'par_provavel'); return `${a[0]} em aberto (${brl(a[1])}) · ${p[0]} com par provável (${brl(p[1])})`; };
+  const porLoja = multi ? ['Escova','Spa'].map(n => `<strong>${n}:</strong> ${resumo(ab.itens.filter(i => i.loja===n))}`).join('<br>') + '<br>' : '';
+  const linhas = itens.map(i => `<tr><td>${i.tipo==='aberto' ? 'Em aberto' : 'Par provável'}</td>${multi ? `<td>${h(i.loja)}</td>` : ''}<td>${dm(i.data)}</td><td>${h(i.hora)}</td><td>${brl(i.valor)}</td><td>${h(i.cliente) || '—'}</td><td>${h(i.grupo)}: ${h(i.o_que)}${i.par ? `<br><strong>Par:</strong> ${h(i.par)}` : ''}</td><td>${h(i.quem)}</td></tr>`).join('');
+  return card(`<div class="cap">Conferência feita à mão em ${dm(ab.conferido_em)} (${h(ab.base)}).${velha} Os itens não saem sozinhos: saem quando alguém confere e tira da lista. A soma mistura coisas diferentes (Pix sem crédito, cartão sem venda, crédito sem venda): não é dinheiro perdido.<br>${porLoja}<strong>Total:</strong> ${resumo(ab.itens)}</div>
+    <div style="overflow-x:auto"><table class="simple" style="margin-top:14px;"><thead><tr><th>Situação</th>${multi ? '<th>Loja</th>' : ''}<th>Data</th><th>Hora</th><th>Valor</th><th>Cliente</th><th>O que falta</th><th>Quem confere</th></tr></thead><tbody>${linhas}</tbody></table></div>`);
+}
+
 function renderStone(data){
   const s = data.stone;
   const el = document.getElementById('stone-content');
@@ -5976,7 +5995,7 @@ function renderStone(data){
     ? (antec ? `<div class="audit" style="margin:0 0 14px"><div>💡</div><div><strong>Antecipar cartão?</strong> Não compensa agora: antecipar ${brl0(antec.total.bruto||0)} custaria ${brl0(custoAnt)}. Espere cair.</div></div>` : '')
     : bloco_antecipacao;
   const mais = bloco_periodos + bloco_dinheiro + bloco_aplicacao + bloco_fluxo;
-  el.innerHTML = bloco_hero + bloco_par + bloco_gap + bloco_orf + bloco_antec_enxuto + bloco_receb +
+  el.innerHTML = bloco_hero + bloco_par + bloco_gap + blocoEmAberto(gap) + bloco_orf + bloco_antec_enxuto + bloco_receb +
     (mais.trim() ? `<details class="card" style="padding:14px 18px"><summary style="cursor:pointer;font-weight:700">📂 Mais detalhes da Stone (períodos, movimento da conta, Reserva, fluxo)</summary>${mais}${(custoAnt<100 && antec)?bloco_antecipacao:''}</details>` : '');
 
   // CONSOLIDAÇÃO K · handler do seletor Stone por período
