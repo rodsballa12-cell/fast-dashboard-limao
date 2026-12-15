@@ -103,7 +103,13 @@ def _pares(s, pool, limite=3):
     return out[:limite] if limite else out
 
 
-def montar(riscos_itens: list, ledger_itens: list) -> list:
+def _chave_baixa(r):
+    if r["nivel"] == "confirmar" and r.get("stone_itens"):
+        return (r["stone_itens"][0]["data"], round(float(r["stone_itens"][0]["valor"]), 2), _sa(r["stone_itens"][0].get("origem")))
+    return (r["data"], round(float(r["valor"]), 2), _sa(r["cliente"]))
+
+
+def montar(riscos_itens: list, ledger_itens: list, baixas: list | None = None) -> list:
     """Uma linha por pendencia, com `possiveis` (pares sugeridos) e, nas linhas P, `alternativa`."""
     rows = []
     for k, i in enumerate(riscos_itens or []):
@@ -141,6 +147,21 @@ def montar(riscos_itens: list, ledger_itens: list) -> list:
         rows.append({"id": f"m{k}", "nivel": "aberto", "lado": LADO.get(i["grupo"], "?"), "data": i["data"], "hora": i["hora"],
                      "valor": float(i["valor"]), "cliente": i.get("cliente") or "", "grupo": i["grupo"], "texto": i["o_que"] + extra,
                      "quem": i["quem"], "origem": "manual", "nota": "", "possiveis": [], "via": i["via"]})
+
+    orfas = []
+    for b in baixas or []:  # resposta do Rodrigo a uma linha do painel: bate/resolvido some, nao_bate fica com a nota
+        chave = (b["data"], round(float(b["valor"]), 2), _sa(b["cliente"]))
+        alvo = None if chave[2] in ("", "?") else next((r for r in rows if r["nivel"] == b["nivel"] and _chave_baixa(r) == chave), None)
+        if alvo is None:
+            orfas.append(b)  # a baixa nao achou linha: nome/valor/data digitado diferente, ou o item ja saiu do painel
+            continue
+        if b["tipo"] == "nao_bate":
+            if "não bate" not in alvo["nota"]:
+                alvo["nota"] = (alvo["nota"] + f" Conferido à mão em {b['em']}: não bate.").strip()
+        else:
+            rows.remove(alvo)
+    if orfas:
+        print(f"[stone] AVISO: {len(orfas)} baixa(s) sem linha no painel (confira data, valor e nome): " + "; ".join(f"{b['data']} R$ {b['valor']} {b['cliente']}" for b in orfas))
 
     t_pool, s_pool = [], []  # cada item guarda em _ref a linha de onde veio
     for r in rows:
@@ -215,6 +236,11 @@ def _teste() -> None:
               {"grupo": "Cartão no Trinks sem venda na Stone", "data": "2026-12-01", "hora": "08:27", "valor": 599.0,
                "cliente": "Daniely", "o_que": "Sem venda.", "quem": "Rodrigo", "tipo": "aberto", "via": "cartao"}]
     rows = montar(risco + conf, manual)
+    bx = [{"tipo": "resolvido", "nivel": "risco", "data": "2026-12-02", "valor": 149.0, "cliente": "Ana Paula Monteiro", "em": "15/12"},
+          {"tipo": "nao_bate", "nivel": "confirmar", "data": "2026-12-02", "valor": 298.0, "cliente": "FERNANDA POCHECA M FERRARI", "em": "15/12"}]
+    rb = montar(risco + conf, manual, bx)
+    assert not any(r["cliente"] == "Ana Paula Monteiro" for r in rb) and len(rb) == len(rows) - 1
+    assert "não bate" in next(r for r in rb if r["lado"] == "P")["nota"]
     p = next(r for r in rows if r["lado"] == "P")
     assert p["alternativa"]["forca"] == "forte" and len(p["alternativa"]["com"]) == 2, p   # os dois Ferrari
     assert "Conferido à mão" in p["nota"], p                                              # o lucas manual juntou no par

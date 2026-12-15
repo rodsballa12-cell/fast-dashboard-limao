@@ -679,7 +679,19 @@ def ler_em_aberto(arq: Path) -> dict:
     ab = [i for i in itens if i["tipo"] == "aberto"]
     pp = [i for i in itens if i["tipo"] == "par_provavel"]
     date.fromisoformat(d["conferido_em"])
-    return {"conferido_em": d["conferido_em"], "base": d.get("base", ""), "itens": itens,
+    baixas = []  # respostas do Rodrigo a linhas que o painel gera sozinho (bate / resolvido / nao_bate)
+    for b in d.get("baixas") or []:
+        try:
+            ok = (b["tipo"] in ("bate", "resolvido", "nao_bate") and b["nivel"] in ("risco", "confirmar")
+                  and not isinstance(b["valor"], bool) and isinstance(b["valor"], (int, float)) and b["valor"] > 0
+                  and bool(b["cliente"]) and bool(b["em"]) and len(b["data"]) == 10 and date.fromisoformat(b["data"]))
+        except (KeyError, TypeError, ValueError):
+            ok = False
+        if ok:
+            baixas.append(b)
+        else:
+            print(f"[stone] AVISO: baixa invalida ignorada em {arq.parent.name}/{arq.name}: {b}")
+    return {"conferido_em": d["conferido_em"], "base": d.get("base", ""), "itens": itens, "baixas": baixas,
             "aberto_n": len(ab), "aberto_v": _r(sum(i["valor"] for i in ab)),
             "par_n": len(pp), "par_v": _r(sum(i["valor"] for i in pp))}
 
@@ -1275,14 +1287,14 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
     try:
         from stone_pendencias import montar, resumo
         manual = (em_aberto or {}).get("itens", [])
-        linhas_pend = montar(nao_conciliado["riscos"]["itens"], manual)
+        linhas_pend = montar(nao_conciliado["riscos"]["itens"], manual, (em_aberto or {}).get("baixas", []))
         pendencias = {"itens": linhas_pend, **resumo(linhas_pend),
                       "conferido_em": (em_aberto or {}).get("conferido_em"), "base": (em_aberto or {}).get("base", ""),
                       "manual_erro": bool(em_aberto and em_aberto.get("erro")),
                       "manual_ausente": em_aberto is None}
     except Exception as e:  # qualquer falha aqui nao pode derrubar a conciliacao inteira
         pendencias = {"erro": 1}
-        print(f"[stone] ERRO na lista unica de pendencias, a aba avisa que ela esta indisponivel: {e}")
+        print(f"[stone] ERRO na lista unica de pendencias, a aba avisa que ela esta indisponivel: {e!r}")
 
     vendas_apos = []
     if ultima_dt_stone:
