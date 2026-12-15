@@ -170,6 +170,8 @@ CADEIRA_UNICA = _unit_cfg.get("cadeira_unica")
 # Data de inauguracao: dias antes disso não operam (bloqueia meta em dias que nem existiam)
 _data_inaug_str = _unit_cfg.get("data_inauguracao")
 DATA_INAUGURACAO = date.fromisoformat(_data_inaug_str) if _data_inaug_str else None
+# Dias em que a loja nao abriu: zero hora na capacidade da ocupacao (meta nao muda).
+DIAS_FECHADOS = {date.fromisoformat(x) for x in (_unit_cfg.get("dias_fechados") or [])}
 # Sub-categorizacao paralela ao Trinks (SPA: quebra 'Corporal' em Massagem/Drenagem/etc).
 # Cada regra: {nome, keywords[]}. Ordem importa — primeira que casa vence. Servico sem
 # match cai na categoria Trinks original (fallback conservador).
@@ -872,7 +874,7 @@ def analisar(agend, transac, ini: date, fim: date):
     horas_operacao_periodo = 0.0
     _cur = _ini_cap
     while _cur <= _fim_cap:
-        if opera_no_dia(_cur):
+        if opera_no_dia(_cur) and _cur not in DIAS_FECHADOS:
             capacidade_dia = horas_no_dia(_cur)
             # Se for HOJE e o dia ainda não fechou, pro-rateia pelas horas decorridas
             # desde a abertura. Antes: o Diário mostrava 3% ocupação às 10h porque o
