@@ -175,3 +175,39 @@ A recepção **não ganha trabalho novo**.
 
 Telefone **nunca** vai para o repositório nem para o relatório. A auditoria
 avisa se `data/conversa_cliente.json` ficar mais de 2 dias parado.
+
+## Passo 8: conversa de anúncio sem resposta (aviso da noite, 16/12/2026)
+
+**Decisão do Rodrigo, 16/12/2026 ("Pode seguir o padrão").** Ele quis manter a
+regra de 19/11 (nada da nuvem em horário comercial) em vez de ter um agente
+respondendo o dia todo. Em troca, a rodada da noite avisa toda conversa que
+chegou por anúncio e **ficou sem resposta da loja**. Você continua sem
+responder cliente: só conta.
+
+1. Para cada conversa de anúncio do Passo 7 (as de ontem e as de antes que
+   ainda estão abertas), veja se **a loja respondeu**. Conta como respondida
+   qualquer mensagem da loja depois da primeira mensagem da cliente. Resposta
+   automática de boas-vindas do WhatsApp Business **não conta**.
+2. No mesmo arquivo do OneDrive, acrescente em cada conversa
+   `"respondida": true/false` e `"espera_h"`: horas entre a primeira mensagem
+   da cliente e a primeira resposta da loja, ou até a sua leitura, se ninguém
+   respondeu.
+3. Em `data/recepcao_crm.json` (só números), no dia e na loja, um bloco
+   `anuncio`:
+
+   ```json
+   "anuncio": {"conversas": 4, "sem_resposta": 1, "mais_antiga_h": 19, "resposta_mediana_h": 2.5}
+   ```
+
+   `sem_resposta` conta as conversas abertas que ainda esperam a loja, de
+   qualquer dia. Se não deu para ler o WhatsApp da loja, grave
+   `"anuncio": null`: isso é "sem dado", nunca "zero".
+4. No relatório do dia, uma linha por loja:
+
+   ```
+   ⏰ Anúncio sem resposta · Escova: 1 de 4 conversas de ontem esperando (a mais antiga há 19 h) · resposta mediana 2,5 h
+   ```
+
+   O Relacionamento leva ao parecer; na 2ª noite seguida com conversa de
+   anúncio esperando mais de 12 h na mesma loja, vira cobrança para a recepção
+   daquela loja.
