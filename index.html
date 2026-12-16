@@ -1037,6 +1037,7 @@ document.addEventListener('visibilitychange', () => {
       <!-- 2. TRAJETÓRIA -->
       <div id="per-meses"></div>
       <div id="per-dia"></div>
+      <div id="per-dia-ant"></div>
       <div id="per-dow"></div>
       <!-- SALA AGORA · só Diário -->
       <div id="per-sala-wrap"></div>
@@ -2253,6 +2254,121 @@ function renderBarsDia(container_id, titulo, subtitle, dias_data, insight, aba_n
     axis+=`<span>${String(d).padStart(2,'0')}</span>`;
   }
   document.getElementById(container_id).innerHTML=`<div class="card"><h2>${titulo}</h2><div class="cap">${subtitle}</div><div class="bars-dia">${bars}</div><div class="xaxis-dia">${axis}</div>${stacked?_legendaUnidades():''}${insight?'<div class="insight">'+insight+'</div>':''}</div>`;
+}
+
+// 16/12/2026 · Mês contra o mês passado, no ritmo de cada dia da semana.
+// Comparar o dia 6 com o dia 6 do mês passado mistura sábado com terça (sábado
+// pesa ~37% do movimento, terça ~6%) e inventa quedas. Aqui a linha tracejada
+// é o que o mês passado faria NESTES MESMOS dias, usando a média de cada dia da
+// semana do mês passado. Sem dado novo no refresh: lê historico.dias (últimos
+// 60 dias) que já vem no painel. Dia fora dessa janela não entra na média.
+function renderDiaVsMesAnt(container_id, data, por_dia_mes){
+  const el = document.getElementById(container_id);
+  if(!el) return;
+  const hist = ((data||{}).historico||{}).dias || {};
+  const hojeIso = String((data||{}).hoje || '').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(hojeIso)){ el.innerHTML=''; return; }
+  const [yy, mm, dd] = hojeIso.split('-').map(Number);
+  const iso = (y,m,d) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const diasNoMes = (y,m) => new Date(y, m, 0).getDate();
+  const dowDe = (y,m,d) => new Date(y, m-1, d).getDay();
+  const NOMES = ['dom','seg','ter','qua','qui','sex','sáb'];
+  const nDias = diasNoMes(yy, mm);
+  const ya = mm === 1 ? yy-1 : yy, ma = mm === 1 ? 12 : mm-1, nAnt = diasNoMes(ya, ma);
+  const card = corpo => `<div class="card"><h2>📈 Mês contra o mês passado · no ritmo de cada dia da semana</h2>${corpo}</div>`;
+
+  // Janela que o histórico cobre: 60 dias para trás, sem atravessar o ano.
+  const hojeDt = new Date(yy, mm-1, dd);
+  const iniJan = new Date(hojeDt); iniJan.setDate(iniJan.getDate()-59);
+  const iniAno = new Date(yy, 0, 1);
+  const janIni = iniJan > iniAno ? iniJan : iniAno;
+  const conhecido = (y,m,d) => new Date(y, m-1, d) >= janIni;
+
+  // Média de cada dia da semana no mês passado (dia sem venda dentro da janela = 0).
+  const soma = [0,0,0,0,0,0,0], cnt = [0,0,0,0,0,0,0];
+  let nConhecidos = 0;
+  for(let d=1; d<=nAnt; d++){
+    if(!conhecido(ya, ma, d)) continue;
+    const h = hist[iso(ya, ma, d)];
+    const w = dowDe(ya, ma, d);
+    soma[w] += h && h.kpis ? (+h.kpis.caixa || 0) : 0;
+    cnt[w] += 1; nConhecidos++;
+  }
+  if(nConhecidos < 21 || cnt.some(c => c === 0)){
+    el.innerHTML = card(`<div class="cap">O painel guarda só os últimos 60 dias do ano corrente, e o mês passado não está inteiro nele (${nConhecidos} de ${nAnt} dias). A comparação volta quando houver pelo menos 3 semanas do mês passado.</div>`);
+    return;
+  }
+  const mediaDow = soma.map((s,i) => s / cnt[i]);
+
+  // Realizado do mês (mesma base de caixa do gráfico de barras acima).
+  const real = {};
+  (por_dia_mes||[]).forEach(x => { real[x.d] = +x.v || 0; });
+  const fechado = dd - 1; // hoje ainda está em andamento: compara até ontem
+  if(fechado < 1){
+    el.innerHTML = card(`<div class="cap">Primeiro dia do mês: a comparação começa amanhã, com o dia 1 fechado.</div>`);
+    return;
+  }
+  const esp = [], acE = [], acR = [], dif = [];
+  let sE = 0, sR = 0;
+  for(let d=1; d<=nDias; d++){
+    const e = mediaDow[dowDe(yy, mm, d)];
+    esp[d] = e; sE += e; acE[d] = sE;
+    if(d <= dd){ sR += (real[d] || 0); acR[d] = sR; }
+    if(d <= fechado) dif[d] = (real[d] || 0) - e;
+  }
+  const rAte = acR[fechado], eAte = acE[fechado];
+  const pct = eAte > 0 ? (rAte/eAte - 1) * 100 : null;
+  const pctTxt = pct == null ? '' : `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1).replace('.',',')}%`;
+  const corPct = pct == null ? 'var(--ink-3)' : pct >= 0 ? 'var(--good)' : 'var(--crit)';
+
+  // Dia que mais puxou para baixo e para cima.
+  let pior = null, melhor = null;
+  for(let d=1; d<=fechado; d++){
+    if(pior == null || dif[d] < dif[pior]) pior = d;
+    if(melhor == null || dif[d] > dif[melhor]) melhor = d;
+  }
+  const rotDia = d => `${String(d).padStart(2,'0')}/${String(mm).padStart(2,'0')} (${NOMES[dowDe(yy, mm, d)]})`;
+  const linhaDia = (d, txt) => d != null && Math.abs(dif[d]) >= 1 ? `<li>${txt} <strong>${rotDia(d)}</strong>: ${dif[d] >= 0 ? '+' : '−'}${brl0(Math.abs(dif[d]))} contra a média do mês passado para esse dia da semana.</li>` : '';
+
+  // Gráfico: acumulado do mês (linha cheia) × mês passado no mesmo ritmo (tracejada).
+  const W = 640, H = 210, PL = 8, PR = 8, PT = 10, PB = 22;
+  const maxY = Math.max(acE[nDias], acR[dd] || 0, 1);
+  const X = d => PL + (d-1) * (W-PL-PR) / Math.max(nDias-1, 1);
+  const Y = v => PT + (1 - v/maxY) * (H-PT-PB);
+  const ptsE = []; for(let d=1; d<=nDias; d++) ptsE.push(`${X(d).toFixed(1)},${Y(acE[d]).toFixed(1)}`);
+  const ptsR = []; for(let d=1; d<=fechado; d++) ptsR.push(`${X(d).toFixed(1)},${Y(acR[d]).toFixed(1)}`);
+  const area = ptsR.length ? `<polygon points="${X(1).toFixed(1)},${Y(0).toFixed(1)} ${ptsR.join(' ')} ${X(fechado).toFixed(1)},${Y(0).toFixed(1)}" fill="var(--accent)" opacity=".12"/>` : '';
+  const hojeSeg = acR[dd] != null ? `<line x1="${X(fechado).toFixed(1)}" y1="${Y(acR[fechado]).toFixed(1)}" x2="${X(dd).toFixed(1)}" y2="${Y(acR[dd]).toFixed(1)}" stroke="var(--accent-2)" stroke-width="2" stroke-dasharray="2 3"/><circle cx="${X(dd).toFixed(1)}" cy="${Y(acR[dd]).toFixed(1)}" r="3.5" fill="var(--surface)" stroke="var(--accent-2)" stroke-width="1.6"><title>Hoje, em andamento: ${brl0(acR[dd])} acumulado</title></circle>` : '';
+  const pontos = []; for(let d=1; d<=fechado; d++) pontos.push(`<circle cx="${X(d).toFixed(1)}" cy="${Y(acR[d]).toFixed(1)}" r="5" fill="transparent"><title>${rotDia(d)} · no mês ${brl0(acR[d])} · ritmo do mês passado ${brl0(acE[d])} · no dia ${brl0(real[d]||0)} contra ${brl0(esp[d])}</title></circle>`);
+  const eixo = [1, 8, 15, 22, nDias].map(d => `<text x="${X(d).toFixed(1)}" y="${H-6}" font-size="10" fill="var(--ink-3)" text-anchor="${d===1?'start':d===nDias?'end':'middle'}">${String(d).padStart(2,'0')}</text>`).join('');
+  const svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:240px" role="img" aria-label="Acumulado do mês contra o mês passado no mesmo ritmo de dia da semana">
+    <line x1="${PL}" x2="${W-PR}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--grid)"/>
+    ${area}
+    <polyline points="${ptsE.join(' ')}" fill="none" stroke="var(--ink-3)" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <polyline points="${ptsR.join(' ')}" fill="none" stroke="var(--accent-2)" stroke-width="2.4" stroke-linejoin="round"/>
+    ${hojeSeg}${pontos.join('')}${eixo}</svg>`;
+
+  // Faixa de diferença por dia: verde acima do ritmo, vermelho abaixo.
+  const maxDif = Math.max(1, ...dif.filter(v => v != null).map(Math.abs));
+  let faixa = '';
+  for(let d=1; d<=nDias; d++){
+    const v = dif[d];
+    if(v == null){ faixa += '<div></div>'; continue; }
+    const h = Math.max(2, Math.abs(v)/maxDif*26);
+    const top = v >= 0 ? 28 - h : 28;
+    faixa += `<div style="position:relative;height:56px" title="${rotDia(d)}: ${v >= 0 ? '+' : '−'}${brl0(Math.abs(v))} contra a média do mês passado"><div style="position:absolute;left:0;right:0;top:${top.toFixed(1)}px;height:${h.toFixed(1)}px;background:${v >= 0 ? 'var(--good)' : 'var(--crit)'};border-radius:2px"></div></div>`;
+  }
+
+  el.innerHTML = card(`
+    <div class="cap">Linha cheia: o que o mês já fez, acumulado. Tracejada: o que o mês passado faria nestes mesmos dias, usando a média de cada dia da semana dele. Assim um sábado é comparado com sábado, não com uma terça.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:6px 0 4px">
+      <div style="font-size:22px;font-weight:700;color:${corPct}">${pctTxt}</div>
+      <div style="color:var(--ink-2);font-size:13px">até ontem, ${rotDia(fechado)}: <strong style="color:var(--ink)">${brl0(rAte)}</strong> contra <strong style="color:var(--ink)">${brl0(eAte)}</strong> no ritmo do mês passado</div>
+    </div>
+    ${svg}
+    <div style="display:grid;grid-template-columns:repeat(${nDias},1fr);gap:2px;margin-top:4px;border-top:1px dashed var(--grid);border-bottom:1px dashed var(--grid);background:linear-gradient(var(--grid),var(--grid)) 0 28px/100% 1px no-repeat" aria-label="Diferença de cada dia contra o mesmo dia da semana no mês passado">${faixa}</div>
+    <ul style="margin:8px 0 0 18px;padding:0;font-size:13px;color:var(--ink-2)">${pior != null && dif[pior] < 0 ? linhaDia(pior, 'Dia que mais puxou para baixo:') : ''}${melhor != null && dif[melhor] > 0 ? linhaDia(melhor, 'Dia que mais puxou para cima:') : ''}</ul>
+    <div class="cap" style="margin-top:6px">Mês passado = ${String(ma).padStart(2,'0')}/${ya}, ${nConhecidos} de ${nAnt} dias no painel. Hoje não entra na conta porque ainda está em andamento (bolinha vazia).</div>`);
 }
 
 function renderBarsDow(container_id, titulo, subtitle, dow_data, insight, aba_nome){
@@ -4677,7 +4793,7 @@ function renderInsights(container_id, titulo_aba, insights){
 // CONSOLIDAÇÃO A · limpa todos os cards do Painel unificado antes de re-render
 function clearPerContainers(){
   ['per-pace','per-kpis','per-ancora','per-meta','per-heatmap',
-   'per-meses','per-dia','per-dow','per-sala-wrap',
+   'per-meses','per-dia','per-dia-ant','per-dow','per-sala-wrap',
    'per-categorias','per-balcao','per-ticket-meta','per-rentabilidade',
    'per-categoria-native','per-desvio-tabela',
    'per-prof','per-utilizacao','per-agregacao','per-hora','per-comissoes','per-insights'
@@ -4845,6 +4961,7 @@ function renderMensal(data){
   renderRentabilidade('per-rentabilidade', '💰 Rentabilidade · onde tá o R$/hora forte', 'mês · o "âncora" traz volume, a "jóia" traz margem — combine os dois em pacote', m.rentabilidade_hora || []);
 
   renderBarsDia('per-dia','📈 Trajetória do mês · dia a dia','Onde bombou, onde travou — vê quais dias-alavanca faltam pra bater meta',m.por_dia_mes,'','mensal');
+  renderDiaVsMesAnt('per-dia-ant', data, m.por_dia_mes);
   renderEscalaFluxo('per-escala-fluxo', data.densidade_dow, m.hora_media, 'mês · '+k.dias_op+'d op.');
   // UNIFICADO · Profissionais + Comissões num único card
   renderProfComissoes('per-prof', 'mês', mergeRankingProf(m.ranking_prof, m.ranking_prof_executor), m.ranking_prof_total_n, m.categoria_native, k.caixa || 0, data.unidade_config);
