@@ -242,7 +242,7 @@
     { id: 'p005', lojas: 'Spa', combinado: 'Evento do Spa feito na academia. Termos da parceria: NÃO VEJO.' },
     { id: 'a-marcos', nome: 'Marcos Odontologia', tipo: 'odontologia', end: 'Av. Dep. Emílio Carlos, 251', lojas: 'Escova e Spa',
       combinado: 'Voucher dos dois lados, 1 por cliente, sem validade. Nossa cliente: 50% na 1ª visita na Marcos. Cliente da Marcos: 1 adicional na 1ª terapia (Spa) ou 1 tratamento sem custo depois do 1º (Escova).' },
-    { id: 'a-galo', nome: 'Desafio ao Galo (futevôlei)', tipo: 'evento esportivo', lojas: 'Escova e Spa', combinado: 'A Escova patrocina o campeonato; o Spa fez massagem nos atletas.' },
+    { id: 'a-galo', nome: 'Desafio ao Galo', tipo: 'campeonato de futevôlei', lojas: 'Escova e Spa', combinado: 'A Escova patrocina o campeonato; o Spa fez massagem nos atletas.' },
     { id: 'a-katia', nome: 'Katia Miranda Odonto', tipo: 'odontologia', lojas: 'Escova e Spa', combinado: 'Termos: NÃO VEJO.' },
     { id: 'a-yazigi', nome: 'Yázigi Limão', tipo: 'escola de idiomas', lojas: 'Escova e Spa', combinado: 'Termos: NÃO VEJO.' }
   ];
