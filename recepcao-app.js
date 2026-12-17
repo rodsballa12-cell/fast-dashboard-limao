@@ -364,7 +364,7 @@
       var acao = ok
         ? '<div class="rp-env">✅ Feito em ' + quando(rec.t) + (rec.por ? ' por ' + esc(rec.por) : '') + ' · <a href="#" class="rp-und" data-ek="' + esc(k) + '">desfazer</a></div>'
         : resp + '<button type="button" class="rp-b rp-ok" data-ek="' + esc(k) + '" data-en="' + esc(x.nome || x.quando) + '" data-tp="conv">✅ Feito</button>';
-      var html = '<div class="rp-l"><div class="rp-t"><div class="rp-nm">' + esc(x.nome || 'Conversa sem nome') + ' · ' + esc(x.tipo) + '</div>' +
+      var html = '<div class="rp-l rp-sav"><div class="rp-t"><div class="rp-nm">' + esc(x.nome || 'Conversa sem nome') + ' · ' + esc(x.tipo) + '</div>' +
         '<div class="rp-d">' + esc(x.canal) + ' · ' + esc(x.quando) + ' · quem resolve: ' + esc(x.quem || 'Recepção') + '</div>' +
         '<div class="rp-d">' + esc(x.assunto) + '</div><div class="rp-d"><strong>Fazer:</strong> ' + esc(x.fazer) + '</div>' +
         (x.resposta && !ok ? '<div class="rp-d"><em>' + esc(x.resposta) + '</em></div>' : '') + '</div><div class="rp-a">' + acao + '</div></div>';
@@ -570,6 +570,7 @@
 .rp-env{flex-basis:100%;white-space:normal;line-height:1.35;text-align:right;font-size:12px;font-weight:700;color:#1e8a45;background:color-mix(in srgb,#1e8a45 12%,transparent);padding:4px 10px;border-radius:999px;align-self:center}
 .rp-env a{color:var(--ink-3);font-weight:500}
 .rp-l:has(.rp-env){opacity:.72}
+.rp-l.rp-sav{grid-template-columns:1fr auto}
 .rp-sf{color:#b7791f}
 .rp-cb{margin:6px 0 0;font-size:13px}.rp-cb summary{cursor:pointer;color:var(--accent-ink);font-weight:700}.rp-cb ul{margin:6px 0;padding-left:18px;color:var(--ink-2)}
 /* ver todas */
@@ -584,6 +585,7 @@
  .rp-l{grid-template-columns:40px 1fr;row-gap:8px}.rp-av{width:40px;height:40px;font-size:14px}
  .rp-a{grid-column:1 / -1;justify-content:flex-start;padding-left:52px}.rp-env{text-align:left}
  .rp-b{padding:10px 16px}
+ .rp-l.rp-sav{grid-template-columns:1fr}.rp-sav .rp-a{padding-left:0}
 }
 `;
   css.textContent += `
