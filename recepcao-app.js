@@ -236,6 +236,27 @@
     ls('rp_parc', JSON.stringify(loc));
     syncPost([{ key: 'parc|' + id, rec: { t: d.t, n: JSON.stringify(d), tp: 'parc', por: por || '' } }]);
   }
+  // Parcerias ja fechadas (memoria do projeto, 03/12/2026). Termo nao lido = NAO VEJO; nunca inventar.
+  // Com "id" de p0xx o lugar ja esta na base; os demais entram so aqui.
+  var ATIVOS = [
+    { id: 'p005', lojas: 'Spa', combinado: 'Evento do Spa feito na academia. Termos da parceria: NÃO VEJO.' },
+    { id: 'a-marcos', nome: 'Marcos Odontologia', tipo: 'odontologia', end: 'Av. Dep. Emílio Carlos, 251', lojas: 'Escova e Spa',
+      combinado: 'Voucher dos dois lados, 1 por cliente, sem validade. Nossa cliente: 50% na 1ª visita na Marcos. Cliente da Marcos: 1 adicional na 1ª terapia (Spa) ou 1 tratamento sem custo depois do 1º (Escova).' },
+    { id: 'a-galo', nome: 'Desafio ao Galo (futevôlei)', tipo: 'evento esportivo', lojas: 'Escova e Spa', combinado: 'A Escova patrocina o campeonato; o Spa fez massagem nos atletas.' },
+    { id: 'a-katia', nome: 'Katia Miranda Odonto', tipo: 'odontologia', lojas: 'Escova e Spa', combinado: 'Termos: NÃO VEJO.' },
+    { id: 'a-yazigi', nome: 'Yázigi Limão', tipo: 'escola de idiomas', lojas: 'Escova e Spa', combinado: 'Termos: NÃO VEJO.' }
+  ];
+  var ATIVO = {}; ATIVOS.forEach(function (a) { ATIVO[a.id] = a; });
+  function ultimoContato(d) { var l = (d.log || [])[(d.log || []).length - 1]; return d.ult || (l && l.d) || ''; }
+  function diasAtras(n) { var d = new Date(Date.now() - n * 86400000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function segundaISO() { var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  // Primeiro contato: sem preco nem desconto (regra da aba). Comercial monta a proposta depois.
+  function textoParc(b, c) {
+    var loja = b.pub === 'A' ? LOJAS.spa.nome : LOJAS[unidade()].nome;
+    var pub = { A: 'os alunos', B: 'os alunos', C: 'a equipe', D: 'os associados e atletas' }[b.pub] || 'o público';
+    return 'Oi, tudo bem? Aqui é ' + (c.nome || '[seu nome]') + ', do ' + loja + ', aqui no Limão. Estamos montando parcerias com vizinhos do bairro e o ' + b.nome +
+      ' tem tudo a ver com a gente: queremos oferecer um benefício para ' + pub + ' de vocês. Com quem posso falar sobre isso? Se preferir, passo aí para apresentar pessoalmente.';
+  }
   function faixaKm(km) { return km <= 2.5 ? 1 : (km <= 4 ? 2 : 3); }
   function atrasado(d) { return !!(d.dprox && d.dprox < hojeISO() && !ETAPA_FIM[d.etapa || 'Mapeado']); }
   function carregarBase() {
@@ -252,9 +273,11 @@
   function campoP(f, rot, v, tipo, dica) {
     return '<label class="rp-f1"><span>' + esc(rot) + '</span><input data-pf="' + f + '" type="' + (tipo || 'text') + '" value="' + esc(v || '') + '"' + (dica ? ' placeholder="' + esc(dica) + '"' : '') + '></label>';
   }
-  function linhaParc(b, d) {
+  function linhaParc(b, d, txtI) {
     var et = d.etapa || 'Mapeado', fx = faixaKm(b.km), atr = atrasado(d);
-    var meta = esc(b.tipo) + ' · ' + String(b.km).replace('.', ',') + ' km · faixa ' + fx + (b.end ? ' · ' + esc(b.end) : '');
+    var meta = esc(b.tipo) + (b.km != null ? ' · ' + String(b.km).replace('.', ',') + ' km · faixa ' + fx : '') + (b.end ? ' · ' + esc(b.end) : '');
+    var A = ATIVO[b.id], uc = ultimoContato(d);
+    if (A) meta += '<div class="rp-d"><strong>' + esc(A.lojas) + ':</strong> ' + esc(A.combinado) + '</div><div class="rp-d' + (!uc || uc < diasAtras(30) ? ' pc-atr' : '') + '">Último contato registrado: ' + (uc ? esc(dataBR(uc)) : 'nenhum') + (!uc || uc < diasAtras(30) ? ' · vale um alô' : '') + '</div>';
     var prox = d.prox || d.dprox ? '<div class="rp-d' + (atr ? ' pc-atr' : '') + '">' + (atr ? '⏰ <strong>atrasado</strong> · ' : 'Próximo: ') + esc(d.prox || 'definir passo') + (d.dprox ? ' · ' + esc(dataBR(d.dprox)) : '') + '</div>' : '';
     var quem = (d.decisor || d.fone) ? '<div class="rp-d">' + esc(d.decisor || '') + (d.cargo ? ' (' + esc(d.cargo) + ')' : '') + (d.fone ? ' · ' + esc(d.fone) : '') + '</div>' : '';
     var obs = (b.obs && !d.obs) ? '<div class="rp-d pc-nota">' + esc(b.obs) + '</div>' : '';
@@ -282,9 +305,10 @@
       '<label class="rp-f1"><span>Resultado</span><select data-pf="res">' + opts(RESULTADOS, '', 'Escolha') + '</select></label>' +
       '<label class="rp-f1"><span>O que foi dito ou combinado</span><input data-pf="nota"></label></div>' +
       '<div class="rp-a"><button type="button" class="rp-b rp-wa pc-save">Salvar</button></div></div></details>';
+    var cp = (txtI != null) ? '<button type="button" class="rp-b rp-wa pc-cp" data-i="' + txtI + '">Copiar texto</button>' : '';
     return '<div class="rp-l pc-l' + (atr ? ' pc-atr-l' : '') + '"><div class="rp-av" style="--h:' + hue(b.nome) + '">' + esc(iniciais(b.nome)) + '</div>' +
       '<div class="rp-t"><div class="rp-nm">' + esc(b.nome) + ' <span class="pc-et pc-et-' + ETAPAS.indexOf(et) + '">' + esc(et) + '</span></div>' +
-      '<div class="rp-d">' + meta + '</div>' + pesq + quem + prox + obs + log + form + '</div><div class="rp-a">' + wa + '</div></div>';
+      '<div class="rp-d">' + meta + '</div>' + pesq + quem + prox + obs + log + form + '</div><div class="rp-a">' + cp + wa + '</div></div>';
   }
   function desenharParc(alvo) {
     var c = cfg(unidade());
@@ -295,7 +319,10 @@
       return;
     }
     var salvo = parcMesclar(), q = (PF.q || '').trim().toLowerCase();
-    var itens = PARC_BASE.map(function (b) { return { b: b, d: salvo[b.id] || {} }; });
+    var itens = PARC_BASE.concat(ATIVOS.filter(function (a) { return a.nome; })).map(function (b) {
+      var d = salvo[b.id] || (ATIVO[b.id] ? { etapa: 'Parceiro ativo' } : {});
+      return { b: b, d: d };
+    });
     var tot = itens.length, ativos = 0, atrs = 0, parc = 0;
     itens.forEach(function (x) {
       var e = x.d.etapa || 'Mapeado';
@@ -314,6 +341,26 @@
     function peso(x) { var e = x.d.etapa || 'Mapeado'; return atrasado(x.d) ? 0 : (ETAPA_FIM[e] ? (e === 'Parceiro ativo' ? 2 : 4) : (e === 'Mapeado' ? 3 : 1)); }
     lista.sort(function (x, y) { return peso(x) - peso(y) || x.b.km - y.b.km; });
     var nota = SYNC ? 'Anotações compartilhadas entre os aparelhos (registro da recepção).' : 'As anotações ficam só neste aparelho até o registro compartilhado ser ligado.';
+    var TXT = [];
+    function secoesVivas() {
+      var seg = segundaISO(), ct = 0, conv = 0, prop = 0;
+      itens.forEach(function (x) { (x.d.log || []).forEach(function (l) { if (l.d >= seg) { ct++; if (l.r === 'Marcou conversa') conv++; if (l.r === 'Pediu proposta') prop++; } }); });
+      var placar = '<div class="rp-s"><div class="rp-sh"><h3>📊 Placar da semana</h3><span class="rp-n">' + ct + '/5</span></div>' +
+        '<div class="rp-sub">Desde segunda, ' + esc(dataBR(seg)) + '. Meta: 5 contatos por semana nas duas lojas. Conta o que foi registrado em "Registrar um contato agora".</div>' +
+        '<div class="rp-kw" style="padding:0 16px 14px">' + tile1('contatos feitos', ct, ct >= 5 ? 'ok' : (ct ? 'at' : 'ruim')) + tile1('conversas marcadas', conv, conv ? 'ok' : '') + tile1('pediram proposta', prop, prop ? 'ok' : '') + '</div></div>';
+      var ats = itens.filter(function (x) { return (x.d.etapa || 'Mapeado') === 'Parceiro ativo'; })
+        .sort(function (x, y) { return (ultimoContato(x.d) || '0').localeCompare(ultimoContato(y.d) || '0'); });
+      var secAt = '<div class="rp-s"><div class="rp-sh"><h3>🤝 Parceiros ativos</h3><span class="rp-n">' + ats.length + '</span></div>' +
+        '<div class="rp-sub">O que já está combinado. Quem está há mais tempo sem contato vem primeiro. Para registrar, use "Editar ou registrar contato".</div>' +
+        '<div class="rp-lst">' + ats.map(function (x) { return linhaParc(x.b, x.d); }).join('') + '</div></div>';
+      var ordem = { A: 0, B: 1, C: 2, D: 3 };
+      var cinco = itens.filter(function (x) { var e = x.d.etapa || 'Mapeado'; return (e === 'Mapeado' || e === 'Visitado') && !ATIVO[x.b.id] && (x.b.tel || x.d.fone) && !atrasado(x.d); })
+        .sort(function (x, y) { return (ordem[x.b.pub] - ordem[y.b.pub]) || (x.b.km - y.b.km); }).slice(0, 5);
+      var sec5 = '<div class="rp-s"><div class="rp-sh"><h3>🎯 5 desta semana</h3><span class="rp-n">' + cinco.length + '</span></div>' +
+        '<div class="rp-sub">Os mais perto, com telefone e público que combina com a gente. Copie o texto, mande e registre o contato: o lugar sai daqui e entra o próximo. Nada de preço no primeiro contato; proposta é com o Comercial.</div>' +
+        '<div class="rp-lst">' + (cinco.length ? cinco.map(function (x) { var i = TXT.push(textoParc(x.b, c)) - 1; return linhaParc(x.b, x.d, i); }).join('') : '<div class="rp-vazio">Nenhum lugar com telefone esperando o primeiro contato.</div>') + '</div></div>';
+      return placar + secAt + sec5;
+    }
     var tile1 = function (r, v, tom) { return '<div class="rp-k' + (tom ? ' rp-k-' + tom : '') + '"><div class="rp-kv">' + v + '</div><div class="rp-kr">' + r + '</div></div>'; };
     var html = vistas() + '<div class="rp-top"><h2>🤝 Parcerias · raio de 5 km</h2><div class="rp-meta">' + nota + ' Nenhuma mensagem sai daqui: é só o caderno da equipe.</div>' +
       '<div class="rp-kw">' + tile1('lugares mapeados', tot) + tile1('em andamento', ativos, ativos ? 'at' : '') + tile1('com data vencida', atrs, atrs ? 'ruim' : 'ok') + tile1('parceiros ativos', parc, parc ? 'ok' : '') + '</div>' +
@@ -321,7 +368,8 @@
       '<select id="pc-etapa"><option value="">Todas as etapas</option>' + opts(ETAPAS, PF.etapa) + '</select>' +
       '<select id="pc-faixa"><option value="">Todas as distâncias</option><option value="1"' + (PF.faixa === '1' ? ' selected' : '') + '>Faixa 1 · até 2,5 km</option><option value="2"' + (PF.faixa === '2' ? ' selected' : '') + '>Faixa 2 · 2,5 a 4 km</option><option value="3"' + (PF.faixa === '3' ? ' selected' : '') + '>Faixa 3 · 4 a 5 km</option></select>' +
       '<label class="pc-chk"><input type="checkbox" id="pc-atras"' + (PF.atras ? ' checked' : '') + '> só atrasados</label></div></div>' +
-      '<div class="rp-s rp-t-env"><div class="rp-sh"><h3>Lugares</h3><span class="rp-n">' + lista.length + '</span></div>' +
+      secoesVivas() +
+      '<div class="rp-s rp-t-env"><div class="rp-sh"><h3>Todos os lugares</h3><span class="rp-n">' + lista.length + '</span></div>' +
       '<div class="rp-sub">Atrasados primeiro, depois quem está em andamento, depois os ainda não visitados. Rede ou franquia: perguntar se a unidade pode fechar parceria. Sem preço nem desconto no primeiro contato.</div>' +
       '<div class="rp-lst">' + (lista.length ? lista.map(function (x) { return linhaParc(x.b, x.d); }).join('') : '<div class="rp-vazio">Nenhum lugar com esse filtro.</div>') + '</div></div>' +
       '<div class="rp-meta" style="margin-top:10px">Lista de 01/12/2026 (OpenStreetMap): pode haver lugar fechado ou nome velho. Confirme antes de ir.</div>';
@@ -331,6 +379,7 @@
     document.getElementById('pc-etapa').addEventListener('change', function (ev) { PF.etapa = ev.target.value; desenhar(); });
     document.getElementById('pc-faixa').addEventListener('change', function (ev) { PF.faixa = ev.target.value; desenhar(); });
     document.getElementById('pc-atras').addEventListener('change', function (ev) { PF.atras = ev.target.checked; desenhar(); });
+    alvo.querySelectorAll('.pc-cp').forEach(function (btn) { btn.addEventListener('click', function () { copiar(TXT[+btn.getAttribute('data-i')], btn); }); });
     alvo.querySelectorAll('.pc-save').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var f = btn.closest('.pc-form'), id = f.getAttribute('data-id');
