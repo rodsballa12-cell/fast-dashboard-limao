@@ -285,8 +285,8 @@
     var Q = A ? [['✅ Falei com eles', 'Contato de rotina']] : ETAPA_FIM[et] ? [] : [['📤 Mandei', 'Mensagem enviada'], ['📅 Marcou conversa', 'Marcou conversa'], ['📄 Pediu proposta', 'Pediu proposta'], ['❌ Sem interesse', 'Sem interesse']];
     var rap = Q.map(function (q) { return '<button type="button" class="rp-b rp-ok pc-q" data-id="' + esc(b.id) + '" data-r="' + esc(q[1]) + '">' + q[0] + '</button>'; }).join('');
     var log = (d.log || []).slice(-3).reverse().map(function (x) { return '<div class="rp-d">· ' + esc(dataBR(x.d)) + ' ' + esc(x.c || '') + (x.r ? ' → ' + esc(x.r) : '') + (x.n ? ': ' + esc(x.n) : '') + '</div>'; }).join('');
-    var tel = String((d.fone || b.tel || '')).replace(/\D/g, '');
-    var celular = tel.length >= 11 && tel.charAt(tel.length - 9) === '9';
+    var tel = String((d.fone || b.whatsapp || b.tel || '')).replace(/\D/g, '');
+    var celular = (!d.fone && b.whatsapp) || (tel.length >= 11 && tel.charAt(tel.length - 9) === '9');
     var wa = celular ? '<a class="rp-b rp-ok" target="_blank" rel="noopener" href="https://wa.me/' + (tel.length <= 11 ? '55' + tel : tel) + '">Abrir WhatsApp</a>' : '';
     // contatos pesquisados em fontes publicas (so o que foi lido em pagina; vazio = NAO VEJO)
     var ig = String(b.ig || '').replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
@@ -295,9 +295,16 @@
     if (b.tel) cont.push('📞 ' + esc(b.tel));
     if (ig) cont.push('<a href="https://instagram.com/' + esc(ig) + '" target="_blank" rel="noopener">📷 @' + esc(ig) + '</a>');
     if (site) cont.push('<a href="' + esc(site) + '" target="_blank" rel="noopener">🌐 site</a>');
-    if (b.email) cont.push('✉️ ' + esc(b.email));
-    var pesq = b.pesq ? '<div class="rp-d">' + (cont.length ? cont.join(' · ') : 'Sem contato achado (NÃO VEJO)') + '</div>' +
-      '<details class="pc-ed"><summary>Pesquisa e o que conferir</summary><div class="rp-d pc-nota">Pesquisado em ' + esc(dataBR(b.pesq)) + (b.fonte ? ' · fonte: ' + esc(b.fonte) : '') + (b.conf ? '<br><strong>Conferir:</strong> ' + esc(b.conf) : '') + '</div></details>' : (cont.length ? '<div class="rp-d">' + cont.join(' · ') + '</div>' : '');
+    if (b.whatsapp && b.whatsapp !== b.tel) cont.push('💬 ' + esc(b.whatsapp));
+    if (b.email) cont.push('<a href="mailto:' + esc(b.email) + '">✉️ ' + esc(b.email) + '</a>');
+    if (/^https:\/\//.test(b.facebook || '')) cont.push('<a href="' + esc(b.facebook) + '" target="_blank" rel="noopener">📘 Facebook</a>');
+    if (/^https:\/\//.test(b.maps || '')) cont.push('<a href="' + esc(b.maps) + '" target="_blank" rel="noopener">📍 Maps</a>');
+    var extra = (b.status && b.status !== 'ativo' ? '<div class="rp-d pc-atr">⚠️ Situação: ' + esc(b.status) + '</div>' : '') +
+      (b.quem ? '<div class="rp-d"><strong>Procurar:</strong> ' + esc(b.quem) + '</div>' : '') +
+      (b.canal ? '<div class="rp-d"><strong>Canal de parceria:</strong> ' + (/^https:\/\//.test(b.canal) ? '<a href="' + esc(b.canal) + '" target="_blank" rel="noopener">abrir</a>' : esc(b.canal)) + '</div>' : '') +
+      (b.horario ? '<div class="rp-d">🕐 ' + esc(b.horario) + '</div>' : '');
+    var pesq = extra + (b.pesq ? '<div class="rp-d">' + (cont.length ? cont.join(' · ') : 'Sem contato achado (NÃO VEJO)') + '</div>' +
+      '<details class="pc-ed"><summary>Pesquisa e o que conferir</summary><div class="rp-d pc-nota">Pesquisado em ' + esc(dataBR(b.pesq)) + (b.fonte ? ' · fonte: ' + esc(b.fonte) : '') + (b.conf ? '<br><strong>Conferir:</strong> ' + esc(b.conf) : '') + '</div></details>' : (cont.length ? '<div class="rp-d">' + cont.join(' · ') + '</div>' : ''));
     var form = '<details class="pc-ed"><summary>Editar tudo (decisor, próximo passo, observação)</summary><div class="pc-form" data-id="' + esc(b.id) + '">' +
       '<label class="rp-f1"><span>Etapa</span><select data-pf="etapa">' + opts(ETAPAS, et) + '</select></label>' +
       campoP('resp', 'Quem da equipe cuida', d.resp) + campoP('decisor', 'Decisor (nome)', d.decisor) + campoP('cargo', 'Cargo', d.cargo) +
@@ -358,8 +365,8 @@
         '<div class="rp-sub">O que já está combinado. Quem está há mais tempo sem contato vem primeiro. Falou com eles? Toque em "Falei com eles".</div>' +
         '<div class="rp-lst">' + ats.map(function (x) { return linhaParc(x.b, x.d); }).join('') + '</div></div>';
       var ordem = { A: 0, B: 1, C: 2, D: 3 };
-      var cinco = itens.filter(function (x) { var e = x.d.etapa || 'Mapeado'; return (e === 'Mapeado' || e === 'Visitado') && !ATIVO[x.b.id] && (x.b.tel || x.d.fone) && !(x.d.log || []).length; })
-        .sort(function (x, y) { return (ordem[x.b.pub] - ordem[y.b.pub]) || (x.b.km - y.b.km); }).slice(0, 5);
+      var cinco = itens.filter(function (x) { var e = x.d.etapa || 'Mapeado'; return (e === 'Mapeado' || e === 'Visitado') && !ATIVO[x.b.id] && (x.b.whatsapp || x.b.tel || x.d.fone) && !/fechado|não confirmado/.test(x.b.status || '') && !(x.d.log || []).length; })
+        .sort(function (x, y) { return (ordem[x.b.pub] - ordem[y.b.pub]) || ((y.b.whatsapp ? 1 : 0) - (x.b.whatsapp ? 1 : 0)) || (x.b.km - y.b.km); }).slice(0, 5);
       var sec5 = '<div class="rp-s"><div class="rp-sh"><h3>🎯 5 desta semana</h3><span class="rp-n">' + cinco.length + '</span></div>' +
         '<div class="rp-sub">Os mais perto, com telefone e público que combina com a gente. Copie o texto, mande e toque no que aconteceu: o lugar sai daqui e entra o próximo. Nada de preço no primeiro contato; proposta é com o Comercial.</div>' +
         '<div class="rp-lst">' + (cinco.length ? cinco.map(function (x) { var i = TXT.push(textoParc(x.b, c)) - 1; return linhaParc(x.b, x.d, i); }).join('') : '<div class="rp-vazio">Nenhum lugar com telefone esperando o primeiro contato.</div>') + '</div></div>';
