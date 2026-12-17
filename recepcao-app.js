@@ -105,7 +105,7 @@
   function envLer() { if (_envc) return _envc; try { _envc = JSON.parse(ls('rp_env') || '{}'); } catch (e) { _envc = {}; } return _envc; }
   function envGravar(o) {
     var corte = Date.now() - 60 * 86400000;
-    Object.keys(o).forEach(function (k) { if (new Date(o[k].t).getTime() < corte) delete o[k]; });
+    Object.keys(o).forEach(function (k) { if (k.indexOf('parc|') !== 0 && new Date(o[k].t).getTime() < corte) delete o[k]; });  // parceria nao vence
     ls('rp_env', JSON.stringify(o));
     _envc = null;
   }
