@@ -210,7 +210,7 @@
   var ETAPAS = ['Mapeado', 'Visitado', 'Em conversa', 'Proposta enviada', 'Piloto', 'Parceiro ativo', 'Pausado', 'Descartado'];
   var ETAPA_FIM = { 'Pausado': 1, 'Descartado': 1, 'Parceiro ativo': 1 };
   var CANAIS = ['Visita', 'WhatsApp', 'Ligação', 'E-mail', 'Evento', 'Indicação'];
-  var RESULTADOS = ['Sem resposta', 'Pediu retorno', 'Marcou conversa', 'Interessado', 'Sem interesse', 'Pediu proposta'];
+  var RESULTADOS = ['Mensagem enviada', 'Sem resposta', 'Pediu retorno', 'Marcou conversa', 'Interessado', 'Sem interesse', 'Pediu proposta'];
   var PUBLICO = { A: 'Atletas · Spa', B: 'Mulheres que treinam · Escova e Spa', C: 'Equipes grandes · programa de bem-estar', D: 'Eventos e clubes' };
   function vistas() {
     return '<div class="rp-vistas"><button type="button" class="rp-vista' + (VISTA === 'cli' ? ' on' : '') + '" data-v="cli">📋 Hoje na recepção</button>' +
@@ -281,6 +281,9 @@
     var prox = d.prox || d.dprox ? '<div class="rp-d' + (atr ? ' pc-atr' : '') + '">' + (atr ? '⏰ <strong>atrasado</strong> · ' : 'Próximo: ') + esc(d.prox || 'definir passo') + (d.dprox ? ' · ' + esc(dataBR(d.dprox)) : '') + '</div>' : '';
     var quem = (d.decisor || d.fone) ? '<div class="rp-d">' + esc(d.decisor || '') + (d.cargo ? ' (' + esc(d.cargo) + ')' : '') + (d.fone ? ' · ' + esc(d.fone) : '') + '</div>' : '';
     var obs = (b.obs && !d.obs) ? '<div class="rp-d pc-nota">' + esc(b.obs) + '</div>' : '';
+    // registro em um toque (o formulario completo continua em "Editar")
+    var Q = A ? [['✅ Falei com eles', 'Contato de rotina']] : ETAPA_FIM[et] ? [] : [['📤 Mandei', 'Mensagem enviada'], ['📅 Marcou conversa', 'Marcou conversa'], ['📄 Pediu proposta', 'Pediu proposta'], ['❌ Sem interesse', 'Sem interesse']];
+    var rap = Q.map(function (q) { return '<button type="button" class="rp-b rp-ok pc-q" data-id="' + esc(b.id) + '" data-r="' + esc(q[1]) + '">' + q[0] + '</button>'; }).join('');
     var log = (d.log || []).slice(-3).reverse().map(function (x) { return '<div class="rp-d">· ' + esc(dataBR(x.d)) + ' ' + esc(x.c || '') + (x.r ? ' → ' + esc(x.r) : '') + (x.n ? ': ' + esc(x.n) : '') + '</div>'; }).join('');
     var tel = String((d.fone || b.tel || '')).replace(/\D/g, '');
     var celular = tel.length >= 11 && tel.charAt(tel.length - 9) === '9';
@@ -293,8 +296,9 @@
     if (ig) cont.push('<a href="https://instagram.com/' + esc(ig) + '" target="_blank" rel="noopener">📷 @' + esc(ig) + '</a>');
     if (site) cont.push('<a href="' + esc(site) + '" target="_blank" rel="noopener">🌐 site</a>');
     if (b.email) cont.push('✉️ ' + esc(b.email));
-    var pesq = b.pesq ? '<div class="rp-d pc-nota">' + (cont.length ? cont.join(' · ') : 'Sem contato achado (NÃO VEJO)') + '<br>Pesquisado em ' + esc(dataBR(b.pesq)) + (b.fonte ? ' · fonte: ' + esc(b.fonte) : '') + (b.conf ? '<br><strong>Conferir:</strong> ' + esc(b.conf) : '') + '</div>' : '';
-    var form = '<details class="pc-ed"><summary>Editar ou registrar contato</summary><div class="pc-form" data-id="' + esc(b.id) + '">' +
+    var pesq = b.pesq ? '<div class="rp-d">' + (cont.length ? cont.join(' · ') : 'Sem contato achado (NÃO VEJO)') + '</div>' +
+      '<details class="pc-ed"><summary>Pesquisa e o que conferir</summary><div class="rp-d pc-nota">Pesquisado em ' + esc(dataBR(b.pesq)) + (b.fonte ? ' · fonte: ' + esc(b.fonte) : '') + (b.conf ? '<br><strong>Conferir:</strong> ' + esc(b.conf) : '') + '</div></details>' : '';
+    var form = '<details class="pc-ed"><summary>Editar tudo (decisor, próximo passo, observação)</summary><div class="pc-form" data-id="' + esc(b.id) + '">' +
       '<label class="rp-f1"><span>Etapa</span><select data-pf="etapa">' + opts(ETAPAS, et) + '</select></label>' +
       campoP('resp', 'Quem da equipe cuida', d.resp) + campoP('decisor', 'Decisor (nome)', d.decisor) + campoP('cargo', 'Cargo', d.cargo) +
       campoP('fone', 'WhatsApp ou telefone', d.fone, 'tel') + campoP('pessoas', 'Pessoas (alunos ou funcionários). Só se alguém do lugar disse', d.pessoas) +
@@ -308,7 +312,7 @@
     var cp = (txtI != null) ? '<button type="button" class="rp-b rp-wa pc-cp" data-i="' + txtI + '">Copiar texto</button>' : '';
     return '<div class="rp-l pc-l' + (atr ? ' pc-atr-l' : '') + '"><div class="rp-av" style="--h:' + hue(b.nome) + '">' + esc(iniciais(b.nome)) + '</div>' +
       '<div class="rp-t"><div class="rp-nm">' + esc(b.nome) + ' <span class="pc-et pc-et-' + ETAPAS.indexOf(et) + '">' + esc(et) + '</span></div>' +
-      '<div class="rp-d">' + meta + '</div>' + pesq + quem + prox + obs + log + form + '</div><div class="rp-a">' + cp + wa + '</div></div>';
+      '<div class="rp-d">' + meta + '</div>' + pesq + quem + prox + obs + log + form + '</div><div class="rp-a">' + cp + wa + rap + '</div></div>';
   }
   function desenharParc(alvo) {
     var c = cfg(unidade());
@@ -346,18 +350,18 @@
       var seg = segundaISO(), ct = 0, conv = 0, prop = 0;
       itens.forEach(function (x) { (x.d.log || []).forEach(function (l) { if (l.d >= seg) { ct++; if (l.r === 'Marcou conversa') conv++; if (l.r === 'Pediu proposta') prop++; } }); });
       var placar = '<div class="rp-s"><div class="rp-sh"><h3>📊 Placar da semana</h3><span class="rp-n">' + ct + '/5</span></div>' +
-        '<div class="rp-sub">Desde segunda, ' + esc(dataBR(seg)) + '. Meta: 5 contatos por semana nas duas lojas. Conta o que foi registrado em "Registrar um contato agora".</div>' +
+        '<div class="rp-sub">Desde segunda, ' + esc(dataBR(seg)) + '. Meta: 5 contatos por semana nas duas lojas. Conta cada toque nos botões de contato.</div>' +
         '<div class="rp-kw" style="padding:0 16px 14px">' + tile1('contatos feitos', ct, ct >= 5 ? 'ok' : (ct ? 'at' : 'ruim')) + tile1('conversas marcadas', conv, conv ? 'ok' : '') + tile1('pediram proposta', prop, prop ? 'ok' : '') + '</div></div>';
       var ats = itens.filter(function (x) { return (x.d.etapa || 'Mapeado') === 'Parceiro ativo'; })
         .sort(function (x, y) { return (ultimoContato(x.d) || '0').localeCompare(ultimoContato(y.d) || '0'); });
       var secAt = '<div class="rp-s"><div class="rp-sh"><h3>🤝 Parceiros ativos</h3><span class="rp-n">' + ats.length + '</span></div>' +
-        '<div class="rp-sub">O que já está combinado. Quem está há mais tempo sem contato vem primeiro. Para registrar, use "Editar ou registrar contato".</div>' +
+        '<div class="rp-sub">O que já está combinado. Quem está há mais tempo sem contato vem primeiro. Falou com eles? Toque em "Falei com eles".</div>' +
         '<div class="rp-lst">' + ats.map(function (x) { return linhaParc(x.b, x.d); }).join('') + '</div></div>';
       var ordem = { A: 0, B: 1, C: 2, D: 3 };
-      var cinco = itens.filter(function (x) { var e = x.d.etapa || 'Mapeado'; return (e === 'Mapeado' || e === 'Visitado') && !ATIVO[x.b.id] && (x.b.tel || x.d.fone) && !atrasado(x.d); })
+      var cinco = itens.filter(function (x) { var e = x.d.etapa || 'Mapeado'; return (e === 'Mapeado' || e === 'Visitado') && !ATIVO[x.b.id] && (x.b.tel || x.d.fone) && !(x.d.log || []).length; })
         .sort(function (x, y) { return (ordem[x.b.pub] - ordem[y.b.pub]) || (x.b.km - y.b.km); }).slice(0, 5);
       var sec5 = '<div class="rp-s"><div class="rp-sh"><h3>🎯 5 desta semana</h3><span class="rp-n">' + cinco.length + '</span></div>' +
-        '<div class="rp-sub">Os mais perto, com telefone e público que combina com a gente. Copie o texto, mande e registre o contato: o lugar sai daqui e entra o próximo. Nada de preço no primeiro contato; proposta é com o Comercial.</div>' +
+        '<div class="rp-sub">Os mais perto, com telefone e público que combina com a gente. Copie o texto, mande e toque no que aconteceu: o lugar sai daqui e entra o próximo. Nada de preço no primeiro contato; proposta é com o Comercial.</div>' +
         '<div class="rp-lst">' + (cinco.length ? cinco.map(function (x) { var i = TXT.push(textoParc(x.b, c)) - 1; return linhaParc(x.b, x.d, i); }).join('') : '<div class="rp-vazio">Nenhum lugar com telefone esperando o primeiro contato.</div>') + '</div></div>';
       return placar + secAt + sec5;
     }
@@ -369,9 +373,9 @@
       '<select id="pc-faixa"><option value="">Todas as distâncias</option><option value="1"' + (PF.faixa === '1' ? ' selected' : '') + '>Faixa 1 · até 2,5 km</option><option value="2"' + (PF.faixa === '2' ? ' selected' : '') + '>Faixa 2 · 2,5 a 4 km</option><option value="3"' + (PF.faixa === '3' ? ' selected' : '') + '>Faixa 3 · 4 a 5 km</option></select>' +
       '<label class="pc-chk"><input type="checkbox" id="pc-atras"' + (PF.atras ? ' checked' : '') + '> só atrasados</label></div></div>' +
       secoesVivas() +
-      '<div class="rp-s rp-t-env"><div class="rp-sh"><h3>Todos os lugares</h3><span class="rp-n">' + lista.length + '</span></div>' +
+      '<details class="rp-s rp-t-env pc-todos"' + (PF.q || PF.etapa || PF.faixa || PF.atras ? ' open' : '') + '><summary class="rp-sh"><h3>Todos os lugares (toque para abrir)</h3><span class="rp-n">' + lista.length + '</span></summary>' +
       '<div class="rp-sub">Atrasados primeiro, depois quem está em andamento, depois os ainda não visitados. Rede ou franquia: perguntar se a unidade pode fechar parceria. Sem preço nem desconto no primeiro contato.</div>' +
-      '<div class="rp-lst">' + (lista.length ? lista.map(function (x) { return linhaParc(x.b, x.d); }).join('') : '<div class="rp-vazio">Nenhum lugar com esse filtro.</div>') + '</div></div>' +
+      '<div class="rp-lst">' + (lista.length ? lista.map(function (x) { return linhaParc(x.b, x.d); }).join('') : '<div class="rp-vazio">Nenhum lugar com esse filtro.</div>') + '</div></details>' +
       '<div class="rp-meta" style="margin-top:10px">Lista de 01/12/2026 (OpenStreetMap): pode haver lugar fechado ou nome velho. Confirme antes de ir.</div>';
     alvo.innerHTML = html;
     var b = document.getElementById('pc-busca');
@@ -379,6 +383,26 @@
     document.getElementById('pc-etapa').addEventListener('change', function (ev) { PF.etapa = ev.target.value; desenhar(); });
     document.getElementById('pc-faixa').addEventListener('change', function (ev) { PF.faixa = ev.target.value; desenhar(); });
     document.getElementById('pc-atras').addEventListener('change', function (ev) { PF.atras = ev.target.checked; desenhar(); });
+    alvo.querySelectorAll('.pc-q').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!c.nome) {
+          var nm = (window.prompt('Seu nome (fica salvo neste aparelho e assina o que você marcar):') || '').trim();
+          if (!nm) return;
+          var sv = {}; try { sv = JSON.parse(ls('rp_cfg_' + unidade()) || '{}'); } catch (e) {}
+          sv.nome = nm; ls('rp_cfg_' + unidade(), JSON.stringify(sv)); c.nome = nm;
+        }
+        var id = btn.getAttribute('data-id'), r = btn.getAttribute('data-r'), ant = parcLer()[id] || (ATIVO[id] ? { etapa: 'Parceiro ativo' } : {}), d = {};
+        Object.keys(ant).forEach(function (k) { d[k] = ant[k]; });
+        d.log = (d.log || []).concat([{ d: hojeISO(), c: 'WhatsApp', r: r, n: '', por: c.nome }]).slice(-15);
+        d.ult = hojeISO();
+        if (r === 'Mensagem enviada') { d.prox = 'Cobrar resposta'; d.dprox = diasAtras(-3); }
+        if (r === 'Marcou conversa') { d.etapa = 'Em conversa'; d.prox = 'Conversa marcada: anotar data em Editar'; d.dprox = ''; }
+        if (r === 'Pediu proposta') { d.etapa = 'Em conversa'; d.prox = 'Comercial monta a proposta'; d.dprox = diasAtras(-2); }
+        if (r === 'Sem interesse') { d.etapa = 'Descartado'; d.prox = ''; d.dprox = ''; }
+        parcSalvar(id, d, c.nome);
+        desenhar();
+      });
+    });
     alvo.querySelectorAll('.pc-cp').forEach(function (btn) { btn.addEventListener('click', function () { copiar(TXT[+btn.getAttribute('data-i')], btn); }); });
     alvo.querySelectorAll('.pc-save').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -399,7 +423,7 @@
 
   // ---------- conversas para resolver hoje ----------
   // "Feito" usa o mesmo registro das mensagens enviadas (chave loja|conv|id).
-  var RESULTADOS = [['resp', '💬 Respondi'], ['conv', '📅 Convidei a vir'], ['agend', '✅ Agendou'], ['sem', '🔕 Sem retorno']];
+  var RES_CONV = [['resp', '💬 Respondi'], ['conv', '📅 Convidei a vir'], ['agend', '✅ Agendou'], ['sem', '🔕 Sem retorno']];
   // "14/12, 19h04" ou "26/11" -> etiqueta "há N dias" (vermelha a partir de 3).
   function idade(q, ref) {
     var m = /^(\d{1,2})\/(\d{1,2})/.exec(q || ''), hoje = new Date();
@@ -421,8 +445,8 @@
         resp = '<button type="button" class="rp-b rp-cp" data-i="' + i + '">📄 Copiar resposta</button>';
       }
       var acao = ok
-        ? '<div class="rp-env">✅ ' + esc((RESULTADOS.filter(function (r) { return r[0] === rec.rs; })[0] || [0, 'Feito'])[1]) + ' em ' + quando(rec.t) + (rec.por ? ' por ' + esc(rec.por) : '') + ' · <a href="#" class="rp-und" data-ek="' + esc(k) + '">desfazer</a></div>'
-        : resp + RESULTADOS.map(function (r) { return '<button type="button" class="rp-b rp-ok" data-ek="' + esc(k) + '" data-en="' + esc(x.nome || x.quando) + '" data-tp="conv" data-rs="' + r[0] + '">' + r[1] + '</button>'; }).join('');
+        ? '<div class="rp-env">✅ ' + esc((RES_CONV.filter(function (r) { return r[0] === rec.rs; })[0] || [0, 'Feito'])[1]) + ' em ' + quando(rec.t) + (rec.por ? ' por ' + esc(rec.por) : '') + ' · <a href="#" class="rp-und" data-ek="' + esc(k) + '">desfazer</a></div>'
+        : resp + RES_CONV.map(function (r) { return '<button type="button" class="rp-b rp-ok" data-ek="' + esc(k) + '" data-en="' + esc(x.nome || x.quando) + '" data-tp="conv" data-rs="' + r[0] + '">' + r[1] + '</button>'; }).join('');
       var html = '<div class="rp-l rp-sav"><div class="rp-t"><div class="rp-nm">' + esc(x.nome || 'Conversa sem nome') + ' · ' + esc(x.tipo) + '</div>' +
         '<div class="rp-d">' + esc(x.canal) + ' · ' + esc(x.quando) + ' · quem resolve: ' + esc(x.quem || 'Recepção') + idade(x.quando, C.lido_ate) + '</div>' +
         '<div class="rp-d">' + esc(x.assunto) + '</div><div class="rp-d"><strong>Fazer:</strong> ' + esc(x.fazer) + '</div>' +
@@ -641,6 +665,7 @@
 .rp-env a{color:var(--ink-3);font-weight:500}
 .rp-l:has(.rp-env){opacity:.72}
 .rp-l.rp-sav{grid-template-columns:1fr auto}
+.pc-todos>summary{cursor:pointer;list-style:none}.pc-todos>summary::-webkit-details-marker{display:none}
 .rp-idade{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--ink-2)}.rp-idade-v{background:#fde2e1;color:#b42318}
 .rp-sf{color:#b7791f}
 .rp-cb{margin:6px 0 0;font-size:13px}.rp-cb summary{cursor:pointer;color:var(--accent-ink);font-weight:700}.rp-cb ul{margin:6px 0;padding-left:18px;color:var(--ink-2)}
