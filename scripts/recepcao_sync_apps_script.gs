@@ -18,7 +18,7 @@ function aba_() {
   var sh = ss.getSheetByName(ABA);
   if (!sh) {
     sh = ss.insertSheet(ABA);
-    sh.appendRow(['chave', 'quando (ISO)', 'cliente', 'tipo', 'marcado por', 'desfeito']);
+    sh.appendRow(['chave', 'quando (ISO)', 'cliente', 'tipo', 'marcado por', 'desfeito', 'resultado']);
     sh.setFrozenRows(1);
   }
   return sh;
@@ -39,7 +39,7 @@ function doGet(e) {
   for (var i = 1; i < vals.length; i++) {
     var r = vals[i];
     if (!r[0] || new Date(r[1]).getTime() < corte) continue;
-    reg[r[0]] = { t: r[1], n: r[2], tp: r[3], por: r[4], x: r[5] ? 1 : 0 };
+    reg[r[0]] = { t: r[1], n: r[2], tp: r[3], por: r[4], x: r[5] ? 1 : 0, rs: r[6] || undefined };
   }
   return saida_({ ok: true, registros: reg });
 }
@@ -54,10 +54,10 @@ function doPost(e) {
     var sh = aba_(), vals = sh.getDataRange().getValues(), linha = {};
     for (var i = 1; i < vals.length; i++) linha[vals[i][0]] = i + 1;
     (body.itens || []).forEach(function (it) {
-      var rec = it.rec || {}, row = [it.key, rec.t, rec.n || '', rec.tp || '', rec.por || '', rec.x ? 'sim' : ''];
+      var rec = it.rec || {}, row = [it.key, rec.t, rec.n || '', rec.tp || '', rec.por || '', rec.x ? 'sim' : '', rec.rs || ''];
       if (linha[it.key]) {
         var atual = sh.getRange(linha[it.key], 2).getValue();
-        if (new Date(rec.t).getTime() >= new Date(atual).getTime()) sh.getRange(linha[it.key], 1, 1, 6).setValues([row]);
+        if (new Date(rec.t).getTime() >= new Date(atual).getTime()) sh.getRange(linha[it.key], 1, 1, 7).setValues([row]);
       } else {
         sh.appendRow(row);
         linha[it.key] = sh.getLastRow();

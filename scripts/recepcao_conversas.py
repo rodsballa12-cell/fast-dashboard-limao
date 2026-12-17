@@ -37,7 +37,7 @@ PESSOAL = re.compile(r"\d{4,5}[-\s]?\d{4}\b|\d{3}\.\d{3}\.\d{3}|[\w.+-]+@[\w-]+\
 def montar(entrada: dict) -> dict:
     if not entrada.get("lido_ate"):
         sys.exit("[conversas] ERRO: falta 'lido_ate' (ate quando as conversas foram lidas)")
-    saida = {"lido_ate": entrada["lido_ate"], "placar": entrada.get("placar") or {}}
+    saida = {"lido_ate": entrada["lido_ate"], "placar": entrada.get("placar") or {}, "fora": {}}
     for loja in ("escova", "spa"):
         casos = []
         for c in (entrada.get(loja) or [])[:MAXIMO]:
@@ -49,6 +49,7 @@ def montar(entrada: dict) -> dict:
                 sys.exit(f"[conversas] ERRO: caso {c['id']} tem telefone, CPF ou e-mail; retire antes")
             casos.append(limpo)
         saida[loja] = casos
+        saida["fora"][loja] = max(0, len(entrada.get(loja) or []) - MAXIMO)  # a pagina avisa o que nao coube
     return saida
 
 

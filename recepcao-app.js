@@ -350,6 +350,16 @@
 
   // ---------- conversas para resolver hoje ----------
   // "Feito" usa o mesmo registro das mensagens enviadas (chave loja|conv|id).
+  var RESULTADOS = [['resp', '💬 Respondi'], ['conv', '📅 Convidei a vir'], ['agend', '✅ Agendou'], ['sem', '🔕 Sem retorno']];
+  // "14/12, 19h04" ou "26/11" -> etiqueta "há N dias" (vermelha a partir de 3).
+  function idade(q, ref) {
+    var m = /^(\d{1,2})\/(\d{1,2})/.exec(q || ''), hoje = new Date();
+    if (!m) return '';
+    var d = new Date(hoje.getFullYear(), +m[2] - 1, +m[1]);
+    if (d > hoje) d.setFullYear(d.getFullYear() - 1);
+    var n = Math.floor((new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - d) / 86400000);
+    return ' <span class="rp-idade' + (n >= 3 ? ' rp-idade-v' : '') + '">' + (n <= 0 ? 'hoje' : n === 1 ? 'há 1 dia' : 'há ' + n + ' dias') + '</span>';
+  }
   function blocoConversas(u, c) {
     var C = window.fastRecepcaoConversas;
     if (!C) return '';
@@ -362,10 +372,10 @@
         resp = '<button type="button" class="rp-b rp-cp" data-i="' + i + '">📄 Copiar resposta</button>';
       }
       var acao = ok
-        ? '<div class="rp-env">✅ Feito em ' + quando(rec.t) + (rec.por ? ' por ' + esc(rec.por) : '') + ' · <a href="#" class="rp-und" data-ek="' + esc(k) + '">desfazer</a></div>'
-        : resp + '<button type="button" class="rp-b rp-ok" data-ek="' + esc(k) + '" data-en="' + esc(x.nome || x.quando) + '" data-tp="conv">✅ Feito</button>';
+        ? '<div class="rp-env">✅ ' + esc((RESULTADOS.filter(function (r) { return r[0] === rec.rs; })[0] || [0, 'Feito'])[1]) + ' em ' + quando(rec.t) + (rec.por ? ' por ' + esc(rec.por) : '') + ' · <a href="#" class="rp-und" data-ek="' + esc(k) + '">desfazer</a></div>'
+        : resp + RESULTADOS.map(function (r) { return '<button type="button" class="rp-b rp-ok" data-ek="' + esc(k) + '" data-en="' + esc(x.nome || x.quando) + '" data-tp="conv" data-rs="' + r[0] + '">' + r[1] + '</button>'; }).join('');
       var html = '<div class="rp-l rp-sav"><div class="rp-t"><div class="rp-nm">' + esc(x.nome || 'Conversa sem nome') + ' · ' + esc(x.tipo) + '</div>' +
-        '<div class="rp-d">' + esc(x.canal) + ' · ' + esc(x.quando) + ' · quem resolve: ' + esc(x.quem || 'Recepção') + '</div>' +
+        '<div class="rp-d">' + esc(x.canal) + ' · ' + esc(x.quando) + ' · quem resolve: ' + esc(x.quem || 'Recepção') + idade(x.quando, C.lido_ate) + '</div>' +
         '<div class="rp-d">' + esc(x.assunto) + '</div><div class="rp-d"><strong>Fazer:</strong> ' + esc(x.fazer) + '</div>' +
         (x.resposta && !ok ? '<div class="rp-d"><em>' + esc(x.resposta) + '</em></div>' : '') + '</div><div class="rp-a">' + acao + '</div></div>';
       (ok ? feitos : abertos).push(html);
@@ -373,7 +383,8 @@
     var lido = new Date(C.lido_ate), velho = Date.now() - lido.getTime() > 36 * 3600000;
     var sub = (velho ? '⚠️ <strong>Lista atrasada.</strong> ' : '') + 'Conversas lidas até ' + quando(C.lido_ate) +
       '. Confira a conversa antes de responder: pode já ter sido resolvida. Nada é enviado sozinho.' +
-      (feitos.length ? ' Feitas: ' + feitos.length + '.' : '') + (SYNC ? '' : ' O "Feito" fica só neste aparelho.');
+      (feitos.length ? ' Feitas: ' + feitos.length + '.' : '') +
+      (C.fora && C.fora[u] ? ' <strong>Mais ' + C.fora[u] + ' conversa(s) ficaram fora desta lista</strong>: resolva estas e confira as demais direto no aplicativo.' : '') + (SYNC ? '' : ' O "Feito" fica só neste aparelho.');
     var pl = C.placar && C.placar[u] ? '<div class="rp-d" style="padding:6px 16px 12px"><strong>Placar</strong> (' + esc(C.placar.semana || '') + '): ' + esc(C.placar[u]) + '</div>' : '';
     return bloco('conversas', '💬 Conversas para resolver hoje', sub, abertos.concat(feitos), 'Nenhuma conversa pendente na última leitura.', 10)
       .replace(/<span class="rp-n">\d+<\/span>/, '<span class="rp-n">' + abertos.length + '</span>').replace(/<\/section>$/, pl + '</section>');
@@ -505,7 +516,17 @@
     var b = document.getElementById('rp-busca');
     b.addEventListener('input', function () { var pos = b.selectionStart; desenhar(); var n = document.getElementById('rp-busca'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
     alvo.querySelectorAll('details.rp-mais').forEach(function (el) { el.addEventListener('toggle', function () { ABERTO[el.getAttribute('data-id')] = el.open; }); });
-    function registrar(el) { envMarcar(el.getAttribute('data-ek'), { t: new Date().toISOString(), n: el.getAttribute('data-en'), tp: el.getAttribute('data-tp'), por: c.nome || '' }); setTimeout(desenhar, 150); }
+    function registrar(el) {
+      if (!c.nome) {  // sem nome ninguem sabe quem fez; pede uma vez e guarda neste aparelho
+        var nm = (window.prompt('Seu nome (fica salvo neste aparelho e assina o que você marcar):') || '').trim();
+        if (!nm) return;
+        var sv = {}; try { sv = JSON.parse(ls('rp_cfg_' + u) || '{}'); } catch (e) {}
+        sv.nome = nm; ls('rp_cfg_' + u, JSON.stringify(sv)); c.nome = nm;
+      }
+      var rec = { t: new Date().toISOString(), n: el.getAttribute('data-en'), tp: el.getAttribute('data-tp'), por: c.nome };
+      if (el.getAttribute('data-rs')) rec.rs = el.getAttribute('data-rs');
+      envMarcar(el.getAttribute('data-ek'), rec); setTimeout(desenhar, 150);
+    }
     alvo.querySelectorAll('.rp-ok').forEach(function (el) { el.addEventListener('click', function () { registrar(el); }); });
     alvo.querySelectorAll('.rp-cp[data-i]').forEach(function (el) { el.addEventListener('click', function () { copiar(MSGS[+el.getAttribute('data-i')], el); }); });
     alvo.querySelectorAll('.rp-und').forEach(function (el) { el.addEventListener('click', function (ev) { ev.preventDefault(); var k = el.getAttribute('data-ek'), r0 = envLer()[k] || {}; envMarcar(k, { t: new Date().toISOString(), n: r0.n || '', tp: r0.tp || '', x: 1 }); desenhar(); }); });
@@ -571,6 +592,7 @@
 .rp-env a{color:var(--ink-3);font-weight:500}
 .rp-l:has(.rp-env){opacity:.72}
 .rp-l.rp-sav{grid-template-columns:1fr auto}
+.rp-idade{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--ink-2)}.rp-idade-v{background:#fde2e1;color:#b42318}
 .rp-sf{color:#b7791f}
 .rp-cb{margin:6px 0 0;font-size:13px}.rp-cb summary{cursor:pointer;color:var(--accent-ink);font-weight:700}.rp-cb ul{margin:6px 0;padding-left:18px;color:var(--ink-2)}
 /* ver todas */
