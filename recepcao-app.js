@@ -240,11 +240,11 @@
   // Com "id" de p0xx o lugar ja esta na base; os demais entram so aqui.
   var ATIVOS = [
     { id: 'p005', lojas: 'Spa', combinado: 'Evento do Spa feito na academia. Termos da parceria: NÃO VEJO.' },
-    { id: 'a-marcos', nome: 'Marcos Odontologia', tipo: 'odontologia', end: 'Av. Dep. Emílio Carlos, 251', lojas: 'Escova e Spa',
+    { id: 'a-marcos', nome: 'Marcos Odontologia', tipo: 'odontologia', end: 'Av. Dep. Emílio Carlos, 251', tel: '(11) 99271-1072', ig: 'marcos_odontologia', lojas: 'Escova e Spa',
       combinado: 'Voucher dos dois lados, 1 por cliente, sem validade. Nossa cliente: 50% na 1ª visita na Marcos. Cliente da Marcos: 1 adicional na 1ª terapia (Spa) ou 1 tratamento sem custo depois do 1º (Escova).' },
     { id: 'a-galo', nome: 'Desafio ao Galo', tipo: 'campeonato de futevôlei', lojas: 'Escova e Spa', combinado: 'A Escova patrocina o campeonato; o Spa fez massagem nos atletas.' },
     { id: 'a-katia', nome: 'Katia Miranda Odonto', tipo: 'odontologia', lojas: 'Escova e Spa', combinado: 'Termos: NÃO VEJO.' },
-    { id: 'a-yazigi', nome: 'Yázigi Limão', tipo: 'escola de idiomas', lojas: 'Escova e Spa', combinado: 'Termos: NÃO VEJO.' }
+    { id: 'a-yazigi', nome: 'Yázigi Limão', tipo: 'escola de idiomas', end: 'R. Roque de Morais, 180', ig: 'yazigi_limao', lojas: 'Escova e Spa', combinado: 'Termos: NÃO VEJO.' }
   ];
   var ATIVO = {}; ATIVOS.forEach(function (a) { ATIVO[a.id] = a; });
   function ultimoContato(d) { var l = (d.log || [])[(d.log || []).length - 1]; return d.ult || (l && l.d) || ''; }
@@ -297,7 +297,7 @@
     if (site) cont.push('<a href="' + esc(site) + '" target="_blank" rel="noopener">🌐 site</a>');
     if (b.email) cont.push('✉️ ' + esc(b.email));
     var pesq = b.pesq ? '<div class="rp-d">' + (cont.length ? cont.join(' · ') : 'Sem contato achado (NÃO VEJO)') + '</div>' +
-      '<details class="pc-ed"><summary>Pesquisa e o que conferir</summary><div class="rp-d pc-nota">Pesquisado em ' + esc(dataBR(b.pesq)) + (b.fonte ? ' · fonte: ' + esc(b.fonte) : '') + (b.conf ? '<br><strong>Conferir:</strong> ' + esc(b.conf) : '') + '</div></details>' : '';
+      '<details class="pc-ed"><summary>Pesquisa e o que conferir</summary><div class="rp-d pc-nota">Pesquisado em ' + esc(dataBR(b.pesq)) + (b.fonte ? ' · fonte: ' + esc(b.fonte) : '') + (b.conf ? '<br><strong>Conferir:</strong> ' + esc(b.conf) : '') + '</div></details>' : (cont.length ? '<div class="rp-d">' + cont.join(' · ') + '</div>' : '');
     var form = '<details class="pc-ed"><summary>Editar tudo (decisor, próximo passo, observação)</summary><div class="pc-form" data-id="' + esc(b.id) + '">' +
       '<label class="rp-f1"><span>Etapa</span><select data-pf="etapa">' + opts(ETAPAS, et) + '</select></label>' +
       campoP('resp', 'Quem da equipe cuida', d.resp) + campoP('decisor', 'Decisor (nome)', d.decisor) + campoP('cargo', 'Cargo', d.cargo) +
