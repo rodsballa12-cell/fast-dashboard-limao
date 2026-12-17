@@ -254,7 +254,7 @@
   function textoParc(b, c) {
     var loja = b.pub === 'A' ? LOJAS.spa.nome : LOJAS[unidade()].nome;
     var pub = { A: 'os alunos', B: 'os alunos', C: 'a equipe', D: 'os associados e atletas' }[b.pub] || 'o público';
-    return 'Oi, tudo bem? Aqui é ' + (c.nome || '[seu nome]') + ', do ' + loja + ', aqui no Limão. Estamos montando parcerias com vizinhos do bairro e o ' + b.nome +
+    return 'Oi, tudo bem? Aqui é ' + (c.nome || '[seu nome]') + ', do ' + loja + '. Estamos montando parcerias com vizinhos do bairro e o ' + b.nome +
       ' tem tudo a ver com a gente: queremos oferecer um benefício para ' + pub + ' de vocês. Com quem posso falar sobre isso? Se preferir, passo aí para apresentar pessoalmente.';
   }
   function faixaKm(km) { return km <= 2.5 ? 1 : (km <= 4 ? 2 : 3); }
