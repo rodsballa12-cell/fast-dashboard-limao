@@ -241,8 +241,8 @@ extrato da Stone foi pedido 7 vezes. Agora:
   rode `python scripts/responder_conselho.py "<a resposta dele>"`. O sim vira
   **APROVADA** e o não vira **RECUSADA** no arquivo da decisão. Se ele comentou
   algo, vai em `--nota`. Se ele se refere a um Conselho que não é o último, use `--data`.
-- **A página Escritório também responde (16/12/2026).** O Rodrigo pode dar sim
-  ou não na página privada "Escritório FAST Limão", pelo celular. A tarefa das
+- **A aba Escritório do Ritmo Fast também responde (16 e 17/12/2026).** O
+  Rodrigo pode dar sim ou não na aba Escritório do painel, pelo celular. A tarefa das
   23h40 registra essas respostas nos arquivos de `docs/decisoes/` antes da sua
   rodada (roteiro em `docs/rotinas/escritorio.md`). Se esta sessão tiver a
   ferramenta do banco de Artifact, faça você mesmo o Passo 1 desse roteiro

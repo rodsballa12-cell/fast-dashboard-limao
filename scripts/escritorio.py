@@ -13,12 +13,15 @@ melhor; faltavam duas coisas, e este script alimenta as duas:
    Aqui cada pedido vem com o status, quantas noites já apareceu, para quem é
    o recado e o texto pronto para copiar.
 
-O destino é a página "Escritório FAST Limão" (Artifact privado do Rodrigo),
-que guarda os dados no banco dela. O Rodrigo responde sim/não lá, no celular;
-a resposta fica em `respostas/<id>` no banco. Quem tem a ferramenta de
-Artifact (a sessão do PC na rodada da madrugada, ou uma sessão da nuvem) lê
-essas respostas e roda `aplicar`, que registra no arquivo da decisão com a
-mesma regra do `responder_conselho.py`.
+O destino é a aba **Escritório** do painel Ritmo Fast (Artifact privado do
+Rodrigo, decisão dele em 17/12/2026: "plugar no Ritmo Fast como uma aba"). Os
+dados ficam no banco privado do Ritmo Fast, nas coleções `escritorio_painel`,
+`escritorio_decisoes` e `escritorio_respostas`; nunca no código do painel,
+que também vai para o GitHub Pages (público), onde a aba fica escondida. O
+Rodrigo responde sim/não na aba, no celular; a resposta fica em
+`escritorio_respostas/<id>`. Quem tem a ferramenta de Artifact lê essas
+respostas e roda `aplicar`, que registra no arquivo da decisão com a mesma
+regra do `responder_conselho.py`.
 
 **Nada aqui envia mensagem a ninguém.** O recado fica pronto para o Rodrigo
 copiar e mandar (regra do CLAUDE.md: mensagem só com aprovação dele).
@@ -34,7 +37,7 @@ Uso:
   python scripts/escritorio.py aplicar respostas.json --simular
   python scripts/escritorio.py lote /tmp/escritorio.json /tmp/escritorio_lote   # um arquivo por documento
 
-Página: https://claude.ai/artifact/FoXaRExibbmPuaNZgqsU9a (id 77deff76-0bf0-47e8-991a-01b9852f446d).
+Painel: Ritmo Fast, https://claude.ai/artifact/3hfZcJU65a4VfNy8VYjmWD (id 15dfcafd-894b-4c77-85ec-ba6e6c1c868e), aba Escritório.
 Roteiro de quem atualiza: docs/rotinas/escritorio.md.
 """
 from __future__ import annotations
@@ -346,7 +349,7 @@ def aplicar(caminho: str, simular: bool) -> int:
             quando = " em " + em.astimezone(BRT).strftime("%d/%m às %H:%M")
         except ValueError:
             pass
-        nota = (nota + " " if nota else "") + f"(respondida na página Escritório{quando})"
+        nota = (nota + " " if nota else "") + f"(respondida na aba Escritório{quando})"
         print(registrar(f, resp == "sim", nota, simular))
     return erro
 
@@ -364,11 +367,11 @@ def lote(caminho: str, pasta: str) -> int:
     painel = dict(dados["painel"], gerado_em=dados["gerado_em"],
                   resumo_decisoes=dados["resumo_decisoes"])
     (dest / "painel-geral.json").write_text(json.dumps(painel, ensure_ascii=False), encoding="utf-8")
-    itens = [{"path": "painel/geral", "file_path": str(dest / "painel-geral.json")}]
+    itens = [{"path": "escritorio_painel/geral", "file_path": str(dest / "painel-geral.json")}]
     for d in dados["decisoes"]:
         arq = dest / f"dec-{d['id']}.json"
         arq.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-        itens.append({"path": f"decisoes/{d['id']}", "file_path": str(arq)})
+        itens.append({"path": f"escritorio_decisoes/{d['id']}", "file_path": str(arq)})
     (dest / "lote.json").write_text(json.dumps(itens, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"   {len(itens)} documentos em {dest} (lista em lote.json)")
     return 0
