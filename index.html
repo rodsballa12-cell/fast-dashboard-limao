@@ -710,6 +710,13 @@ document.addEventListener('visibilitychange', () => {
   .rs-acao .rs-faca{margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;line-height:1.5;color:var(--ink);font-weight:600;}
   .rs-acao .rs-faca::before{content:"Fazer: ";color:var(--accent-ink);font-weight:800;}
 
+  .cr-mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  @media (max-width:520px){.cr-mini-grid{grid-template-columns:1fr 1fr;gap:8px}.cr-mini{padding:12px!important}.cr-mini h3{flex-direction:column;gap:0;font-size:12px}.cr-mini-v{font-size:17px}}
+  .cr-mini h3{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+  .cr-mini h3 a{font-size:11px;font-weight:600;color:var(--ink-3);text-decoration:none}
+  .cr-mini-v{font-size:20px;font-weight:800;margin:2px 0 0;font-variant-numeric:tabular-nums}
+  .cr-mini-n{font-size:11.5px;color:var(--ink-3);margin-top:1px}
+  .cr-mini-n b.up{color:var(--good)} .cr-mini-n b.dn{color:var(--crit)} .cr-mini-n b.nt{color:var(--ink-3)}
   .rs-secao{font-size:10.5px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-3);margin:28px 0 12px;display:flex;align-items:center;gap:12px;}
   .rs-secao::after{content:"";flex:1;height:1px;background:var(--border);}
   .rs-areas{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--rs-gap);}
@@ -8278,6 +8285,55 @@ function renderCrescimento(){
     <div class="cap">${def.nota} Barra clara = mês em andamento${def.total?' (o número com * é até hoje)':''}; tracejado = projeção. Seta embaixo = comparação com o mês anterior (abaixo de 3% fica cinza). Troque a loja no seletor do topo.</div>
     ${leg}${semSoma}${_crGrafico(series, def, el.clientWidth - 30)}${_crTabela(series, def)}</div>`;
 }
+
+// Visao de todos os indicadores de uma vez (aba Resumo, 18/12/2026). O detalhe
+// de cada um, com eixo e tabela, fica no card "Estamos crescendo?" da aba Rankings.
+function _crMiniSvg(series, def){
+  const yms = [...new Set(series.flatMap(s=>s.serie.map(p=>p.ym)))].sort();
+  const W=220, H=74, B=14, T=4, n=yms.length; if(!n) return '';
+  const pt = (s,ym)=> s.serie.find(q=>q.ym===ym);
+  const tot = ym => series.reduce((a,s)=>{const p=pt(s,ym); return a+((p&&p.v)||0);},0);
+  const mx = Math.max(...yms.map(tot), 1), slot = W/n, bw = Math.min(26, slot*0.62);
+  const sy = v => (H-B) - v/mx*(H-B-T);
+  let g = `<line x1="0" x2="${W}" y1="${H-B}" y2="${H-B}" stroke="var(--border)"/>`;
+  yms.forEach((ym,i)=>{
+    const x0 = slot*i + (slot-bw)/2; let base = H-B;
+    series.forEach((s,k)=>{
+      const p = pt(s,ym); if(!p || p.v==null) return;
+      const h = (H-B) - sy(p.v), hh = k ? h-1.5 : h, y = base - h;
+      g += `<rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(hh,0).toFixed(1)}" rx="2" fill="${CR_COR[s.u]}"${p.parcial?' fill-opacity="0.55"':''}><title>${CR_NOME[s.u]} · ${_rkMes(ym)}${p.parcial?' (até hoje)':''}: ${def.fmt(p.v)}</title></rect>`;
+      base = y;
+    });
+    g += `<text x="${(x0+bw/2).toFixed(1)}" y="${H-2}" text-anchor="middle" font-size="9" fill="var(--ink-3)">${_rkMes(ym).slice(0,3)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:6px" role="img" aria-label="${def.rot} por mês">${g}</svg>`;
+}
+function crescPainel(){
+  if(typeof TRINKS === 'undefined' || !TRINKS || !TRINKS.abas) return '';
+  const cons = UNIDADE_ATIVA === 'consolidado';
+  const cards = Object.entries(CR_METRICAS).map(([k,def])=>{
+    let series;
+    if(cons && def.soma && TRINKS_ESC && TRINKS_SPA)
+      series = [{u:'escova', serie:_crSerie(TRINKS_ESC,k)}, {u:'spa', serie:_crSerie(TRINKS_SPA,k)}];
+    else series = [{u: UNIDADE_ATIVA==='spa'?'spa':'escova', serie:_crSerie(TRINKS,k)}];
+    const total = cons ? _crSerie(TRINKS,k) : series[0].serie;
+    if(!total.length) return '';
+    // numero em destaque: o mes corrente, salvo total de mes aberto (ai vale o ultimo fechado)
+    let i = total.length-1; if(total[i].parcial && def.total && i>0) i--;
+    const x = total[i], d = _crDelta(total, i, def);
+    const cls = d==null ? 'nt' : (Math.abs(d)<3 ? 'nt' : (d>0?'up':'dn'));
+    const delta = x.abertura ? 'mês de abertura' : (d==null ? 'sem comparação' : `<b class="${cls}">${_crChip(d)}</b> vs ${_rkMes(total[i-1].ym)}`);
+    return `<div class="rs-box cr-mini"><h3>${def.rot}<a href="#" onclick="CR_MET='${k}';var b=document.querySelector('.tab-btn[data-tab=&quot;rankings&quot;]');if(b)b.click();return false;">detalhe →</a></h3>
+      <div class="cr-mini-v">${x.v==null?'—':def.fmt(x.v)}</div>
+      <div class="cr-mini-n">${_rkMes(x.ym)}${x.parcial?' (até hoje)':''} · ${delta}</div>
+      ${_crMiniSvg(series, def)}</div>`;
+  }).join('');
+  if(!cards) return '';
+  const leg = cons ? ' Dourado = Escova · verde-água = Spa.' : '';
+  return `<div class="rs-secao">Crescimento · mês a mês desde a abertura</div>
+    <p class="rs-sub" style="margin:-4px 0 10px">Cada quadro é uma régua; a seta compara com o mês anterior (o mês de abertura fica de fora). Barra clara = mês em andamento.${leg}</p>
+    <div class="cr-mini-grid">${cards}</div>`;
+}
 function renderRankings(){
   try{ renderCrescimento(); }catch(e){ console.warn('crescimento', e); }
   const el = document.getElementById('rk-content');
@@ -11656,7 +11712,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
       (CONS_ANTIGO ? '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+R$(k.caixa)+'</div><div class="rs-k-d">contra '+R$(ref.caixa)+' de '+(ref.periodo_ini?dataBR(ref.periodo_ini)+'–'+dataBR(ref.periodo_fim):'mesmo trecho do mês anterior')+'. A variação % do consolidado não confere com as lojas e foi omitida.</div></div>'
  : cxAdj!=null ? '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+(cxAdj>0?'+':'')+N(cxAdj,1)+'%</div><div class="rs-k-d">pelos mesmos dias da semana · '+R$(k.caixa)+' '+refTxt+' · conta direta '+(k.caixa_delta_pct>0?'+':'')+N(k.caixa_delta_pct,1)+'%</div></div>'
  : '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+(k.caixa_delta_pct!=null?(k.caixa_delta_pct>0?'+':'')+N(k.caixa_delta_pct,1)+'%':'—')+'</div><div class="rs-k-d">'+R$(k.caixa)+' '+refTxt+(comp.caixa_delta_ajustado_pct!=null?' · ajustado pelos dias da semana: '+(comp.caixa_delta_ajustado_pct>0?'+':'')+N(comp.caixa_delta_ajustado_pct,1)+'%':'')+'</div></div>')+
-    '</div>'+avisoBase+(CONS?comparativo():'')+tendencia(T);
+    '</div>'+avisoBase+(CONS?comparativo():'')+tendencia(T)+(function(){ try{ return (typeof crescPainel==='function')?crescPainel():''; }catch(e){ console.warn('crescimento resumo', e); return ''; } })();
 
     h+='<div class="rs-secao">Como está cada área</div><div class="rs-areas">';
     h+='<div class="rs-box"><h3>Dinheiro'+fonteTag('planilha',F&&F.baseline)+' <a href="#" '+irPara('financeiro')+'>financeiro →</a></h3><div class="rs-num-grid">'+
