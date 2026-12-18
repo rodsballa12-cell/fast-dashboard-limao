@@ -66,9 +66,29 @@ def carregar(unidade: str):
     if not p.exists():
         return None, p
     try:
-        return json.loads(p.read_text(encoding="utf-8")).get("payload") or [], p
+        itens = json.loads(p.read_text(encoding="utf-8")).get("payload") or []
+        return _com_mes_fresco(itens, REPO / "data" / sub / "agendamentos_mes_cache.json"), p
     except Exception:
         return None, p
+
+
+def _com_mes_fresco(itens, p_mes):
+    """Troca o mês corrente do cache do ano pelo mês buscado agora.
+
+    O cache do ano só avança aos domingos; o github_refresh busca o mês
+    corrente em toda execução e o grava em agendamentos_mes_cache.json. Sem
+    esta junção, o mapa de escala ignorava a semana em curso (18/12/2026).
+    Mesma junção do github_refresh: ano sem o mês + mês fresco.
+    """
+    try:
+        mes = json.loads(p_mes.read_text(encoding="utf-8"))
+    except Exception:
+        return itens
+    ym, novos = mes.get("mes") or "", mes.get("payload") or []
+    if not ym or not novos:
+        return itens
+    fora = [a for a in itens if str(a.get("dataHoraInicio") or "")[:7] != ym]
+    return fora + novos
 
 
 def calcular(itens):

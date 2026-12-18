@@ -1664,6 +1664,18 @@ def main():
     print("[fetch] agendamentos MÊS corrente (fresh)...")
     agend_mes = list(t.paginate("/v1/agendamentos", {"dataInicio": ini_mes.isoformat(), "dataFim": fim_mes.isoformat()}))
     print(f"  {len(agend_mes)} agendamentos do mês")
+    # O mapa de escala (scripts/densidade_dow.py) roda num passo separado e so
+    # lia o cache do ano, que avanca aos domingos: a semana corrente ficava
+    # fora do mapa ate o domingo seguinte (visto em 18/12/2026). Mesma saida
+    # do transacoes_mes_cache. Arquivo de cofre (tem cliente).
+    try:
+        (DATA_UNIT / "agendamentos_mes_cache.json").write_text(json.dumps({
+            "gerado_em": datetime.now(BRT).isoformat(timespec="seconds"),
+            "mes": ini_mes.isoformat()[:7],
+            "payload": agend_mes,
+        }, ensure_ascii=False), encoding="utf-8")
+    except Exception as _e:
+        print(f"  [warn] agendamentos_mes_cache nao gravado: {_e}")
 
     # Merge: cache ano SEM mês corrente + mês corrente fresh
     ini_mes_iso = ini_mes.isoformat()
