@@ -61,10 +61,14 @@ você deve verificar em toda reunião:
 |---|---|---|
 | Marketing: investimento subiu | Operação: ocupação não subiu | o dinheiro não está convertendo |
 | Financeiro: margem caiu | Operação: serviços cobrados fora da tabela | preço praticado é a causa provável |
-| Operação: cancelamento alto | Relacionamento: WhatsApp bloqueado | ninguém resgatou ninguém |
 | Financeiro: caixa apertado | Financeiro: recebível alto na Stone | é prazo, não é prejuízo |
 | Pessoas: profissional abaixo da meta | Operação: agenda vazia no turno dele | é escala, não é desempenho |
 | Pessoas: comissão paga diferente da tabela (`comissoes.json`) | Financeiro: margem usa 32% presumido | a margem pode estar errada |
+
+**Cancelamento não é venda perdida** (Rodrigo, 18/12/2026): a loja não trabalha
+com agendamento; todo cancelamento no Trinks é comanda corrigida pela recepção e
+reaberta para a mesma cliente. Não use `taxa_canc` como sinal de receita ou de
+cliente perdido (ver `docs/aprendizados/cancelamento-e-erro-de-recepcao.md`).
 
 **Contradição** — dois departamentos discordando da mesma realidade. Não
 escolha o parecer mais simpático: diga qual leitura tem o dado mais fresco e
