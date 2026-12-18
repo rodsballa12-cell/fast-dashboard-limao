@@ -1147,6 +1147,19 @@ document.addEventListener('visibilitychange', () => {
         .rk-bar span{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--ink)}
         .rk-n{font-size:11.5px;color:var(--ink-2);margin-top:3px}
       </style>
+      <style>
+        .cr-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+        .cr-chip{border:1px solid var(--border);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+        .cr-chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+        .cr-veredito{font-size:15px;font-weight:700;margin:8px 0 2px;line-height:1.35}
+        .cr-leg{display:flex;gap:14px;font-size:12px;color:var(--ink-2);margin:6px 0 0}
+        .cr-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+        .cr-svg text{font-family:inherit}
+        .cr-tab{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+        .cr-tab th,.cr-tab td{padding:5px 6px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
+        .cr-tab th:first-child,.cr-tab td:first-child{text-align:left}
+      </style>
+      <div id="rk-cresc"></div>
       <div id="rk-content"></div>
     </div>
 
@@ -8080,7 +8093,193 @@ function _rkOport(atual){
     ${ops.length?`<div class="rk-l" style="margin-bottom:4px">🎯 Onde ganhar posição (maior oportunidade primeiro)</div><ol style="margin:0 0 6px 18px;padding:0;font-size:13px;line-height:1.45">${ops.slice(0,5).map(o=>'<li>'+o.txt+'</li>').join('')}</ol>`:''}
     ${forcas.length?`<div class="rk-n">💪 Já é força, manter: ${forcas.join(' · ')}</div>`:''}</div>`;
 }
+
+// ============= ESTAMOS CRESCENDO? · mes a mes (18/12/2026) =============
+// Pedido do Rodrigo: algo grafico na aba Rankings para ver, mes a mes, se cada
+// loja e o consolidado estao crescendo. Fonte: abas.anual.meses[YYYY-MM] do
+// Trinks (o mesmo do Placar do negocio, aba Midias). Nada e estimado aqui:
+// o mes corrente aparece como "ate hoje" e, no faturamento, com a projecao
+// que o proprio painel ja calcula (abas.mensal.meta.projecao).
+// Cores validadas (dataviz, claro e escuro): Escova #B88A00, Spa #00A6A4.
+let CR_MET = 'fat_dia';
+const CR_COR = {escova:'#B88A00', spa:'#00A6A4'};
+const CR_NOME = {escova:'Escova', spa:'Spa'};
+function _crFat(m){
+  if(!m) return null;
+  if(m.faturamento_trinks != null) return m.faturamento_trinks;
+  if(m.caixa != null) return m.caixa;
+  return m.total_recebido_trinks != null ? m.total_recebido_trinks : null;
+}
+const CR_METRICAS = {
+  fat_dia: {rot:'Faturamento por dia aberto', soma:true, total:false, fmt:v=>brl0(v),
+    f:m=>{ const f=_crFat(m); return (f==null||!m.dias_op) ? null : f/m.dias_op; },
+    nota:'Faturamento do mês ÷ dias com venda. É a régua justa para comparar um mês ainda em andamento ou mais curto.'},
+  fat: {rot:'Faturamento do mês', soma:true, total:true, fmt:v=>brl0(v), f:_crFat,
+    nota:'Total do mês no Trinks. O mês corrente vem até hoje, com o contorno da projeção do painel.'},
+  cli: {rot:'Clientes no mês', soma:true, total:true, fmt:v=>Math.round(v).toLocaleString('pt-BR'),
+    f:m=>m.clientes_unicos!=null?m.clientes_unicos:null,
+    nota:'Pessoas diferentes atendidas no mês (quem veio 3 vezes conta 1).'},
+  novos: {rot:'Clientes novos', soma:true, total:true, fmt:v=>Math.round(v).toLocaleString('pt-BR'),
+    f:m=>m.clientes_novos!=null?m.clientes_novos:null,
+    nota:'Cadastro criado no próprio mês. Mostra se a loja está trazendo gente nova.'},
+  ticket: {rot:'Ticket médio', soma:false, total:false, fmt:v=>brl(v,0),
+    f:m=>m.ticket_trinks!=null?m.ticket_trinks:(m.ticket_medio!=null?m.ticket_medio:null),
+    nota:'Faturamento ÷ atendimentos com pagamento. Sobe quando cada cliente gasta mais.'},
+  meta: {rot:'% da meta', soma:false, total:false, fmt:v=>Math.round(v)+'%',
+    f:m=>{ const f=_crFat(m); return (f==null||!m.meta) ? null : f/m.meta*100; },
+    nota:'Faturamento ÷ meta do mês. No mês corrente vale a projeção do painel.'},
+};
+function _crMeses(D){ return (D && D.abas && D.abas.anual && D.abas.anual.meses) || {}; }
+function _crHoje(){ const d=new Date(Date.now()-3*3600e3); return d.toISOString().slice(0,7); }
+function _crSerie(D, met){
+  // [{ym, v, parcial, abertura, proj}] por mes com venda, em ordem.
+  const M = _crMeses(D), cur = _crHoje(), def = CR_METRICAS[met];
+  const yms = Object.keys(M).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort();
+  const mensal = (D && D.abas && D.abas.mensal && D.abas.mensal.meta) || {};
+  return yms.map((ym,i)=>{
+    const m = M[ym]; let v = def.f(m); let proj = null;
+    const parcial = ym === cur;
+    if(parcial && met==='meta' && mensal.projecao_pct!=null) v = mensal.projecao_pct;
+    if(parcial && met==='fat' && mensal.projecao) proj = mensal.projecao;
+    return {ym, v, parcial, abertura: i===0, proj, dias:m.dias_op||0};
+  });
+}
+function _crDelta(serie, i, def){
+  // Variacao contra o mes anterior. Nao compara mes de abertura (poucos dias,
+  // demanda represada) nem total de mes ainda aberto: os dois inventariam movimento.
+  const a = serie[i], b = serie[i-1];
+  if(!a || !b || a.v==null || b.v==null || !b.v) return null;
+  if(b.abertura) return null;
+  if(a.parcial && def.total) return null;
+  return (a.v/b.v - 1)*100;
+}
+function _crChip(d){
+  if(d==null) return '';
+  if(Math.abs(d) < 1) return '● igual';
+  return (d>0?'▲ +':'▼ ')+d.toFixed(0)+'%';
+}
+function _crVeredito(serie, def){
+  const ds = serie.map((_,i)=>_crDelta(serie,i,def)).filter(d=>d!=null);
+  if(!ds.length) return {txt:'Ainda não há dois meses comparáveis nesta régua.', d:null};
+  const ult = ds[ds.length-1];
+  let seq = 0; for(let k=ds.length-1;k>=0 && ds[k]>=1;k--) seq++;
+  const tom = ult >= 3 ? '📈 Crescendo' : ult <= -3 ? '📉 Caindo' : '➡️ Estável';
+  const ref = serie.filter(x=>x.v!=null);
+  const a = ref[ref.length-1], b = ref[ref.length-2];
+  const usaAberto = a.parcial && def.total;
+  const x = usaAberto ? ref[ref.length-2] : a, y = usaAberto ? ref[ref.length-3] : b;
+  const det = (x && y) ? `${_rkMes(x.ym)}${x.parcial?' (até hoje)':''} ${def.fmt(x.v)} contra ${def.fmt(y.v)} em ${_rkMes(y.ym)}, ${ult>=0?'+':''}${ult.toFixed(0)}%` : '';
+  const s = seq >= 2 ? ` · ${seq}º mês seguido de alta` : '';
+  return {txt:`${tom}: ${det}${s}.`, d:ult};
+}
+function _crBarra(x, y, w, h, cor, op, tip){
+  // topo arredondado 3px, base reta na linha de base
+  if(h <= 0) return '';
+  const r = Math.min(3, w/2, h);
+  return `<path d="M${x},${y+h} V${y+r} Q${x},${y} ${x+r},${y} H${x+w-r} Q${x+w},${y} ${x+w},${y+r} V${y+h} Z" fill="${cor}"${op}><title>${tip}</title></path>`;
+}
+function _crGrafico(series, def, larg){
+  // series: [{u, serie}] — 1 (loja) ou 2 empilhadas (consolidado)
+  const yms = [...new Set(series.flatMap(s=>s.serie.map(p=>p.ym)))].sort();
+  if(!yms.length) return '';
+  const val = (s,ym)=>{ const p=s.serie.find(q=>q.ym===ym); return p? p : null; };
+  const tot = ym => series.reduce((a,s)=>{ const p=val(s,ym); return a + ((p&&p.v)||0); }, 0);
+  const projTot = ym => { const ps = series.map(s=>val(s,ym)).filter(p=>p&&p.proj); return ps.length===series.length ? ps.reduce((a,p)=>a+p.proj,0) : null; };
+  const maxV = Math.max(...yms.map(ym=>Math.max(tot(ym), projTot(ym)||0)), 1);
+  // largura real do card: no celular o desenho nao encolhe a letra
+  const W=Math.max(300, Math.min(640, larg||640)), H=210, L=W<420?56:62, R=6, T=22, B=44, n=yms.length;
+  const curto = W < 420;
+  // eixo enxuto: "R$ 99 mil" cabe no celular, "R$ 99.000" nao
+  const eixo = v => (curto && v >= 1000 && /^R\$/.test(def.fmt(v))) ? 'R$ '+Math.round(v/1000)+' mil' : def.fmt(v);
+  const slot = (W-L-R)/n, bw = Math.min(56, slot*0.62);
+  const sy = v => (H-B) - v/maxV*(H-B-T);
+  const grid = [0.5,1].map(f=>{ const v=maxV*f, y=sy(v); return `<line x1="${L}" x2="${W-R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--grid)"/><text x="${L-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-3)">${eixo(v)}</text>`; }).join('');
+  // serie unica para o delta abaixo do mes (consolidado: soma)
+  const soma = yms.map((ym,i)=>({ym, v:tot(ym), parcial: series.some(s=>{const p=val(s,ym); return p&&p.parcial;}), abertura:i===0}));
+  const bars = yms.map((ym,i)=>{
+    const cx = L + slot*i + slot/2, x0 = cx - bw/2;
+    let base = H-B, out = '';
+    const parcial = soma[i].parcial;
+    series.forEach((s,k)=>{
+      const p = val(s,ym); if(!p || p.v==null) return;
+      const h = (H-B) - sy(p.v); const y = base - h;
+      const topo = k === series.length-1 || !series.slice(k+1).some(o=>{const q=val(o,ym); return q&&q.v;});
+      const tip = `${CR_NOME[s.u]} · ${_rkMes(ym)}${p.parcial?' (até hoje)':''}: ${def.fmt(p.v)}${p.dias?` · ${p.dias} dias com venda`:''}`;
+      const op = parcial ? ' fill-opacity="0.55"' : '';
+      // 2px de folga entre os segmentos: o de cima termina 2px antes do de baixo
+      const hh = k ? h-2 : h;
+      out += topo ? _crBarra(x0, y, bw, hh, CR_COR[s.u], op, tip)
+                  : `<rect x="${x0}" y="${y.toFixed(1)}" width="${bw}" height="${Math.max(hh,0).toFixed(1)}" fill="${CR_COR[s.u]}"${op}><title>${tip}</title></rect>`;
+      base = y;
+    });
+    const pj = parcial ? projTot(ym) : null;
+    if(pj && pj > soma[i].v){
+      const yp = sy(pj);
+      out += `<rect x="${x0}" y="${yp.toFixed(1)}" width="${bw}" height="${(base-yp).toFixed(1)}" fill="none" stroke="var(--ink-3)" stroke-dasharray="3 3" rx="3"><title>Projeção do painel para ${_rkMes(ym)}: ${def.fmt(pj)}</title></rect>`;
+    }
+    // rotulo de valor so no mes corrente e no anterior (selecao, nao em todos)
+    if(i >= n-2 && soma[i].v){
+      const yl = sy(Math.max(soma[i].v, pj||0)) - 6;
+      // o ultimo mes encosta na borda direita: ancora o texto pelo fim da barra
+      const ult = i === n-1, tx = ult ? x0+bw : cx;
+      out += `<text x="${tx}" y="${yl.toFixed(1)}" text-anchor="${ult?'end':'middle'}" font-size="11" font-weight="700" fill="var(--ink)">${def.fmt(soma[i].v)}${parcial&&def.total?'*':''}</text>`;
+    }
+    const d = _crDelta(soma, i, def);
+    const corD = d==null ? 'var(--ink-3)' : (Math.abs(d)<3 ? 'var(--ink-3)' : (d>0?'var(--good)':'var(--crit)'));
+    const sub = soma[i].abertura ? 'abertura' : (parcial && def.total ? 'até hoje' : (d==null ? '—' : _crChip(d)));
+    out += `<text x="${cx}" y="${H-B+15}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink-2)">${_rkMes(ym).split('/')[0]}</text>
+            <text x="${cx}" y="${H-B+31}" text-anchor="middle" font-size="${curto?9.5:11}" font-weight="700" fill="${corD}">${sub}</text>`;
+    return out;
+  }).join('');
+  return `<svg class="cr-svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${def.rot} mês a mês">${grid}<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--border)"/>${bars}</svg>`;
+}
+function _crTabela(series, def){
+  const yms = [...new Set(series.flatMap(s=>s.serie.map(p=>p.ym)))].sort();
+  const cab = series.length>1 ? series.map(s=>`<th>${CR_NOME[s.u]}</th>`).join('')+'<th>Total</th>' : '<th>'+def.rot+'</th>';
+  const soma = yms.map((ym,i)=>({ym, v:series.reduce((a,s)=>{const p=s.serie.find(q=>q.ym===ym); return a+((p&&p.v)||0);},0),
+    parcial: series.some(s=>{const p=s.serie.find(q=>q.ym===ym); return p&&p.parcial;}), abertura:i===0}));
+  const lin = yms.map((ym,i)=>{
+    const cel = series.length>1 ? series.map(s=>{const p=s.serie.find(q=>q.ym===ym); return `<td>${p&&p.v!=null?def.fmt(p.v):'—'}</td>`;}).join('') : '';
+    const d = _crDelta(soma,i,def);
+    return `<tr><td>${_rkMes(ym)}${soma[i].parcial?' (até hoje)':''}</td>${cel}<td>${soma[i].v?def.fmt(soma[i].v):'—'}</td><td>${soma[i].abertura?'abertura':(d==null?'—':_crChip(d))}</td></tr>`;
+  }).join('');
+  return `<details style="margin-top:6px"><summary class="rk-n" style="cursor:pointer">Ver em tabela</summary>
+    <table class="cr-tab"><thead><tr><th>Mês</th>${cab}<th>vs mês anterior</th></tr></thead><tbody>${lin}</tbody></table></details>`;
+}
+function renderCrescimento(){
+  const el = document.getElementById('rk-cresc');
+  if(!el) return;
+  if(typeof TRINKS === 'undefined' || !TRINKS || !TRINKS.abas){ el.innerHTML=''; return; }
+  const def = CR_METRICAS[CR_MET];
+  const cons = UNIDADE_ATIVA === 'consolidado';
+  let series;
+  if(cons && def.soma && TRINKS_ESC && TRINKS_SPA){
+    series = [{u:'escova', serie:_crSerie(TRINKS_ESC, CR_MET)}, {u:'spa', serie:_crSerie(TRINKS_SPA, CR_MET)}];
+  } else {
+    series = [{u: UNIDADE_ATIVA==='spa'?'spa':'escova', serie:_crSerie(TRINKS, CR_MET)}];
+    if(cons) series[0].u = 'escova';
+  }
+  // veredito: na loja, a propria serie; no consolidado, a serie do total
+  const total = cons ? _crSerie(TRINKS, CR_MET) : series[0].serie;
+  const v = _crVeredito(total, def);
+  let porLoja = '';
+  if(cons && TRINKS_ESC && TRINKS_SPA){
+    const ve = _crVeredito(_crSerie(TRINKS_ESC, CR_MET), def), vs = _crVeredito(_crSerie(TRINKS_SPA, CR_MET), def);
+    const f = (nm,x)=> `${nm}: ${x.d==null?'sem comparação':(x.d>=0?'▲ +':'▼ ')+x.d.toFixed(0)+'%'}`;
+    porLoja = `<div class="rk-n">${f('Escova',ve)} · ${f('Spa',vs)}</div>`;
+  }
+  const chips = Object.entries(CR_METRICAS).map(([k,m])=>`<button class="cr-chip" aria-pressed="${k===CR_MET}" onclick="CR_MET='${k}';renderCrescimento()">${m.rot}</button>`).join('');
+  const nomeU = cons ? 'Escova + Spa' : (UNIDADE_ATIVA==='spa' ? 'FAST Spa' : 'FAST Escova');
+  const leg = series.length>1 ? `<div class="cr-leg">${series.map(s=>`<span><i style="background:${CR_COR[s.u]}"></i>${CR_NOME[s.u]}</span>`).join('')}</div>` : '';
+  const semSoma = cons && !def.soma ? '<div class="rk-n">Esta régua não se soma entre lojas: o gráfico mostra o número das duas juntas.</div>' : '';
+  el.innerHTML = `<div class="card"><h2>📈 Estamos crescendo? · ${nomeU}, mês a mês</h2>
+    <div class="cr-chips" role="group" aria-label="Escolha a régua">${chips}</div>
+    <div class="cr-veredito">${v.txt}</div>${porLoja}
+    <div class="cap">${def.nota} Barra clara = mês em andamento${def.total?' (o número com * é até hoje)':''}; tracejado = projeção. Seta embaixo = comparação com o mês anterior (abaixo de 3% fica cinza). Troque a loja no seletor do topo.</div>
+    ${leg}${semSoma}${_crGrafico(series, def, el.clientWidth - 30)}${_crTabela(series, def)}</div>`;
+}
 function renderRankings(){
+  try{ renderCrescimento(); }catch(e){ console.warn('crescimento', e); }
   const el = document.getElementById('rk-content');
   if(!el) return;
   const marcas = UNIDADE_ATIVA === 'consolidado' ? ['escova','spa'] : [UNIDADE_ATIVA === 'spa' ? 'spa' : 'escova'];
