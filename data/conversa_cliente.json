@@ -1,56 +1,60 @@
 {
-  "gerado_em": "2026-12-14T11:28-03:00",
-  "lido_ate": "2026-12-14T11:00",
+  "gerado_em": "2026-12-18T03:30-03:00",
+  "lido_ate": "2026-12-18T03:25",
   "regra": "conversa de anuncio vira cliente quando a mesma pessoa tem venda no Trinks da loja em ate 30 dias; conversas dos ultimos 30 dias",
   "lojas": {
     "escova": {
-      "conversas": 25,
+      "conversas": 36,
       "sem_telefone": 0,
       "ja_cadastradas": 2,
       "viraram_cliente": 2,
       "novas": 1,
       "ja_clientes": 1,
-      "em_aberto": 23,
-      "pct_viraram": 8.0,
+      "em_aberto": 34,
+      "pct_viraram": 5.6,
       "dias_ate_venda_mediana": 0,
       "por_campanha": {
         "PLASTICA DOS PES": {
-          "conversas": 16,
+          "conversas": 20,
+          "viraram_cliente": 0
+        },
+        "sem campanha": {
+          "conversas": 8,
           "viraram_cliente": 0
         },
         "FAST RETOQUE": {
-          "conversas": 6,
+          "conversas": 8,
           "viraram_cliente": 2
-        },
-        "sem campanha": {
-          "conversas": 3,
-          "viraram_cliente": 0
         }
       },
       "desde": "2026-12-06",
       "completo": false
     },
     "spa": {
-      "conversas": 25,
+      "conversas": 31,
       "sem_telefone": 1,
-      "ja_cadastradas": 0,
-      "viraram_cliente": 0,
-      "novas": 0,
+      "ja_cadastradas": 1,
+      "viraram_cliente": 1,
+      "novas": 1,
       "ja_clientes": 0,
-      "em_aberto": 24,
-      "pct_viraram": 0.0,
-      "dias_ate_venda_mediana": null,
+      "em_aberto": 29,
+      "pct_viraram": 3.3,
+      "dias_ate_venda_mediana": 3,
       "por_campanha": {
         "sem campanha": {
-          "conversas": 14,
-          "viraram_cliente": 0
+          "conversas": 15,
+          "viraram_cliente": 1
         },
         "COMBO RENOVE-SE": {
           "conversas": 8,
           "viraram_cliente": 0
         },
         "LIBERACAO MIOFASCIAL": {
-          "conversas": 3,
+          "conversas": 7,
+          "viraram_cliente": 0
+        },
+        "COMBO AUTOCUIDADO": {
+          "conversas": 1,
           "viraram_cliente": 0
         }
       },
