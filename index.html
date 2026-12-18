@@ -8297,10 +8297,21 @@ function _crGrafico(series, def, larg){
     // valor absoluto no alto de TODA coluna (pedido do Rodrigo, 18/12/2026:
     // valor em cima, variacao embaixo). No celular o valor sai enxuto.
     if(soma[i].v){
-      const yl = soma[i].v < 0 ? y0 - 6 : sy(Math.max(soma[i].v, pj||0)) - 6;
-      const ult = i === n-1, tx = (ult && !curto) ? x0+bw : cx;
-      const txt = (curto ? _crCurto(soma[i].v, def, true) : def.fmt(soma[i].v)) + (parcial&&def.total?'*':'');
-      out += `<text x="${tx}" y="${yl.toFixed(1)}" text-anchor="${(ult && !curto)?'end':'middle'}" font-size="${curto?9.5:11}" font-weight="700" fill="var(--ink)">${txt}</text>`;
+      const ult = i === n-1, tx = (ult && !curto) ? x0+bw : cx, anc = (ult && !curto) ? 'end' : 'middle';
+      const fmtV = x => curto ? _crCurto(x, def, true) : def.fmt(x);
+      if(pj && pj > soma[i].v){
+        // mes em andamento: no alto vai a PROJECAO (o numero do topo da caixa
+        // tracejada); o realizado ate hoje vai dentro da barra. Rodrigo, 18/12:
+        // o "33,9 mil" em cima da caixa parecia ser a projecao.
+        const pAnc = ult ? 'end' : 'middle', pX = ult ? Math.min(x0+bw+(curto?4:0), W-1) : cx;
+        out += `<text x="${pX}" y="${(sy(pj)-6).toFixed(1)}" text-anchor="${pAnc}" font-size="${curto?9.5:11}" font-weight="700" fill="var(--ink)">proj. ${fmtV(pj)}</text>`;
+        const yt = sy(soma[i].v);
+        if((H-B) - yt > 30) out += `<text x="${cx}" y="${(yt+14).toFixed(1)}" text-anchor="middle" font-size="${curto?9:10}" font-weight="700" fill="var(--ink)">${fmtV(soma[i].v)}</text><text x="${cx}" y="${(yt+25).toFixed(1)}" text-anchor="middle" font-size="${curto?8.5:9.5}" fill="var(--ink-2)">até hoje</text>`;
+      } else {
+        const yl = soma[i].v < 0 ? y0 - 6 : sy(soma[i].v) - 6;
+        const txt = fmtV(soma[i].v) + (parcial&&def.total?'*':'');
+        out += `<text x="${tx}" y="${yl.toFixed(1)}" text-anchor="${anc}" font-size="${curto?9.5:11}" font-weight="700" fill="var(--ink)">${txt}</text>`;
+      }
     }
     const d = _crDelta(soma, i, def);
     const tD = _crTom(d, def), corD = tD==='up' ? 'var(--good)' : (tD==='dn' ? 'var(--crit)' : 'var(--ink-3)');
@@ -8341,6 +8352,17 @@ function renderCrescimento(){
   // veredito: na loja, a propria serie; no consolidado, a serie do total
   const total = cons ? _crSerie(TRINKS, CR_MET) : series[0].serie;
   const v = _crVeredito(total, def);
+  // faturamento do mes: o mes em andamento entra pela projecao do painel
+  let projTxt = '';
+  { const u = total[total.length-1], ant = total[total.length-2];
+    const pjT = cons && def.soma && TRINKS_ESC && TRINKS_SPA
+      ? (()=>{ const a=_crSerie(TRINKS_ESC,CR_MET).slice(-1)[0], b=_crSerie(TRINKS_SPA,CR_MET).slice(-1)[0];
+               return (a&&a.proj&&b&&b.proj&&a.ym===u.ym&&b.ym===u.ym) ? a.proj+b.proj : null; })()
+      : (u && u.proj);
+    if(u && u.parcial && pjT && ant && ant.v){
+      const d = (pjT/ant.v-1)*100;
+      projTxt = `<div class="rk-n" style="font-size:13px;margin-top:2px">🔮 ${_rkMes(u.ym)} está em ${def.fmt(u.v)} até hoje e a projeção do painel fecha em <b>${def.fmt(pjT)}</b>: ${_crChip(d)} sobre ${_rkMes(ant.ym)}.</div>`;
+    } }
   let porLoja = '';
   if(cons && TRINKS_ESC && TRINKS_SPA && !def.unico){
     const ve = _crVeredito(_crSerie(TRINKS_ESC, CR_MET), def), vs = _crVeredito(_crSerie(TRINKS_SPA, CR_MET), def);
@@ -8353,8 +8375,8 @@ function renderCrescimento(){
   const semSoma = cons && def.unico ? '<div class="rk-n">A DRE já vem somada das duas lojas no Excel: o gráfico mostra o total.</div>' : cons && !def.soma ? '<div class="rk-n">Esta régua não se soma entre lojas: o gráfico mostra o número das duas juntas.</div>' : '';
   el.innerHTML = `<div class="card"><h2>📈 Estamos crescendo? · ${nomeU}, mês a mês</h2>
     <div class="cr-chips" role="group" aria-label="Escolha a régua">${chips}</div>
-    <div class="cr-veredito">${v.txt}</div>${porLoja}
-    <div class="cap">${def.nota} Barra clara = mês em andamento${def.total?' (o número com * é até hoje)':''}; tracejado = projeção. Seta embaixo = comparação com o mês anterior (abaixo de 3% fica cinza). A seta de agosto fica sempre cinza: é contra julho, mês de abertura com poucos dias, e vale só como informação. Troque a loja no seletor do topo.</div>
+    <div class="cr-veredito">${v.txt}</div>${projTxt}${porLoja}
+    <div class="cap">${def.nota} Barra clara = mês em andamento${def.total?' (o número dentro dela é até hoje)':''}; tracejado = projeção do painel, com o valor no alto. Seta embaixo = comparação com o mês anterior (abaixo de 3% fica cinza). A seta de agosto fica sempre cinza: é contra julho, mês de abertura com poucos dias, e vale só como informação. Troque a loja no seletor do topo.</div>
     ${leg}${semSoma}${_crGrafico(series, def, el.clientWidth - 30)}${_crTabela(series, def)}</div>`;
 }
 
