@@ -259,6 +259,7 @@
   }
   function faixaKm(km) { return km <= 2.5 ? 1 : (km <= 4 ? 2 : 3); }
   function atrasado(d) { return !!(d.dprox && d.dprox < hojeISO() && !ETAPA_FIM[d.etapa || 'Mapeado']); }
+  var PARC_SEM = null;
   function carregarBase() {
     if (PARC_BASE || window.__parcCarregando) return;
     window.__parcCarregando = true;
@@ -266,6 +267,11 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { PARC_BASE = j; PARC_ERRO = false; window.__parcCarregando = false; desenhar(); })
       .catch(function () { PARC_ERRO = true; window.__parcCarregando = false; desenhar(); });
+    // Resumo gravado pela rotina de segunda (docs/rotinas/parcerias_semanal.md); se faltar, a aba segue sem ele.
+    fetch('data/parcerias_semana.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) { PARC_SEM = j; desenhar(); } })
+      .catch(function () {});
   }
   function opts(lista, atual, vazio) {
     return (vazio ? '<option value="">' + esc(vazio) + '</option>' : '') + lista.map(function (x) { return '<option' + (x === atual ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
@@ -357,7 +363,8 @@
       var seg = segundaISO(), ct = 0, conv = 0, prop = 0;
       itens.forEach(function (x) { (x.d.log || []).forEach(function (l) { if (l.d >= seg) { ct++; if (l.r === 'Marcou conversa') conv++; if (l.r === 'Pediu proposta') prop++; } }); });
       var placar = '<div class="rp-s"><div class="rp-sh"><h3>📊 Placar da semana</h3><span class="rp-n">' + ct + '/5</span></div>' +
-        '<div class="rp-sub">Desde segunda, ' + esc(dataBR(seg)) + '. Meta: 5 contatos por semana nas duas lojas. Conta cada toque nos botões de contato.</div>' +
+        '<div class="rp-sub">Desde segunda, ' + esc(dataBR(seg)) + '. Meta: 5 contatos por semana nas duas lojas. Responsável: Carollina, que confere o placar toda sexta. Conta cada toque nos botões de contato.</div>' +
+        (PARC_SEM && (PARC_SEM.aprendizado || []).length ? '<div class="rp-sub"><strong>O que tem dado resposta</strong> (rotina de ' + esc(dataBR(PARC_SEM.data)) + '):' + PARC_SEM.aprendizado.slice(0, 3).map(function (t) { return '<br>· ' + esc(t); }).join('') + '</div>' : '') +
         '<div class="rp-kw" style="padding:0 16px 14px">' + tile1('contatos feitos', ct, ct >= 5 ? 'ok' : (ct ? 'at' : 'ruim')) + tile1('conversas marcadas', conv, conv ? 'ok' : '') + tile1('pediram proposta', prop, prop ? 'ok' : '') + '</div></div>';
       var ats = itens.filter(function (x) { return (x.d.etapa || 'Mapeado') === 'Parceiro ativo'; })
         .sort(function (x, y) { return (ultimoContato(x.d) || '0').localeCompare(ultimoContato(y.d) || '0'); });
