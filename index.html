@@ -8139,6 +8139,18 @@ const CR_METRICAS = {
   novos: {rot:'Clientes novos', soma:true, total:true, fmt:v=>Math.round(v).toLocaleString('pt-BR'),
     f:m=>m.clientes_novos!=null?m.clientes_novos:null,
     nota:'Cadastro criado no próprio mês. Mostra se a loja está trazendo gente nova.'},
+  // Versoes "por dia aberto" so do placar do Resumo (Rodrigo, 18/12/2026: a mesma
+  // regua do Placar do negocio, aba Midias). Dividir pelos dias com venda deixa o
+  // mes em andamento comparavel com o anterior. Nao aparecem como botao no Rankings,
+  // que mostra o fechamento de cada mes em numero absoluto; o toque leva a regua 'rk'.
+  cli_dia: {rot:'Clientes por dia aberto', soma:true, total:false, oculto:true, rk:'cli',
+    fmt:v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}),
+    f:m=>(m.clientes_unicos==null||!m.dias_op) ? null : m.clientes_unicos/m.dias_op,
+    nota:'Clientes do mês ÷ dias com venda.'},
+  novos_dia: {rot:'Clientes novos por dia aberto', soma:true, total:false, oculto:true, rk:'novos',
+    fmt:v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}),
+    f:m=>(m.clientes_novos==null||!m.dias_op) ? null : m.clientes_novos/m.dias_op,
+    nota:'Clientes novos do mês ÷ dias com venda.'},
   voltam: {rot:'% de clientes que voltam', soma:false, total:false, fmt:v=>Math.round(v)+'%',
     f:m=>{ const n=m.clientes_novos, r=m.clientes_recorrentes; return (n==null||r==null||!(n+r)) ? null : r/(n+r)*100; },
     nota:'Dos clientes atendidos no mês, quantos já tinham vindo antes. Nos primeiros meses quase todo mundo é novo; com o tempo, este número tem que subir.'},
@@ -8335,7 +8347,7 @@ function renderCrescimento(){
     const f = (nm,x)=> `${nm}: ${x.d==null?'sem comparação':_crChip(x.d, def)}`;
     porLoja = `<div class="rk-n">${f('Escova',ve)} · ${f('Spa',vs)}</div>`;
   }
-  const chips = Object.entries(CR_METRICAS).map(([k,m])=>`<button class="cr-chip" aria-pressed="${k===CR_MET}" onclick="CR_MET='${k}';renderCrescimento()">${m.rot}</button>`).join('');
+  const chips = Object.entries(CR_METRICAS).filter(([k,m])=>!m.oculto).map(([k,m])=>`<button class="cr-chip" aria-pressed="${k===CR_MET}" onclick="CR_MET='${k}';renderCrescimento()">${m.rot}</button>`).join('');
   const nomeU = cons ? 'Escova + Spa' : (UNIDADE_ATIVA==='spa' ? 'FAST Spa' : 'FAST Escova');
   const leg = series.length>1 ? `<div class="cr-leg">${series.map(s=>`<span><i style="background:${CR_COR[s.u]}"></i>${CR_NOME[s.u]}</span>`).join('')}</div>` : '';
   const semSoma = cons && def.unico ? '<div class="rk-n">A DRE já vem somada das duas lojas no Excel: o gráfico mostra o total.</div>' : cons && !def.soma ? '<div class="rk-n">Esta régua não se soma entre lojas: o gráfico mostra o número das duas juntas.</div>' : '';
@@ -8378,7 +8390,10 @@ function _crSpark(serie, def){
 }
 function crescPainel(){
   if(typeof TRINKS === 'undefined' || !TRINKS || !TRINKS.abas) return '';
-  const linhas = Object.entries(CR_METRICAS).map(([k,def])=>{
+  // placar: tudo que acumula entra por dia aberto; o resto ja e media ou %
+  const CR_PLACAR = ['fat_dia','cli_dia','novos_dia','voltam','ticket','meta','res'];
+  const CR_DESTINO = {fat_dia:'fat'};  // no Rankings, o fechamento do mes em absoluto
+  const linhas = CR_PLACAR.filter(k=>CR_METRICAS[k]).map(k=>{ const def = CR_METRICAS[k];
     const serie = _crSerie(TRINKS,k); return {k, def, serie, m:_crManchete(serie,def)};
   }).filter(l=>l.serie.length && l.m);
   if(!linhas.length) return '';
@@ -8393,7 +8408,8 @@ function crescPainel(){
     const chip = m.d!=null ? _crChip(m.d, def) : (m.dA!=null ? _crChip(m.dA, def) : '—');
     const quando = `${_rkMes(m.p.ym).split('/')[0]}${m.p.parcial?' até hoje':''}`
       + (m.d==null && m.dA!=null ? ' · contra a abertura' : ' · vs mês anterior');
-    return `<a class="cr-lin" href="#" onclick="CR_MET='${k}';var b=document.querySelector('.tab-btn[data-tab=&quot;rankings&quot;]');if(b)b.click();return false;" title="Ver o gráfico em Rankings">
+    const alvo = def.rk || CR_DESTINO[k] || k;
+    return `<a class="cr-lin" href="#" onclick="CR_MET='${alvo}';var b=document.querySelector('.tab-btn[data-tab=&quot;rankings&quot;]');if(b)b.click();return false;" title="Ver o gráfico em Rankings">
       <span class="cr-nome">${def.rot}</span>
       <span class="cr-spk">${_crSpark(serie, def)}</span>
       <span class="cr-num"><b>${_crCurto(m.p.v, def)}</b><span class="cr-ch ${t}">${chip}</span><small>${quando}</small></span></a>`;
@@ -8405,7 +8421,7 @@ function crescPainel(){
         <div class="cr-leg"><span class="cr-ch up">▲ ${conta.up} subindo</span><span class="cr-ch nt">● ${conta.nt} parecido</span><span class="cr-ch dn">▼ ${conta.dn} caindo</span></div></div>
       <div class="cr-segs" aria-hidden="true">${segs}</div>
       <div class="cr-lins">${rows}</div>
-      <div class="rs-fonte" style="margin-top:8px">Cada barrinha é um mês (j = julho, a = agosto…). Verde = subiu 3% ou mais contra o mês anterior · vermelho = caiu 3% ou mais · cinza = ficou parecido, mês de abertura ou sem comparação · clarinha = mês em andamento. O número à direita é o último mês que dá para comparar (total de mês ainda aberto não entra). Toque num indicador para ver o gráfico na aba Rankings. O resultado da DRE compara em reais (pode ser negativo) e só tem mês fechado.</div>
+      <div class="rs-fonte" style="margin-top:8px">Faturamento e clientes estão <b>por dia aberto</b> (a mesma régua do Placar do negócio, aba Mídias): assim o mês em andamento já se compara com o anterior. O fechamento de cada mês em número absoluto fica na aba Rankings. Cada barrinha é um mês (j = julho, a = agosto…). Verde = subiu 3% ou mais contra o mês anterior · vermelho = caiu 3% ou mais · cinza = ficou parecido, mês de abertura ou sem comparação · clarinha = mês em andamento. O número à direita é o mês atual até hoje (o resultado da DRE, o último mês fechado). Toque num indicador para ver o gráfico na aba Rankings. O resultado da DRE compara em reais (pode ser negativo) e só tem mês fechado.</div>
     </div></div>`;
 }
 function renderRankings(){
