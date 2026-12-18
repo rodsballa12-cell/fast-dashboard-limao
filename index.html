@@ -710,13 +710,20 @@ document.addEventListener('visibilitychange', () => {
   .rs-acao .rs-faca{margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;line-height:1.5;color:var(--ink);font-weight:600;}
   .rs-acao .rs-faca::before{content:"Fazer: ";color:var(--accent-ink);font-weight:800;}
 
-  .cr-mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-  @media (max-width:520px){.cr-mini-grid{grid-template-columns:1fr 1fr;gap:8px}.cr-mini{padding:12px!important}.cr-mini h3{flex-direction:column;gap:0;font-size:12px}.cr-mini-v{font-size:17px}}
-  .cr-mini h3{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-  .cr-mini h3 a{font-size:11px;font-weight:600;color:var(--ink-3);text-decoration:none}
-  .cr-mini-v{font-size:20px;font-weight:800;margin:2px 0 0;font-variant-numeric:tabular-nums}
-  .cr-mini-n{font-size:11.5px;color:var(--ink-3);margin-top:1px}
-  .cr-mini-n b.up{color:var(--good)} .cr-mini-n b.dn{color:var(--crit)} .cr-mini-n b.nt{color:var(--ink-3)}
+  .cr-mapa-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .cr-mapa{width:100%;border-collapse:separate;border-spacing:3px;font-variant-numeric:tabular-nums;min-width:420px}
+  .cr-mapa thead th{font-size:11px;font-weight:700;color:var(--ink-2);text-align:center;padding:2px 0;text-transform:lowercase}
+  .cr-mapa thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
+  .cr-mapa thead th small{display:block;font-size:9px;font-weight:600;color:var(--ink-3);text-transform:none}
+  .cr-mapa tbody th{text-align:left;font-size:12px;font-weight:700;padding:4px 6px 4px 0;white-space:nowrap;position:sticky;left:0;background:var(--surface);z-index:1}
+  .cr-mapa tbody th a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--ink-3)}
+  .cr-c{text-align:center;padding:6px 3px;border-radius:7px;background:var(--surface-2);line-height:1.2}
+  .cr-c b{display:block;font-size:12.5px;white-space:nowrap}
+  .cr-c small{display:block;font-size:10.5px;font-weight:700;color:var(--ink-3);margin-top:1px}
+  .cr-c.up{background:var(--good-soft)} .cr-c.up small{color:var(--good)}
+  .cr-c.dn{background:var(--crit-soft)} .cr-c.dn small{color:var(--crit)}
+  .cr-c.parc{outline:1.5px dashed var(--border);outline-offset:-2px}
+  @media (max-width:520px){.cr-mapa{min-width:0}.cr-mapa tbody th{font-size:11px;white-space:normal;min-width:78px;max-width:88px}.cr-c{min-width:64px}.cr-c b{font-size:11.5px}.cr-c small{font-size:9.5px}}
   .rs-secao{font-size:10.5px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-3);margin:28px 0 12px;display:flex;align-items:center;gap:12px;}
   .rs-secao::after{content:"";flex:1;height:1px;background:var(--border);}
   .rs-areas{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--rs-gap);}
@@ -8185,6 +8192,15 @@ function _crBarra(x, y, w, h, cor, op, tip){
   const r = Math.min(3, w/2, h);
   return `<path d="M${x},${y+h} V${y+r} Q${x},${y} ${x+r},${y} H${x+w-r} Q${x+w},${y} ${x+w},${y+r} V${y+h} Z" fill="${cor}"${op}><title>${tip}</title></path>`;
 }
+function _crCurto(v, def, semRS){
+  // valor em "mil" com uma casa: cabe em cima de uma coluna estreita
+  const t = def.fmt(v);
+  if(/^R\$/.test(t) && Math.abs(v) >= 1000){
+    const k = v/1000;
+    return (semRS ? '' : 'R$ ') + (k >= 100 ? Math.round(k) : k.toFixed(1).replace('.',',')) + ' mil';
+  }
+  return t;
+}
 function _crGrafico(series, def, larg){
   // series: [{u, serie}] — 1 (loja) ou 2 empilhadas (consolidado)
   const yms = [...new Set(series.flatMap(s=>s.serie.map(p=>p.ym)))].sort();
@@ -8224,12 +8240,13 @@ function _crGrafico(series, def, larg){
       const yp = sy(pj);
       out += `<rect x="${x0}" y="${yp.toFixed(1)}" width="${bw}" height="${(base-yp).toFixed(1)}" fill="none" stroke="var(--ink-3)" stroke-dasharray="3 3" rx="3"><title>Projeção do painel para ${_rkMes(ym)}: ${def.fmt(pj)}</title></rect>`;
     }
-    // rotulo de valor so no mes corrente e no anterior (selecao, nao em todos)
-    if(i >= n-2 && soma[i].v){
+    // valor absoluto no alto de TODA coluna (pedido do Rodrigo, 18/12/2026:
+    // valor em cima, variacao embaixo). No celular o valor sai enxuto.
+    if(soma[i].v){
       const yl = sy(Math.max(soma[i].v, pj||0)) - 6;
-      // o ultimo mes encosta na borda direita: ancora o texto pelo fim da barra
-      const ult = i === n-1, tx = ult ? x0+bw : cx;
-      out += `<text x="${tx}" y="${yl.toFixed(1)}" text-anchor="${ult?'end':'middle'}" font-size="11" font-weight="700" fill="var(--ink)">${def.fmt(soma[i].v)}${parcial&&def.total?'*':''}</text>`;
+      const ult = i === n-1, tx = (ult && !curto) ? x0+bw : cx;
+      const txt = (curto ? _crCurto(soma[i].v, def, true) : def.fmt(soma[i].v)) + (parcial&&def.total?'*':'');
+      out += `<text x="${tx}" y="${yl.toFixed(1)}" text-anchor="${(ult && !curto)?'end':'middle'}" font-size="${curto?9.5:11}" font-weight="700" fill="var(--ink)">${txt}</text>`;
     }
     const d = _crDelta(soma, i, def);
     const corD = d==null ? 'var(--ink-3)' : (Math.abs(d)<3 ? 'var(--ink-3)' : (d>0?'var(--good)':'var(--crit)'));
@@ -8286,53 +8303,39 @@ function renderCrescimento(){
     ${leg}${semSoma}${_crGrafico(series, def, el.clientWidth - 30)}${_crTabela(series, def)}</div>`;
 }
 
-// Visao de todos os indicadores de uma vez (aba Resumo, 18/12/2026). O detalhe
-// de cada um, com eixo e tabela, fica no card "Estamos crescendo?" da aba Rankings.
-function _crMiniSvg(series, def){
-  const yms = [...new Set(series.flatMap(s=>s.serie.map(p=>p.ym)))].sort();
-  const W=220, H=74, B=14, T=4, n=yms.length; if(!n) return '';
-  const pt = (s,ym)=> s.serie.find(q=>q.ym===ym);
-  const tot = ym => series.reduce((a,s)=>{const p=pt(s,ym); return a+((p&&p.v)||0);},0);
-  const mx = Math.max(...yms.map(tot), 1), slot = W/n, bw = Math.min(26, slot*0.62);
-  const sy = v => (H-B) - v/mx*(H-B-T);
-  let g = `<line x1="0" x2="${W}" y1="${H-B}" y2="${H-B}" stroke="var(--border)"/>`;
-  yms.forEach((ym,i)=>{
-    const x0 = slot*i + (slot-bw)/2; let base = H-B;
-    series.forEach((s,k)=>{
-      const p = pt(s,ym); if(!p || p.v==null) return;
-      const h = (H-B) - sy(p.v), hh = k ? h-1.5 : h, y = base - h;
-      g += `<rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(hh,0).toFixed(1)}" rx="2" fill="${CR_COR[s.u]}"${p.parcial?' fill-opacity="0.55"':''}><title>${CR_NOME[s.u]} · ${_rkMes(ym)}${p.parcial?' (até hoje)':''}: ${def.fmt(p.v)}</title></rect>`;
-      base = y;
-    });
-    g += `<text x="${(x0+bw/2).toFixed(1)}" y="${H-2}" text-anchor="middle" font-size="9" fill="var(--ink-3)">${_rkMes(ym).slice(0,3)}</text>`;
-  });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:6px" role="img" aria-label="${def.rot} por mês">${g}</svg>`;
-}
+// Visao de todos os indicadores num quadro so (aba Resumo, 18/12/2026; o
+// Rodrigo pediu "tudo num so, visual, direto" no lugar de seis quadros).
+// Linhas = indicadores, colunas = meses desde a abertura. Cada celula traz o
+// valor e, embaixo, a variacao contra o mes anterior; a cor de fundo diz se
+// subiu (verde) ou caiu (vermelho). O detalhe de cada linha fica na aba Rankings.
 function crescPainel(){
   if(typeof TRINKS === 'undefined' || !TRINKS || !TRINKS.abas) return '';
-  const cons = UNIDADE_ATIVA === 'consolidado';
-  const cards = Object.entries(CR_METRICAS).map(([k,def])=>{
-    let series;
-    if(cons && def.soma && TRINKS_ESC && TRINKS_SPA)
-      series = [{u:'escova', serie:_crSerie(TRINKS_ESC,k)}, {u:'spa', serie:_crSerie(TRINKS_SPA,k)}];
-    else series = [{u: UNIDADE_ATIVA==='spa'?'spa':'escova', serie:_crSerie(TRINKS,k)}];
-    const total = cons ? _crSerie(TRINKS,k) : series[0].serie;
-    if(!total.length) return '';
-    // numero em destaque: o mes corrente, salvo total de mes aberto (ai vale o ultimo fechado)
-    let i = total.length-1; if(total[i].parcial && def.total && i>0) i--;
-    const x = total[i], d = _crDelta(total, i, def);
-    const cls = d==null ? 'nt' : (Math.abs(d)<3 ? 'nt' : (d>0?'up':'dn'));
-    const delta = x.abertura ? 'mês de abertura' : (d==null ? 'sem comparação' : `<b class="${cls}">${_crChip(d)}</b> vs ${_rkMes(total[i-1].ym)}`);
-    return `<div class="rs-box cr-mini"><h3>${def.rot}<a href="#" onclick="CR_MET='${k}';var b=document.querySelector('.tab-btn[data-tab=&quot;rankings&quot;]');if(b)b.click();return false;">detalhe →</a></h3>
-      <div class="cr-mini-v">${x.v==null?'—':def.fmt(x.v)}</div>
-      <div class="cr-mini-n">${_rkMes(x.ym)}${x.parcial?' (até hoje)':''} · ${delta}</div>
-      ${_crMiniSvg(series, def)}</div>`;
+  const linhas = Object.entries(CR_METRICAS).map(([k,def])=>({k, def, serie:_crSerie(TRINKS,k)})).filter(l=>l.serie.length);
+  if(!linhas.length) return '';
+  const yms = [...new Set(linhas.flatMap(l=>l.serie.map(p=>p.ym)))].sort();
+  const cur = _crHoje();
+  const cab = yms.map(ym=>`<th>${_rkMes(ym).split('/')[0]}${ym===cur?'<small>até hoje</small>':''}</th>`).join('');
+  const corpo = linhas.map(({k,def,serie})=>{
+    const cel = yms.map(ym=>{
+      const i = serie.findIndex(p=>p.ym===ym), x = serie[i];
+      if(!x || x.v==null) return '<td class="cr-c">—</td>';
+      const d = _crDelta(serie, i, def);
+      const cls = d==null ? '' : (d>=3 ? ' up' : (d<=-3 ? ' dn' : ''));
+      const sub = x.abertura ? 'abertura' : (x.parcial && def.total ? 'até hoje' : (d==null ? '—' : _crChip(d)));
+      return `<td class="cr-c${cls}${x.parcial?' parc':''}" title="${def.rot} · ${_rkMes(ym)}${x.parcial?' (até hoje)':''}: ${def.fmt(x.v)}"><b>${_crCurto(x.v, def)}</b><small>${sub}</small></td>`;
+    }).join('');
+    return `<tr><th scope="row"><a href="#" onclick="CR_MET='${k}';var b=document.querySelector('.tab-btn[data-tab=&quot;rankings&quot;]');if(b)b.click();return false;">${def.rot}</a></th>${cel}</tr>`;
   }).join('');
-  if(!cards) return '';
-  const leg = cons ? ' Dourado = Escova · verde-água = Spa.' : '';
+  // veredito da regua principal, em uma linha
+  // no celular o quadro rola de lado: abre mostrando o mes atual (o mais novo fica a direita)
+  setTimeout(()=>document.querySelectorAll('.cr-mapa-w').forEach(e=>{ e.scrollLeft = e.scrollWidth; }), 0);
+  const v = _crVeredito(_crSerie(TRINKS,'fat_dia'), CR_METRICAS.fat_dia);
+  const nomeU = UNIDADE_ATIVA==='consolidado' ? 'Escova + Spa' : (UNIDADE_ATIVA==='spa' ? 'FAST Spa' : 'FAST Escova');
   return `<div class="rs-secao">Crescimento · mês a mês desde a abertura</div>
-    <p class="rs-sub" style="margin:-4px 0 10px">Cada quadro é uma régua; a seta compara com o mês anterior (o mês de abertura fica de fora). Barra clara = mês em andamento.${leg}</p>
-    <div class="cr-mini-grid">${cards}</div>`;
+    <div class="rs-box"><h3>${nomeU}: estamos crescendo?</h3>
+    <p class="rs-sub" style="margin:4px 0 8px"><b>${v.txt}</b></p>
+    <div class="cr-mapa-w"><table class="cr-mapa"><thead><tr><th></th>${cab}</tr></thead><tbody>${corpo}</tbody></table></div>
+    <div class="rs-fonte" style="margin-top:8px">Em cima, o número do mês; embaixo, a variação contra o mês anterior. Verde = subiu 3% ou mais · vermelho = caiu 3% ou mais · sem cor = ficou parecido. O mês de abertura não entra na comparação; total de mês em andamento também não. Toque no nome do indicador para ver o gráfico na aba Rankings. No celular, arraste o quadro para o lado para ver os meses anteriores.</div></div>`;
 }
 function renderRankings(){
   try{ renderCrescimento(); }catch(e){ console.warn('crescimento', e); }
