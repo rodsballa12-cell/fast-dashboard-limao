@@ -245,6 +245,14 @@ extrato da Stone foi pedido 7 vezes. Agora:
   rode `python scripts/responder_conselho.py "<a resposta dele>"`. O sim vira
   **APROVADA** e o não vira **RECUSADA** no arquivo da decisão. Se ele comentou
   algo, vai em `--nota`. Se ele se refere a um Conselho que não é o último, use `--data`.
+- **A aba Escritório do Ritmo Fast também responde (16 e 17/12/2026).** O
+  Rodrigo pode dar sim ou não na aba Escritório do painel, pelo celular. A tarefa das
+  23h40 registra essas respostas nos arquivos de `docs/decisoes/` antes da sua
+  rodada (roteiro em `docs/rotinas/escritorio.md`). Se esta sessão tiver a
+  ferramenta do banco de Artifact, faça você mesmo o Passo 1 desse roteiro
+  **antes** de ler as decisões abertas; sem ela, siga só com o que está nos
+  arquivos. A página mostra quantas noites seguidas cada pedido voltou: pedido
+  na 3ª noite sem resposta precisa de outra forma, não do mesmo texto.
 - Decisão do Conselho **sem resposta por mais de 2 dias sai da fila sozinha**
   (`PRAZO_RESPOSTA_DIAS` em `decisoes_abertas.py`). O arquivo continua lá.
 - **Não ressuscite uma expirada por inércia.** Só traga de novo se o dia de hoje

@@ -75,6 +75,13 @@ defeito mais comum de qualidade (ex.: "Spa: nenhuma sumida chamada em 7 dias";
   (ajuste F3 aprovado pelo Rodrigo em 08/12/2026). De 04 a 07/12 foram 3 noites conferindo só parte dos grupos.
 - O recado vai para **a recepção daquela loja**, nunca para a Carollina.
 - Só vira `DECISÃO` se o mesmo grupo ficar 🔴 por 3 dias seguidos na mesma loja.
+- **Conversa de anúncio sem resposta (16/12/2026).** Leia o bloco `anuncio`
+  de cada loja em `data/recepcao_crm.json` (Passo 8 do roteiro). Se
+  `sem_resposta` for maior que zero, o parecer diz quantas, de qual loja e há
+  quantas horas espera a mais antiga. Na **2ª noite seguida** com conversa
+  esperando mais de 12 h na mesma loja, vira `DECISÃO` com o recado pronto para
+  a recepção daquela loja (o Rodrigo é quem manda). `anuncio: null` ou bloco
+  ausente é "sem dado": diga que a conferência não leu, nunca "zero".
 - **Resultado em reais quando houver:** cliente de "sumidas" ou "pacote
   acabando" que voltou depois da mensagem, com o valor da visita (Trinks).
 

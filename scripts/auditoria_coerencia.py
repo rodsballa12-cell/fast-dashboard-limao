@@ -1150,10 +1150,20 @@ def conferir_aniversarios(achados):
         achados.append(("aviso", "data/recepcao_crm.json ausente: a conferencia do CRM das recepcoes no WhatsApp ainda nao rodou no PC (docs/rotinas/recepcao_crm_whatsapp.md)."))
     else:
         try:
-            ult = max(json.loads(crm.read_text(encoding="utf-8")))
+            dados_crm = json.loads(crm.read_text(encoding="utf-8"))
+            ult = max(dados_crm)
             atraso = (_dt.date.today() - _dt.date.fromisoformat(ult)).days
             if atraso > 2:
                 achados.append(("aviso", f"conferencia do CRM das recepcoes parada: ultimo dia conferido {ult}."))
+            # Passo 8 (16/12/2026): conversa de anuncio sem resposta. O bloco
+            # `anuncio` pode ser null (sem dado), mas nao pode sumir a partir de 17/12.
+            if ult >= "2026-12-17":
+                sem_bloco = [l for l in ("escova", "spa")
+                             if "anuncio" not in ((dados_crm.get(ult) or {}).get(l) or {})]
+                if sem_bloco:
+                    achados.append(("aviso", f"recepcao_crm.json de {ult} sem o bloco `anuncio` em "
+                                    f"{', '.join(sem_bloco)}: o aviso de conversa de anuncio sem resposta "
+                                    "nao rodou (Passo 8 de docs/rotinas/recepcao_crm_whatsapp.md)."))
         except Exception:  # noqa: BLE001
             achados.append(("aviso", "data/recepcao_crm.json ilegivel."))
 

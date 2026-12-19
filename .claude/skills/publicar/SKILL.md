@@ -89,6 +89,13 @@ Artifact file_path=/tmp/painel.html
 **Não passe `favicon` nem `capabilities`** — republicação carrega os dois do
 que já está lá. Passar `favicon` de novo troca o ícone que o Rodrigo reconhece.
 
+**O banco do artefato não muda com a republicação (17/12/2026).** A aba
+Escritório lê os pedidos do Conselho e o squad do banco privado do Ritmo Fast
+(`escritorio_painel`, `escritorio_decisoes`, `escritorio_respostas`), e a aba de
+ações usa `acoes`. Republicar não apaga nem reescreve nada disso; quem alimenta é
+`docs/rotinas/escritorio.md`. Por isso a declaração `db` precisa continuar como
+está: nunca a tire nem passe `capabilities`.
+
 ### Passo 5 — dizer o que mudou, não que publicou
 
 "Publicado" não é informação. O que vale é o que ele vai ver de diferente:
