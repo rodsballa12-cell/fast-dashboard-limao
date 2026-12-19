@@ -12130,10 +12130,11 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     function fim(ok){ botao.textContent=ok?"Copiado":"Não copiou: selecione o texto"; setTimeout(function(){botao.textContent="Copiar";},2200); }
     try{ navigator.clipboard.writeText(texto).then(function(){fim(true);},function(){fim(false);}); }catch(e){ fim(false); }
   }
-  function abertas(){ return decisoes.filter(function(d){return (d.status==="pendente"||d.status==="expirada") && !respostas[d.id];}); }
+  function feita(id){var r=respostas[id]; return !!(r&&r.resposta!=="adiar");}
+  function abertas(){ return decisoes.filter(function(d){return (d.status==="pendente"||d.status==="expirada") && !feita(d.id);}); }
   function manchete(){
-    var pend=decisoes.filter(function(d){return d.status==="pendente"&&!respostas[d.id];}).length;
-    var exp=decisoes.filter(function(d){return d.status==="expirada"&&!respostas[d.id];}).length;
+    var pend=decisoes.filter(function(d){return d.status==="pendente"&&!feita(d.id);}).length;
+    var exp=decisoes.filter(function(d){return d.status==="expirada"&&!feita(d.id);}).length;
     var tot=0,sai=0,n=0;
     if(painel){ (painel.cargos||[]).forEach(function(c){tot+=c.total||0; sai+=c.saidas||0;}); n=(painel.dias||[]).length; }
     var partes=[pend===1?"1 pedido espera seu sim ou não":pend+" pedidos esperam seu sim ou não"];
@@ -12158,20 +12159,24 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   function desenhar_acoes(d,area,forcar){
     if(!forcar && respondido(d,area)) return;
     area.textContent="";
-    if(!db){ area.appendChild(el("div","esc-aviso","Aqui só dá para ler. Para responder, escreva no chat do Claude: \""+d.numero+" sim\" ou \""+d.numero+" não\", ou abra o painel pelo link do Claude.")); return; }
+    if(!db){
+      var l2=el("div","esc-acoes"), m2=el("div","esc-aviso","Aqui o GitHub não grava. Toque em Sim ou Não: a resposta é copiada. Cole no chat do Claude e envie.");
+      [["Sim, como proposto","sim","esc-b sim"],["Não","não","esc-b nao"],["Adiar para segunda","adiar","esc-b copiar"]].forEach(function(x){ var b=el("button",x[2],x[0]); b.type="button"; b.onclick=function(){ var tx="Decisão "+d.numero+" ("+dm(d.data)+"): "+x[1]; try{ navigator.clipboard.writeText(tx).then(function(){m2.textContent="Copiado: \""+tx+"\". Cole no chat do Claude e envie.";},function(){m2.textContent="Não copiou. Escreva no chat: "+tx;}); }catch(e){ m2.textContent="Não copiou. Escreva no chat: "+tx; } }; l2.appendChild(b); });
+      area.append(l2,m2); return;
+    }
     var linha=el("div","esc-acoes");
     var nota=el("input","esc-nota"); nota.placeholder="Observação (opcional)"; nota.maxLength=300;
-    var s=el("button","esc-b sim","Sim"), n=el("button","esc-b nao","Não"); s.type=n.type="button";
+    var s=el("button","esc-b sim","Sim, como proposto"), n=el("button","esc-b nao","Não"), a=el("button","esc-b copiar","Adiar para segunda"); s.type=n.type=a.type="button";
     var msg=el("div","esc-aviso");
     function grava(resp){
-      if(salvando[d.id]) return; salvando[d.id]=true; s.disabled=n.disabled=true; msg.textContent="Guardando…";
+      if(salvando[d.id]) return; salvando[d.id]=true; s.disabled=n.disabled=a.disabled=true; msg.textContent="Guardando…";
       var dados={id:d.id,resposta:resp,nota:nota.value.trim().slice(0,300),em:new Date().toISOString(),aplicada:false,pergunta:d.pergunta};
-      db.doc("escritorio_respostas/"+d.id).set(dados).then(function(){ respostas[d.id]=dados; manchete(); respondido(d,area); })
-        .catch(function(){ msg.textContent="Não guardou. Tente de novo ou responda no chat."; s.disabled=n.disabled=false; })
+      db.doc("escritorio_respostas/"+d.id).set(dados).then(function(){ respostas[d.id]=dados; manchete(); chips(); lista_dec(); })
+        .catch(function(){ msg.textContent="Não guardou. Tente de novo ou responda no chat."; s.disabled=n.disabled=a.disabled=false; })
         .then(function(){ salvando[d.id]=false; });
     }
-    s.onclick=function(){grava("sim");}; n.onclick=function(){grava("não");};
-    linha.append(s,n,nota); area.append(linha,msg);
+    s.onclick=function(){grava("sim");}; n.onclick=function(){grava("não");}; a.onclick=function(){grava("adiar");};
+    linha.append(s,n,a,nota); area.append(linha,msg);
   }
   function cartao(d){
     var c=el("div","esc-cartao "+d.status);
@@ -12197,12 +12202,17 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   function lista_dec(){
     var box=$("esc-decisoes"); box.textContent="";
     var vis=decisoes.filter(function(d){return filtro==="todos"||(d.destino||"outros")===filtro;});
-    if(!vis.length){ box.append(el("p","esc-vazio","Nada aqui.")); return; }
+    /* respondido (sim/não) sai das listas; adiar continua aberto */
+    var feitas=vis.filter(function(d){var r=respostas[d.id]; return r&&r.resposta!=="adiar"&&(d.status==="pendente"||d.status==="expirada");});
+    vis=vis.filter(function(d){return feitas.indexOf(d)<0;});
+    if(!vis.length&&!feitas.length){ box.append(el("p","esc-vazio","Nada aqui.")); return; }
+    if(!vis.length) box.append(el("p","esc-vazio","Nada esperando você."));
     ORDEM.forEach(function(st){
       var g=vis.filter(function(d){return d.status===st;}); if(!g.length) return;
       if(st==="pendente"){ box.append(el("div","esc-grupo",GRUPO[st]+" ("+g.length+")")); g.forEach(function(d){box.append(cartao(d));}); }
       else { var det=el("details","esc-mais"); det.append(el("summary",null,GRUPO[st]+" ("+g.length+")")); g.forEach(function(d){det.append(cartao(d));}); box.append(det); }
     });
+    if(feitas.length){ var dt=el("details","esc-mais"); dt.append(el("summary",null,"Você respondeu ("+feitas.length+"): saíram da fila e entram no registro à noite")); feitas.forEach(function(d){dt.append(cartao(d));}); box.append(dt); }
   }
   function grade(){
     var t=$("esc-grade"); t.textContent="";
