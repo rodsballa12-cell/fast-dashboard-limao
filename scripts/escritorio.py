@@ -338,6 +338,9 @@ def aplicar(caminho: str, simular: bool) -> int:
             erro = 1
             continue
         resp = _sem_acento(str(r.get("resposta", "")).lower())
+        if resp == "adiar":
+            print(f"   adiada por ele, segue em aberto: {rid}")
+            continue
         if resp not in ("sim", "nao"):
             print(f"   resposta estranha para {rid}: {r.get('resposta')!r}, não mexi")
             erro = 1

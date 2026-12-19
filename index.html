@@ -12164,22 +12164,22 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     area.textContent="";
     if(!db){
       var l2=el("div","esc-acoes"), m2=el("div","esc-aviso","Aqui o GitHub não grava. Toque em Sim ou Não: a resposta é copiada. Cole no chat do Claude e envie.");
-      [["Sim","sim","esc-b sim"],["Não","não","esc-b nao"]].forEach(function(x){ var b=el("button",x[2],x[0]); b.type="button"; b.onclick=function(){ var tx="Decisão "+d.numero+" ("+dm(d.data)+"): "+x[1]; try{ navigator.clipboard.writeText(tx).then(function(){m2.textContent="Copiado: \""+tx+"\". Cole no chat do Claude e envie.";},function(){m2.textContent="Não copiou. Escreva no chat: "+tx;}); }catch(e){ m2.textContent="Não copiou. Escreva no chat: "+tx; } }; l2.appendChild(b); });
+      [["Sim, como proposto","sim","esc-b sim"],["Não","não","esc-b nao"],["Adiar para segunda","adiar","esc-b copiar"]].forEach(function(x){ var b=el("button",x[2],x[0]); b.type="button"; b.onclick=function(){ var tx="Decisão "+d.numero+" ("+dm(d.data)+"): "+x[1]; try{ navigator.clipboard.writeText(tx).then(function(){m2.textContent="Copiado: \""+tx+"\". Cole no chat do Claude e envie.";},function(){m2.textContent="Não copiou. Escreva no chat: "+tx;}); }catch(e){ m2.textContent="Não copiou. Escreva no chat: "+tx; } }; l2.appendChild(b); });
       area.append(l2,m2); return;
     }
     var linha=el("div","esc-acoes");
     var nota=el("input","esc-nota"); nota.placeholder="Observação (opcional)"; nota.maxLength=300;
-    var s=el("button","esc-b sim","Sim"), n=el("button","esc-b nao","Não"); s.type=n.type="button";
+    var s=el("button","esc-b sim","Sim, como proposto"), n=el("button","esc-b nao","Não"), a=el("button","esc-b copiar","Adiar para segunda"); s.type=n.type=a.type="button";
     var msg=el("div","esc-aviso");
     function grava(resp){
-      if(salvando[d.id]) return; salvando[d.id]=true; s.disabled=n.disabled=true; msg.textContent="Guardando…";
+      if(salvando[d.id]) return; salvando[d.id]=true; s.disabled=n.disabled=a.disabled=true; msg.textContent="Guardando…";
       var dados={id:d.id,resposta:resp,nota:nota.value.trim().slice(0,300),em:new Date().toISOString(),aplicada:false,pergunta:d.pergunta};
       db.doc("escritorio_respostas/"+d.id).set(dados).then(function(){ respostas[d.id]=dados; manchete(); respondido(d,area); })
-        .catch(function(){ msg.textContent="Não guardou. Tente de novo ou responda no chat."; s.disabled=n.disabled=false; })
+        .catch(function(){ msg.textContent="Não guardou. Tente de novo ou responda no chat."; s.disabled=n.disabled=a.disabled=false; })
         .then(function(){ salvando[d.id]=false; });
     }
-    s.onclick=function(){grava("sim");}; n.onclick=function(){grava("não");};
-    linha.append(s,n,nota); area.append(linha,msg);
+    s.onclick=function(){grava("sim");}; n.onclick=function(){grava("não");}; a.onclick=function(){grava("adiar");};
+    linha.append(s,n,a,nota); area.append(linha,msg);
   }
   function cartao(d){
     var c=el("div","esc-cartao "+d.status);
