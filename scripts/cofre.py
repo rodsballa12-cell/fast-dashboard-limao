@@ -47,6 +47,8 @@ PAINEL = [
     "data/xp_pix_entradas.json",
     # Posição do Limão no ranking da franqueadora (ranking_franquia.py). 15/12/2026.
     "data/ranking_franquia.json",
+    # Aba Escritório (pedidos do Conselho e squad, so leitura no GitHub Pages) -- escritorio.py exportar. 19/12/2026.
+    "data/escritorio.json",
 ]
 CACHE = [f"data/{u}{n}" for u in ("", "spa/") for n in (
     "clientes_detalhes.json", "clientes_lista_cache.json", "recepcao_ontem.json", "recepcao_resgate.json", "recepcao_retoque.json", "pessoas_resumo.json", "agend_detail_cache.json",

@@ -12118,7 +12118,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
    (docs/rotinas/escritorio.md), nunca por este código. Sem banco (GitHub Pages),
    o botão da aba continua escondido. */
 (function(){
-  if(!(window.claude&&typeof window.claude.use==='function')) return;
+  var TEM_CLAUDE=!!(window.claude&&typeof window.claude.use==='function'); /* sem Claude (GitHub Pages): so leitura, via data/escritorio.json.enc */
   var $=function(s){return document.getElementById(s);};
   function el(tag,cls,text){var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=String(text); return e;}
   var ORDEM=["pendente","expirada","aprovada","recusada","executada","superada"];
@@ -12162,6 +12162,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   function desenhar_acoes(d,area,forcar){
     if(!forcar && respondido(d,area)) return;
     area.textContent="";
+    if(!db){ area.appendChild(el("div","esc-aviso","Aqui só dá para ler. Para responder, escreva no chat do Claude: \""+d.numero+" sim\" ou \""+d.numero+" não\", ou abra o painel pelo link do Claude.")); return; }
     var linha=el("div","esc-acoes");
     var nota=el("input","esc-nota"); nota.placeholder="Observação (opcional)"; nota.maxLength=300;
     var s=el("button","esc-b sim","Sim"), n=el("button","esc-b nao","Não"); s.type=n.type="button";
@@ -12229,10 +12230,22 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     });
     t.append(tb);
   }
-  function rodape(){ if(painel&&painel.gerado_em) $("esc-rodape").textContent="Atualizado em "+painel.gerado_em+" (horário de Brasília). Fontes: atas da madrugada e decisões do Conselho. Só aparece aqui no Claude; a versão do GitHub não mostra esta aba."; }
+  function rodape(){ if(painel&&painel.gerado_em) $("esc-rodape").textContent="Atualizado em "+painel.gerado_em+" (horário de Brasília). Fontes: atas da madrugada e decisões do Conselho. "+(db?"Aqui você responde Sim ou Não.":"Versão só para leitura: a resposta é pelo chat ou pelo painel no Claude.")+""; }
   function tudo(){ manchete(); chips(); lista_dec(); grade(); rodape(); }
 
   var timer=setTimeout(function(){ if(!painel&&!decisoes.length&&$("esc-manchete")) $("esc-manchete").textContent="Não consegui carregar o Escritório agora. Abra de novo em instantes."; },10000);
+  function estatico(){
+    var f=window.fastFetchDados||window.fetch.bind(window);
+    f('data/escritorio.json').then(function(r){ if(!r.ok) throw new Error('sem arquivo'); return r.json(); }).then(function(j){
+      painel=j.painel?Object.assign({},j.painel,{gerado_em:j.gerado_em}):null;
+      decisoes=(j.decisoes||[]).filter(function(x){return x.id&&x.pergunta;});
+      decisoes.sort(function(a,b){return ORDEM.indexOf(a.status)-ORDEM.indexOf(b.status)||(a.data<b.data?1:a.data>b.data?-1:0)||(a.numero-b.numero);});
+      clearTimeout(timer);
+      var btn=document.querySelector('.tab-btn[data-tab="escritorio"]'); if(btn) btn.style.display='';
+      tudo();
+    }).catch(function(){ clearTimeout(timer); });
+  }
+  if(!TEM_CLAUDE){ estatico(); return; }
   window.claude.use('db').then(function(d){
     db=d; if(!db){ clearTimeout(timer); return; }
     var btn=document.querySelector('.tab-btn[data-tab="escritorio"]'); if(btn) btn.style.display='';

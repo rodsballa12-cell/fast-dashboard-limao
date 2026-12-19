@@ -86,3 +86,19 @@ parte do painel.
 - Nunca grave resposta no lugar dele. Só o que está em `escritorio_respostas`
   com o id de uma decisão que existe conta.
 - Se não tiver a ferramenta do banco do Ritmo Fast, diga isso numa linha e pare.
+
+## Cópia só de leitura no GitHub Pages (19/12/2026)
+
+Decisão do Rodrigo, 19/12/2026 ("pode criptografar e levar pro GitHub"): a aba
+Escritório também aparece em https://rodsballa12-cell.github.io/fast-dashboard-limao/,
+**somente para ler** (o GitHub não tem banco, então Sim/Não não grava ali; a
+resposta é pelo chat ou pelo link do Claude). Isto **revoga, só para este caso,**
+a regra "nada disso vai para o git" acima: o que vai ao repositório é
+`data/escritorio.json.enc`, criptografado com a senha do painel
+(`scripts/cofre.py`, lista `PAINEL`). O texto claro `data/escritorio.json` está no
+`.gitignore` e a trava do commit o recusa.
+
+Gerar: `python scripts/escritorio.py exportar data/escritorio.json`, depois
+`python scripts/cofre.py fechar data/escritorio.json` e `git add data/escritorio.json.enc`
+(nunca o `.json`). O `conselho_sync.yml` faz isso a cada briefing do Conselho. Se
+o painel do GitHub mostrar o Escritório velho, rode esses dois comandos.

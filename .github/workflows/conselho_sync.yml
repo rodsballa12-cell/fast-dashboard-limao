@@ -113,6 +113,14 @@ jobs:
           python scripts/decisoes_abertas.py || true
           git add data/decisoes.json 2>/dev/null || true
 
+          # Aba Escritorio do GitHub Pages (so leitura, 19/12/2026): o texto claro
+          # tem nome de cliente e fica FORA do git; so o .enc entra.
+          if python scripts/escritorio.py exportar data/escritorio.json >/dev/null && python scripts/cofre.py fechar data/escritorio.json; then
+            git add data/escritorio.json.enc
+          else
+            echo "::warning::Escritorio nao foi atualizado no GitHub Pages (exportar ou cofre falhou)."
+          fi
+
           {
             printf 'conselho %s: sincroniza dashboard (auto)\n\n' "$data"
             printf 'Aplicado pelo workflow conselho_sync.yml a partir de %s.\n' "$origem"
