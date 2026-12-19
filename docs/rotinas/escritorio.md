@@ -102,3 +102,11 @@ Gerar: `python scripts/escritorio.py exportar data/escritorio.json`, depois
 `python scripts/cofre.py fechar data/escritorio.json` e `git add data/escritorio.json.enc`
 (nunca o `.json`). O `conselho_sync.yml` faz isso a cada briefing do Conselho. Se
 o painel do GitHub mostrar o Escritório velho, rode esses dois comandos.
+
+## Respostas viram memória (19/12/2026)
+
+Ordem do Rodrigo: "armazene as respostas e alimente todas as memórias". Cada resposta
+aplicada por `escritorio.py aplicar` (Sim, Não ou Adiar, com a nota) também entra como
+linha em `ENTRADA_DO_RODRIGO.md` do vault (só no PC; na nuvem o script avisa e a linha
+é gravada no PC). Resposta colada no chat vinda da aba do GitHub: quem estiver na
+conversa grava a linha na hora, na ENTRADA e em `Memoria_Agentes/diretor-marketing.md`.

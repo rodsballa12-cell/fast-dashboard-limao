@@ -324,6 +324,27 @@ def exportar(caminho: str) -> dict:
     return dados
 
 
+ENTRADA = Path.home() / "OneDrive/Documentos/Obsidian Vault/Cerebro_Claude/02-PROJETOS/Franquia_FAST_Limao/78_OpenSquad/saidas/conteudo-fast-limao/ENTRADA_DO_RODRIGO.md"
+
+
+def _para_memoria(r: dict, rid: str, resp: str, nota: str, simular: bool) -> None:
+    """Resposta dele na aba vira linha na ENTRADA_DO_RODRIGO.md (memória do squad, no vault).
+    Só no PC: se o arquivo não existe (nuvem), avisa e segue. Não repete a mesma decisão+resposta."""
+    pergunta = _limpo(str(r.get("pergunta") or rid), 160)
+    marca = f"aba Escritório · {rid} · {resp}"
+    if not ENTRADA.exists():
+        print("   (memória do squad fora do alcance aqui: registre a linha no PC)")
+        return
+    if marca in ENTRADA.read_text(encoding="utf-8"):
+        return
+    linha = (f'\n- REGISTRADO · {hoje_brt():%Y-%m-%d} · "{resp}" (à pergunta "{pergunta}")'
+             f'{" · nota: " + nota if nota else ""} · fonte: {marca} · '
+             f'afeta: diretor-marketing, gabriela-gerencia, vera-veredito · registrado por escritorio.py aplicar\n')
+    if not simular:
+        with ENTRADA.open("a", encoding="utf-8") as f:
+            f.write(linha)
+
+
 def aplicar(caminho: str, simular: bool) -> int:
     respostas = json.loads(Path(caminho).read_text(encoding="utf-8"))
     if isinstance(respostas, dict):
@@ -340,6 +361,7 @@ def aplicar(caminho: str, simular: bool) -> int:
         resp = _sem_acento(str(r.get("resposta", "")).lower())
         if resp == "adiar":
             print(f"   adiada por ele, segue em aberto: {rid}")
+            _para_memoria(r, rid, "adiar", str(r.get("nota") or "").strip()[:300], simular)
             continue
         if resp not in ("sim", "nao"):
             print(f"   resposta estranha para {rid}: {r.get('resposta')!r}, não mexi")
@@ -354,6 +376,7 @@ def aplicar(caminho: str, simular: bool) -> int:
             pass
         nota = (nota + " " if nota else "") + f"(respondida na aba Escritório{quando})"
         print(registrar(f, resp == "sim", nota, simular))
+        _para_memoria(r, rid, resp, str(r.get("nota") or "").strip()[:300], simular)
     return erro
 
 
