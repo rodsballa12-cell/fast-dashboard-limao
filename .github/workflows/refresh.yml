@@ -293,6 +293,19 @@ jobs:
         continue-on-error: true
         run: python scripts/comissao_quinzena.py --gravar
 
+      # Numeros de HOJE para o widget "Lojas Fast" do iPhone (16/12/2026).
+      # ~15 numeros por loja (vendas, atendimentos, meta, ritmo), sem nome de
+      # ninguem, num gist SECRETO. Nada entra no repositorio. Sem os Secrets
+      # GIST_TOKEN e GIST_ID o passo so avisa. Roda com o cofre aberto.
+      - name: Ritmo de hoje para o widget (gist secreto)
+        id: ritmo_gist
+        if: steps.recency.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+        run: python scripts/ritmo_gist.py
+
       - name: Fechar cofre (criptografa antes do commit)
         env:
           FAST_COFRE_CHAVE: ${{ secrets.FAST_COFRE_CHAVE }}
