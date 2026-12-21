@@ -5,7 +5,7 @@
   python scripts/lift_gerar.py --senha X  -> troca a senha da equipe na hora, direto na planilha (nao precisa de push)
   python scripts/lift_gerar.py            -> usa .cofre/chaves.env
 Precisa em .cofre/chaves.env (nunca no git, nunca no chat):
-  FAST_LIFT_SENHA   senha curta da equipe (conferida pela planilha, com bloqueio por erros)
+  FAST_LIFT_SENHA   senha da equipe (conferida pela planilha, com bloqueio por erros); abre tudo, inclusive a lista de clientes
   FAST_LIFT_DONO    senha do dono (abre o painel do dono: ?dono)
   FAST_LIFT_SYNC_TOKEN, FAST_LIFT_SYNC_TOKEN_DONO, FAST_LIFT_SYNC_URL  (endereco /exec da planilha)
 O que vai ao GitHub: so lift.html, lift-app.js, lift-shim.js e data/lift_*.json.enc (cifrados).
@@ -63,7 +63,8 @@ def senha_equipe(nova):
     if len(nova) < 8:
         print("A senha da equipe precisa de 8 caracteres ou mais."); return 1
     e = env()
-    corpo = {"token": e["FAST_LIFT_SYNC_TOKEN_DONO"], "definir": {"senha": nova, "cfg": cfg_time(e)}}
+    # Rodrigo, 21/12/2026: um acesso so; a senha da equipe ve e edita tudo, como o dono
+    corpo = {"token": e["FAST_LIFT_SYNC_TOKEN_DONO"], "definir": {"senha": nova, "cfg": {**cfg_time(e), "dono": True, "token": e["FAST_LIFT_SYNC_TOKEN_DONO"]}}}
     req = urllib.request.Request(e["FAST_LIFT_SYNC_URL"], json.dumps(corpo).encode(), {"Content-Type": "text/plain;charset=utf-8"})
     r = json.load(urllib.request.urlopen(req, timeout=60))
     if not r.get("ok"):
