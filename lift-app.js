@@ -60,25 +60,31 @@ $('salvar').addEventListener('click',async function(){
 // Fechamento (só aparece se a leitura for permitida)
 var ULT=[];
 function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+var DIA_SEL='';
+function nomeDia(d){try{return new Date(d+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'})}catch(e){return d}}
 async function carregar(dia){
   try{
     var us=await dbRef.collection('atendimentos').get();
-    var L=[];
-    for(var i=0;i<us.docs.length;i++){var s2=await dbRef.collection('atendimentos/'+us.docs[i].id+'/itens').where('dia','==',dia).get();s2.docs.forEach(function(d){var x=Object.assign({},d.data());x.id=d.id;L.push(x)})}
-    if(!L.length&&!us.docs.length)throw new Error('vazio');
+    var T=[];
+    for(var i=0;i<us.docs.length;i++){var s2=await dbRef.collection('atendimentos/'+us.docs[i].id+'/itens').get();s2.docs.forEach(function(d){var x=Object.assign({},d.data());x.id=d.id;T.push(x)})}
+    var cont={};T.forEach(function(x){if(x.dia)cont[x.dia]=(cont[x.dia]||0)+1});
+    var dias=Object.keys(cont).sort().reverse();
+    if(!dia||!cont[dia])dia=dias[0]||diaSP();DIA_SEL=dia;
+    $('dias').innerHTML=dias.length?dias.map(function(d){return '<button data-d="'+esc(d)+'"'+(d===dia?' class="on"':'')+'>'+esc(nomeDia(d))+'<b>'+cont[d]+'</b></button>'}).join(''):'<div class="vazio">Nenhum atendimento ainda.</div>';
+    $('dias').querySelectorAll('[data-d]').forEach(function(b){b.addEventListener('click',function(){carregar(b.getAttribute('data-d'))})});
+    var L=T.filter(function(x){return x.dia===dia});
     L.sort(function(a,b){return a.criadoEm<b.criadoEm?-1:1});
     var fs=await dbRef.collection('fila').where('dia','==',dia).get();var FM={};fs.docs.forEach(function(d){FM[d.id]=Object.assign({},d.data())});
     L.forEach(function(x){var f=FM[x.id]||{};x.status=f.status||'';x.atendidoPor=f.atendidoPor||'';x.profissional=f.atendidoPor||x.profissional||''});
-    ULT=L;$('fech').style.display='block';
+    ULT=L;
     var tot=0,porF={Gratis:0,Pix:0,Dinheiro:0};L.forEach(function(x){tot+=x.valor||0;porF[x.pagamento]=(porF[x.pagamento]||0)+(x.valor||0)});
     $('res').innerHTML='<div><b>'+L.length+'</b><span>atendimentos</span></div><div><b>'+brl(porF.Pix||0)+'</b><span>no Pix</span></div><div><b>'+brl(porF.Dinheiro||0)+'</b><span>em dinheiro</span></div>';
     var h='<table><tr><th>Hora</th><th>Cliente</th><th>Serviço</th><th>Pago</th></tr>';
     L.forEach(function(x){var hr=new Date(x.criadoEm).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
-      h+='<tr><td>'+esc(hr)+'</td><td>'+esc(x.nome)+'<br><span style="color:#5b6264">'+esc(x.vinculo)+' · '+esc(x.status==='atendido'?('atendido por '+x.profissional):(x.status==='ausente'?'não veio':'aguardando'))+'</span></td><td>'+esc(x.servico)+'</td><td>'+esc(x.pagamento)+(x.pagamento==='Gratis'?'':'<br>'+brl(x.valor||0))+(x.pagador?'<br><span style="color:#5b6264">por '+esc(x.pagador)+'</span>':'')+'</td></tr>'});
+      h+='<tr><td>'+esc(hr)+'</td><td>'+esc(x.nome)+(x.whatsapp?'<br>'+esc(x.whatsapp.replace(/^(\d{2})(\d{5})(\d{4})$/,'($1) $2-$3')):'')+'<br><span style="color:#5b6264">'+esc(x.vinculo)+' · '+esc(x.status==='atendido'?('atendido por '+x.profissional):(x.status==='ausente'?'não veio':'aguardando'))+'</span></td><td>'+esc(x.servico)+'</td><td>'+esc(x.pagamento)+(x.pagamento==='Gratis'?'':'<br>'+brl(x.valor||0))+(x.pagador?'<br><span style="color:#5b6264">por '+esc(x.pagador)+'</span>':'')+'</td></tr>'});
     $('lista').innerHTML=L.length?h+'</table>':'<div class="nota">Nenhum atendimento nesta data.</div>';
-  }catch(e){/* sem permissão de leitura: quem atende não vê a lista */}
+  }catch(e){$('dias').innerHTML='<div class="vazio">Não consegui carregar. Toque em 3 · Lista de novo.</div>'}
 }
-$('ver').addEventListener('click',function(){carregar($('dia').value.trim()||diaSP())});
 $('copiar').addEventListener('click',async function(){
   var t=ULT.map(function(x){var hr=new Date(x.criadoEm).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
     return [x.dia,hr,x.nome,x.whatsapp,x.vinculo,x.servico,x.pagamento,x.valor,x.pagador||'',x.profissional,x.status||''].join('\t')}).join('\n');
@@ -98,8 +104,8 @@ $('ate').addEventListener('change',function(){ATE=$('ate').value;$('ate').style.
 async function gravarProf(L){try{await dbRef.doc('config/profissionais').set({lista:L});$('admMsg').textContent='Lista salva.'}catch(e){$('admMsg').textContent='Não salvou: só o dono da página pode cadastrar profissionais.'}}
 $('admAbrir').addEventListener('click',function(){var b=$('admBox');b.style.display=b.style.display==='none'?'block':'none'});
 $('admAdd').addEventListener('click',function(){var n=$('admNome').value.trim().replace(/\s+/g,' ');if(n.length<3)return;if(PROF.some(function(p){return p.nome===n})){$('admNome').value='';return}gravarProf(PROF.concat([{nome:n,apelido:'',unidade:''}]));$('admNome').value=''});
-function aba(q){var f=q==='fila';$('vCad').style.display=f?'none':'block';$('vFila').style.display=f?'block':'none';$('tCad').classList.toggle('on',!f);$('tFila').classList.toggle('on',f);if(f)desenharFila()}
-$('tCad').addEventListener('click',function(){aba('cad')});$('tFila').addEventListener('click',function(){aba('fila')});
+function aba(q){var f=q==='fila',l=q==='lista';$('vCad').style.display=f||l?'none':'block';$('vFila').style.display=f?'block':'none';$('vLista').style.display=l?'block':'none';$('tCad').classList.toggle('on',!f&&!l);$('tFila').classList.toggle('on',f);$('tLista').classList.toggle('on',l);if(f)desenharFila();if(l)carregar(DIA_SEL)}
+$('tCad').addEventListener('click',function(){aba('cad')});$('tFila').addEventListener('click',function(){aba('fila')});$('tLista').addEventListener('click',function(){aba('lista')});
 $('chips').querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){FILTRO=b.getAttribute('data-f');$('chips').querySelectorAll('button').forEach(function(c){c.classList.toggle('on',c===b)});desenharFila()})});
 function minutos(iso){return Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/60000))}
 function hora(iso){return new Date(iso).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})}
@@ -184,6 +190,6 @@ pintar();showCont();
   try{dbRef=await claude.use('db')}catch(e){dbRef=null}
   if(!dbRef){msg('Registro indisponível. Abra a página de novo, já com a conta Claude.','er');return}
   try{dbRef.doc('config/acesso').onSnapshot(function(s){ACESSO=s.exists?Object.assign({},s.data()):null;aplicarGate()},function(){})}catch(e){}
-  $('dia').value=diaSP();carregar(diaSP());inscrever();carregarCli();
+  inscrever();carregarCli();
 })();
 })();

@@ -49,13 +49,14 @@ td{padding:8px;border-bottom:1px solid #eee;vertical-align:top}
 .row button{font:inherit;font-weight:700;padding:10px 12px;border:1.5px solid #000;background:#fff;border-radius:10px;cursor:pointer}
 .nota{font-size:11px;color:var(--cz);margin-top:8px;line-height:1.4}
 
-.abas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.abas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 12px}
 .abas button{font:inherit;font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:.05em;padding:13px;border:1.5px solid #000;border-radius:12px;background:#fff;color:#000;cursor:pointer}
 .abas button.on{background:#000;color:var(--am)}
 .abas b{display:inline-block;min-width:22px;padding:1px 6px;margin-left:6px;border-radius:20px;background:var(--am);color:#000;font-size:12px}
 .chips{display:flex;gap:8px;margin:10px 0}
 .chips button{flex:1;font:inherit;font-weight:700;font-size:13px;padding:10px 4px;border:1.5px solid #cfd3d3;border-radius:20px;background:#fff;cursor:pointer}
 .chips button.on{background:var(--am);border-color:#000}
+#dias{flex-wrap:wrap}#dias button{flex:0 0 auto;padding:10px 14px}#dias b{margin-left:6px}
 .ate{display:flex;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;border-left:6px solid var(--am)}
 .ate label{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--cz);white-space:nowrap}
 .ate select{flex:1;font:inherit;font-size:15px;font-weight:700;padding:10px;border:1.5px solid #cfd3d3;border-radius:10px;background:#fff}
@@ -95,7 +96,7 @@ body.trava main>*:not(#gate){display:none!important}
 <h1>Atendimento na Lift</h1>
 <p class="sub">Cadastro rápido e forma de pagamento. Um atendimento por vez.</p>
 <div class="ate"><label for="ate">Profissional</label><select id="ate"><option value="">Escolha o seu nome</option></select></div>
-<div class="abas"><button id="tCad" class="on">1 · Cadastro</button><button id="tFila">2 · Fila<b id="nFila">0</b></button></div>
+<div class="abas"><button id="tCad" class="on">1 · Cadastro</button><button id="tFila">2 · Fila<b id="nFila">0</b></button><button id="tLista">3 · Lista</button></div>
 <div id="vCad">
 <div class="card" id="form">
   <label class="l" for="nome">Nome</label>
@@ -117,14 +118,15 @@ body.trava main>*:not(#gate){display:none!important}
   <div class="cont" id="cont"></div>
 </div>
 
-<div class="fech" id="fech" style="display:none">
-  <h2>Fechamento do dia</h2>
-  <div class="row"><input id="dia" type="text" inputmode="numeric" placeholder="AAAA-MM-DD"><button id="ver">Ver</button><button id="copiar">Copiar lista</button></div>
+</div>
+<div id="vLista" style="display:none"><div class="fech" id="fech" style="margin-top:0">
+  <h2>Atendimentos por dia</h2>
+  <div class="nota" style="margin:0 0 4px">Toque no dia para ver a lista.</div>
+  <div class="chips" id="dias"><div class="vazio">Carregando...</div></div>
   <div class="res" id="res"></div>
   <div id="lista"></div>
-  <div class="nota">Esta lista só aparece para quem é editor ou dono da página. Quem atende não vê os cadastros.</div>
-</div>
-</div>
+  <div class="row" style="margin-top:10px"><button id="copiar">Copiar lista</button></div>
+</div></div>
 <div id="vFila" style="display:none">
   <div class="chips" id="chips"><button data-f="todos" class="on">Todos</button><button data-f="Quick Massage">Quick</button><button data-f="Escova">Escova</button></div>
   <div id="aguard"></div>
