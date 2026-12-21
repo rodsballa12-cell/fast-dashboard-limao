@@ -1,6 +1,12 @@
 
 (function(){
-var PRECO={"Quick Massage":50,"Escova":70};
+// Eventos e precos (Rodrigo, 21/12/2026). Todo zero = cortesia: so aceita Gratis. Evento novo: acrescente aqui.
+var EVENTOS=[{nome:"Lift",precos:{"Quick Massage":50,"Escova":70}},{nome:"TBF",precos:{"Quick Massage":0,"Escova":0}}];
+var EVT='';try{EVT=localStorage.getItem('evt_sel')||''}catch(e){}
+function evento(){return EVENTOS.filter(function(x){return x.nome===EVT})[0]}
+function cortesiaDe(x){return !Object.keys(x.precos).some(function(k){return x.precos[k]>0})}
+function cortesia(){var e=evento();return !!e&&cortesiaDe(e)}
+var PRECO={};
 var S={vinculo:"",servico:"",pagamento:""};
 var $=function(i){return document.getElementById(i)};
 var dbRef=null,uid="";
@@ -14,6 +20,11 @@ function porLoja(){var m=meuServico();FILTRO=m||'todos';S.servico=m;$('chips').s
   $('chips').querySelectorAll('button').forEach(function(c){c.classList.toggle('on',c.getAttribute('data-f')===FILTRO)});
   pintar();desenharFila()}
 function pintar(){
+  var ev=evento();PRECO=ev?ev.precos:{};
+  if(cortesia())S.pagamento="Gratis";
+  document.querySelectorAll('[data-k="pagamento"] button').forEach(function(b){b.style.display=cortesia()&&b.getAttribute('data-v')!=="Gratis"?'none':''});
+  $('pQuick').textContent='10 min · '+(!ev?'escolha o evento':PRECO["Quick Massage"]?brl(PRECO["Quick Massage"]):'cortesia');
+  $('pEscova').textContent=!ev?'escolha o evento':PRECO["Escova"]?brl(PRECO["Escova"]):'cortesia';
   document.querySelectorAll('.seg').forEach(function(g){var k=g.getAttribute('data-k');g.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',S[k]===b.getAttribute('data-v'))})});
   $('valor').textContent=brl(valor());
   $('pagadorBox').style.display=S.pagamento==="Pix"?"block":"none";
@@ -31,6 +42,7 @@ $('salvar').addEventListener('click',async function(){
   if(zap.length!==11||zap.charAt(2)!=='9')return msg('WhatsApp incompleto: faltam números. Celular tem 11 (DDD + 9 + número). Hoje digitou '+zap.length+'.','er');
   if(!S.vinculo)return msg('Escolha quem é: cliente ou equipe do local.','er');
   if(!S.servico)return msg('Escolha o serviço.','er');
+  if(!evento()){$('evt').focus();window.scrollTo({top:0,behavior:'smooth'});return msg('Escolha o evento no topo da página.','er')}
   if(!S.pagamento)return msg('Escolha a forma de pagamento.','er');
   if(!ATE){$('ate').focus();$('ate').style.borderColor='#b3261e';window.scrollTo({top:0,behavior:'smooth'});return msg(PROF.length?'Escolha a profissional no topo da página. Sem isso a comissão não fecha.':'Nenhuma profissional cadastrada ainda. Avise o Rodrigo.','er')}
   if(!$('aceite').checked)return msg('Confirme o aceite de contato.','er');
@@ -39,7 +51,7 @@ $('salvar').addEventListener('click',async function(){
   var btn=$('salvar');btn.disabled=true;msg('Salvando...');
   var agora=new Date();
   var id='a'+agora.getTime().toString(36)+Math.random().toString(36).slice(2,7);
-  var dados={nome:nome,whatsapp:zap,vinculo:S.vinculo,servico:S.servico,pagamento:S.pagamento,valor:valor(),
+  var dados={evento:EVT,nome:nome,whatsapp:zap,vinculo:S.vinculo,servico:S.servico,pagamento:S.pagamento,valor:valor(),
     pagador:S.pagamento==="Pix"?$('pagador').value.trim():"",profissional:ATE,aceite:true,
     criadoEm:agora.toISOString(),dia:diaSP(),uid:uid};
   try{
@@ -48,7 +60,7 @@ $('salvar').addEventListener('click',async function(){
     indexar(dados);nomesLista();dica(null);
     var pn=nome.split(/\s+/);var curto=pn[0]+(pn.length>1?' '+pn[pn.length-1].charAt(0)+'.':'');
     var aguardando=FILA.filter(function(x){return x.status==='aguardando'&&x.servico===S.servico}).length+1;
-    await tempo(dbRef.doc('fila/'+id).set({nome:curto,servico:S.servico,vinculo:S.vinculo,pagamento:S.pagamento,status:'aguardando',profissional:ATE,criadoEm:dados.criadoEm,dia:dados.dia}));
+    await tempo(dbRef.doc('fila/'+id).set({evento:EVT,nome:curto,servico:S.servico,vinculo:S.vinculo,pagamento:S.pagamento,status:'aguardando',profissional:ATE,criadoEm:dados.criadoEm,dia:dados.dia}));
     var svc0=S.servico;msg('Salvo: '+nome+' · '+svc0+' · '+brl(valor())+'. Entrou na fila, posição '+aguardando+'.','ok');
     somar();
     $('nome').value='';$('zap').value='';$('pagador').value='';$('aceite').checked=false;S.vinculo='';S.servico=meuServico();pintar();
@@ -81,13 +93,13 @@ async function carregar(dia){
     $('res').innerHTML='<div><b>'+L.length+'</b><span>atendimentos</span></div><div><b>'+brl(porF.Pix||0)+'</b><span>no Pix</span></div><div><b>'+brl(porF.Dinheiro||0)+'</b><span>em dinheiro</span></div>';
     var h='<table><tr><th>Hora</th><th>Cliente</th><th>Serviço</th><th>Pago</th></tr>';
     L.forEach(function(x){var hr=new Date(x.criadoEm).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
-      h+='<tr><td>'+esc(hr)+'</td><td>'+esc(x.nome)+(x.whatsapp?'<br>'+esc(x.whatsapp.replace(/^(\d{2})(\d{5})(\d{4})$/,'($1) $2-$3')):'')+'<br><span style="color:#5b6264">'+esc(x.vinculo)+' · '+esc(x.status==='atendido'?('atendido por '+x.profissional):(x.status==='ausente'?'não veio':'aguardando'))+'</span></td><td>'+esc(x.servico)+'</td><td>'+esc(x.pagamento)+(x.pagamento==='Gratis'?'':'<br>'+brl(x.valor||0))+(x.pagador?'<br><span style="color:#5b6264">por '+esc(x.pagador)+'</span>':'')+'</td></tr>'});
+      h+='<tr><td>'+esc(hr)+'</td><td>'+esc(x.nome)+(x.whatsapp?'<br>'+esc(x.whatsapp.replace(/^(\d{2})(\d{5})(\d{4})$/,'($1) $2-$3')):'')+'<br><span style="color:#5b6264">'+(x.evento?esc(x.evento)+' · ':'')+esc(x.vinculo)+' · '+esc(x.status==='atendido'?('atendido por '+x.profissional):(x.status==='ausente'?'não veio':'aguardando'))+'</span></td><td>'+esc(x.servico)+'</td><td>'+esc(x.pagamento)+(x.pagamento==='Gratis'?'':'<br>'+brl(x.valor||0))+(x.pagador?'<br><span style="color:#5b6264">por '+esc(x.pagador)+'</span>':'')+'</td></tr>'});
     $('lista').innerHTML=L.length?h+'</table>':'<div class="nota">Nenhum atendimento nesta data.</div>';
   }catch(e){$('dias').innerHTML='<div class="vazio">Não consegui carregar. Toque em 3 · Lista de novo.</div>'}
 }
 $('copiar').addEventListener('click',async function(){
   var t=ULT.map(function(x){var hr=new Date(x.criadoEm).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
-    return [x.dia,hr,x.nome,x.whatsapp,x.vinculo,x.servico,x.pagamento,x.valor,x.pagador||'',x.profissional,x.status||''].join('\t')}).join('\n');
+    return [x.dia,hr,x.evento||'',x.nome,x.whatsapp,x.vinculo,x.servico,x.pagamento,x.valor,x.pagador||'',x.profissional,x.status||''].join('\t')}).join('\n');
   try{await navigator.clipboard.writeText(t);$('copiar').textContent='Copiado'}catch(e){$('copiar').textContent='Não copiou'}
   setTimeout(function(){$('copiar').textContent='Copiar lista'},1800)});
 var FILA=[],FILTRO='todos';
@@ -123,7 +135,7 @@ function desenharFila(){
   var pos={};var h='';
   ag.forEach(function(x){pos[x.servico]=(pos[x.servico]||0)+1;if(FILTRO!=='todos'&&x.servico!==FILTRO)return;
     var q=x.servico==='Quick Massage';
-    h+='<div class="tk'+(q?' q':'')+'"><div class="n">'+pos[x.servico]+'<small>'+(q?'Quick':'Escova')+'</small></div><div><div class="nm">'+esc(x.nome)+'</div><div class="tg">'+esc(x.vinculo)+' · '+(x.pagamento==='Gratis'?'grátis':esc(x.pagamento))+' · espera '+minutos(x.criadoEm)+' min'+(x.profissional?' · cadastrou '+esc(x.profissional.split(' ')[0]):'')+'</div></div><div class="bt"><button class="ok" data-i="'+esc(x._id)+'" data-s="atendido">Atendi</button><button class="no" data-i="'+esc(x._id)+'" data-s="ausente">Não veio</button></div></div>'});
+    h+='<div class="tk'+(q?' q':'')+'"><div class="n">'+pos[x.servico]+'<small>'+(q?'Quick':'Escova')+'</small></div><div><div class="nm">'+esc(x.nome)+'</div><div class="tg">'+(x.evento?esc(x.evento)+' · ':'')+esc(x.vinculo)+' · '+(x.pagamento==='Gratis'?'grátis':esc(x.pagamento))+' · espera '+minutos(x.criadoEm)+' min'+(x.profissional?' · cadastrou '+esc(x.profissional.split(' ')[0]):'')+'</div></div><div class="bt"><button class="ok" data-i="'+esc(x._id)+'" data-s="atendido">Atendi</button><button class="no" data-i="'+esc(x._id)+'" data-s="ausente">Não veio</button></div></div>'});
   $('aguard').innerHTML=h||'<div class="vazio">Ninguém esperando'+(FILTRO==='todos'?'':' nesta fila')+'.</div>';
   var at=FILA.filter(function(x){return x.status==='atendido'&&(FILTRO==='todos'||x.servico===FILTRO)}).sort(function(a,b){return a.atendidoEm<b.atendidoEm?1:-1});
   var au=FILA.filter(function(x){return x.status==='ausente'&&(FILTRO==='todos'||x.servico===FILTRO)});
@@ -182,6 +194,9 @@ $('zap').addEventListener('input',function(){var z=$('zap').value.replace(/\D/g,
   if(c){$('nome').value=c.nome;S.vinculo=c.vinculo;pintar();dica(c)}else dica(null)});
 $('nome').addEventListener('input',function(){var v=$('nome').value.trim().toLowerCase();if(v.length<3)return;
   for(var z in CLI){if(CLI[z].nome.toLowerCase()===v){$('zap').value=z;$('zap').dispatchEvent(new Event('input'));return}}});
+$('evt').innerHTML='<option value="">Escolha o evento</option>'+EVENTOS.map(function(x){return '<option value="'+esc(x.nome)+'">'+esc(x.nome)+(cortesiaDe(x)?' (cortesia)':'')+'</option>'}).join('');
+if(EVENTOS.some(function(x){return x.nome===EVT}))$('evt').value=EVT;else EVT='';
+$('evt').addEventListener('change',function(){EVT=$('evt').value;try{localStorage.setItem('evt_sel',EVT)}catch(e){}S.pagamento='';pintar()});
 pintar();showCont();
 (async function(){
   var u=null;try{u=await claude.use('user');if(u&&u.id)uid=String(await u.id())}catch(e){}

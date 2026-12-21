@@ -95,6 +95,7 @@ body.trava main>*:not(#gate){display:none!important}
 </div>
 <h1>Atendimento em eventos</h1>
 <p class="sub">Cadastro rápido e forma de pagamento. Um atendimento por vez.</p>
+<div class="ate"><label for="evt">Evento</label><select id="evt"></select></div>
 <div class="ate"><label for="ate">Profissional</label><select id="ate"><option value="">Escolha o seu nome</option></select></div>
 <div class="abas"><button id="tCad" class="on">1 · Cadastro</button><button id="tFila">2 · Fila<b id="nFila">0</b></button><button id="tLista">3 · Lista</button></div>
 <div id="vCad">
@@ -107,7 +108,7 @@ body.trava main>*:not(#gate){display:none!important}
   <label class="l">Quem é</label>
   <div class="seg c2" data-k="vinculo"><button data-v="Cliente">Cliente</button><button data-v="Equipe do local">Equipe do local</button></div>
   <label class="l">Serviço</label>
-  <div class="seg c2" data-k="servico"><button data-v="Quick Massage">Quick Massage<small>10 min · R$ 50</small></button><button data-v="Escova">Escova<small>R$ 70</small></button></div>
+  <div class="seg c2" data-k="servico"><button data-v="Quick Massage">Quick Massage<small id="pQuick"></small></button><button data-v="Escova">Escova<small id="pEscova"></small></button></div>
   <label class="l">Pagamento</label>
   <div class="seg c3" data-k="pagamento"><button data-v="Gratis">Grátis<small>cortesia</small></button><button data-v="Pix">Pix</button><button data-v="Dinheiro">Dinheiro</button></div>
   <div id="pagadorBox" style="display:none"><label class="l" for="pagador">Quem pagou (só se não for o cliente)</label><input id="pagador" type="text" autocomplete="off" placeholder="Nome de quem fez o Pix"></div>
