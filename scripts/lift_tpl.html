@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FAST Limão · Lift: cadastro e vendas</title>
-<meta name="claude:search" content="Formulário de balcão para registrar atendimentos de escova e Quick Massage feitos na academia Lift: nome, WhatsApp, vínculo, serviço e forma de pagamento. Quem tem acesso de editor vê a lista do dia e os totais para o fechamento. Visual preto e amarelo, pensado para celular.">
+<title>FAST Limão · Eventos: cadastro e vendas</title>
+<meta name="claude:search" content="Formulário de balcão para registrar atendimentos de escova e Quick Massage feitos em eventos externos (Lift e outros): nome, WhatsApp, vínculo, serviço e forma de pagamento. Quem tem acesso de editor vê a lista do dia e os totais para o fechamento. Visual preto e amarelo, pensado para celular.">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--am:#FBD300;--pt:#000;--ag:#00A6A4;--off:#F6F7F7;--cz:#5b6264}
@@ -80,7 +80,7 @@ td{padding:8px;border-bottom:1px solid #eee;vertical-align:top}
 button{color:#111}
 body.trava main>*:not(#gate){display:none!important}
 </style></head><body class="trava">
-<div class="topo"><img src="__ESC__" alt="FAST Escova"><img src="__SPA__" alt="FAST Spa"><b>LIFT</b></div>
+<div class="topo"><img src="__ESC__" alt="FAST Escova"><img src="__SPA__" alt="FAST Spa"><b>EVENTOS</b></div>
 <main>
 <div class="card" id="gate" style="display:none">
   <h1 style="margin-top:0">Acesso do time</h1>
@@ -92,7 +92,7 @@ body.trava main>*:not(#gate){display:none!important}
     <div class="msg" id="gateMsg"></div>
   </div>
 </div>
-<h1>Atendimento na Lift</h1>
+<h1>Atendimento em eventos</h1>
 <p class="sub">Cadastro rápido e forma de pagamento. Um atendimento por vez.</p>
 <div class="ate"><label for="ate">Profissional</label><select id="ate"><option value="">Escolha o seu nome</option></select></div>
 <div class="abas"><button id="tCad" class="on">1 · Cadastro</button><button id="tFila">2 · Fila<b id="nFila">0</b></button><button id="tLista">3 · Lista</button></div>
@@ -103,12 +103,12 @@ body.trava main>*:not(#gate){display:none!important}
   <div class="dica" id="dicaNome"></div>
   <label class="l" for="zap">WhatsApp com DDD</label>
   <input id="zap" type="tel" inputmode="numeric" autocomplete="off" placeholder="(11) 9XXXX-XXXX" maxlength="15">
-  <label class="l">Vínculo com a Lift</label>
-  <div class="seg c2" data-k="vinculo"><button data-v="Aluno">Aluno</button><button data-v="Equipe Lift">Equipe Lift</button></div>
+  <label class="l">Quem é</label>
+  <div class="seg c2" data-k="vinculo"><button data-v="Cliente">Cliente</button><button data-v="Equipe do local">Equipe do local</button></div>
   <label class="l">Serviço</label>
   <div class="seg c2" data-k="servico"><button data-v="Quick Massage">Quick Massage<small>10 min · R$ 50</small></button><button data-v="Escova">Escova<small>R$ 70</small></button></div>
   <label class="l">Pagamento</label>
-  <div class="seg c3" data-k="pagamento"><button data-v="Gratis">Grátis<small>estreia</small></button><button data-v="Pix">Pix</button><button data-v="Dinheiro">Dinheiro</button></div>
+  <div class="seg c3" data-k="pagamento"><button data-v="Gratis">Grátis<small>cortesia</small></button><button data-v="Pix">Pix</button><button data-v="Dinheiro">Dinheiro</button></div>
   <div id="pagadorBox" style="display:none"><label class="l" for="pagador">Quem pagou (só se não for o cliente)</label><input id="pagador" type="text" autocomplete="off" placeholder="Nome de quem fez o Pix"></div>
   <label class="ac"><input type="checkbox" id="aceite"><span>O cliente aceita receber contato da FAST Escova e da FAST Spa por WhatsApp, com ofertas e novidades.</span></label>
   <div class="tot"><span>Valor</span><b id="valor">R$ 0</b></div>
@@ -166,7 +166,7 @@ $('salvar').addEventListener('click',async function(){
   var nome=$('nome').value.trim(),zap=$('zap').value.replace(/\D/g,'');
   if(nome.length<3)return msg('Falta o nome.','er');
   if(zap.length!==11||zap.charAt(2)!=='9')return msg('WhatsApp incompleto: faltam números. Celular tem 11 (DDD + 9 + número). Hoje digitou '+zap.length+'.','er');
-  if(!S.vinculo)return msg('Escolha o vínculo: aluno ou equipe.','er');
+  if(!S.vinculo)return msg('Escolha quem é: cliente ou equipe do local.','er');
   if(!S.servico)return msg('Escolha o serviço.','er');
   if(!S.pagamento)return msg('Escolha a forma de pagamento.','er');
   if(!ATE){$('ate').focus();$('ate').style.borderColor='#b3261e';window.scrollTo({top:0,behavior:'smooth'});return msg(PROF.length?'Escolha a profissional no topo da página. Sem isso a comissão não fecha.':'Nenhuma profissional cadastrada ainda. Avise o Rodrigo.','er')}

@@ -17,7 +17,7 @@ async function abrir(arq,chave,titulo){var env=await buscar(arq),msg='Digite a s
 function carregar(src){return new Promise(function(ok,er){var s=document.createElement('script');s.src=src+'?v='+Date.now();s.onload=ok;s.onerror=function(){er(new Error(src))};document.body.appendChild(s)})}
 async function entrar(){var s=lsGet('lift_c'),msg='Digite a senha da equipe. Ela vale por 12 horas neste aparelho.';
  if(s&&Date.now()-s.t<H12)return s.c;
- for(;;){var senha=await pedir('Atendimento Lift',msg);
+ for(;;){var senha=await pedir('Atendimento em eventos',msg);
   var av=document.createElement('div');av.setAttribute('role','status');av.style.cssText='padding:32px 24px;font:600 16px Montserrat,system-ui,sans-serif;text-align:center';av.textContent='Conferindo a senha...';document.body.appendChild(av);
   var j=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({entrar:senha})}).then(function(r){return r.json()}).catch(function(){return {erro:'rede'}});av.remove();
   if(j.ok){lsSet('lift_c',{c:j.cfg,t:Date.now()});return j.cfg}

@@ -29,7 +29,7 @@ $('salvar').addEventListener('click',async function(){
   var nome=$('nome').value.trim(),zap=$('zap').value.replace(/\D/g,'');
   if(nome.length<3)return msg('Falta o nome.','er');
   if(zap.length!==11||zap.charAt(2)!=='9')return msg('WhatsApp incompleto: faltam números. Celular tem 11 (DDD + 9 + número). Hoje digitou '+zap.length+'.','er');
-  if(!S.vinculo)return msg('Escolha o vínculo: aluno ou equipe.','er');
+  if(!S.vinculo)return msg('Escolha quem é: cliente ou equipe do local.','er');
   if(!S.servico)return msg('Escolha o serviço.','er');
   if(!S.pagamento)return msg('Escolha a forma de pagamento.','er');
   if(!ATE){$('ate').focus();$('ate').style.borderColor='#b3261e';window.scrollTo({top:0,behavior:'smooth'});return msg(PROF.length?'Escolha a profissional no topo da página. Sem isso a comissão não fecha.':'Nenhuma profissional cadastrada ainda. Avise o Rodrigo.','er')}

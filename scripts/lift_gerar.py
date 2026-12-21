@@ -103,6 +103,7 @@ def main():
     html = html.replace("__BOOT__", "<script>" + boot + "</script>").replace("<title>", "<title>", 1)
     html = html.replace("<head>", '<head>\n<meta name="robots" content="noindex,nofollow">', 1)
     (REPO / "lift.html").write_text(html, encoding="utf-8")
+    (REPO / "eventos.html").write_text(html, encoding="utf-8")  # mesmo app; nome geral desde 21/12 (Lift e outros eventos)
     (REPO / "data" / "lift_dono.json.enc").write_bytes(cifrar(json.dumps({**cfg_time(e), "dono": True, "token": e["FAST_LIFT_SYNC_TOKEN_DONO"]}, ensure_ascii=False).encode(), e["FAST_LIFT_DONO"]))
     print("ok: lift.html, lift-app.js, lift-shim.js, data/lift_dono.json.enc")
     return 0
