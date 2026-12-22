@@ -145,7 +145,7 @@ para o Excel o que as fontes já sabem hoje, em três frentes:
   2026, aponta a DRE do mês para o P&L e marca o status como `REAL (receita)`.
   Os custos continuam vindo das premissas até o extrato da conta XP entrar no
   razão, que é passo manual — por isso o status não é `REAL` puro. A receita
-  recebida do Fluxo (dez/26 em diante) soma a Stone das duas lojas e só fecha
+  recebida do Fluxo (out/26 em diante) soma a Stone das duas lojas e só fecha
   quando os dois extratos cobrem o mês inteiro, sem furo no saldo.
   De jan/27 em diante não há P&L: a venda real entra direto na grade da DRE, no
   lugar da fórmula de projeção, quando o Trinks das duas lojas cobre o mês todo.

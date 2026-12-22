@@ -36,7 +36,7 @@ O que faz, todo dia, na rotina do agente:
      conta XP ser carregado no razao, que e passo manual.
    - de jan/27 em diante nao ha P&L: a venda real entra direto na grade, no lugar
      da formula de projecao (Rodrigo, 22/12/2026). Custos seguem nas formulas.
-   - de dez/26 em diante, grava no Fluxo o que a Stone das DUAS lojas recebeu no
+   - de out/26 em diante, grava no Fluxo o que a Stone das DUAS lojas recebeu no
      mes, quando os dois extratos cobrem o mes inteiro sem furo no saldo.
 
 3. CONFERENCIA
@@ -92,7 +92,6 @@ RAIZ = Path(__file__).resolve().parents[1]
 # FAST_PAINEL existe para testar em copia fora do OneDrive antes de tocar no original.
 PAINEL = Path(os.environ.get("FAST_PAINEL")
               or r"C:\Users\rods_\OneDrive\Franquia - FAST\Claude\Painel_Gestao_Financeira_SIIBELLO.xlsx")
-CSV_STONE = RAIZ / "data" / "stone_extrato.csv"
 
 UNIDADES = [("escova", RAIZ / "data"), ("spa", RAIZ / "data" / "spa")]
 MESES_PT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
@@ -220,10 +219,26 @@ def _pv(s):
 
 
 def stone() -> dict | None:
-    """Creditos do extrato por mes + saldo da Stone (conta + Reserva)."""
-    if not CSV_STONE.exists():
+    """Creditos por mes + saldo da Stone (conta + Reserva), somando as duas lojas (22/12/2026).
+
+    Sem o extrato de uma delas nao ha total: devolve None."""
+    lojas = [_stone_loja(base / "stone_extrato.csv") for _, base in UNIDADES]
+    if not all(lojas):
         return None
-    with CSV_STONE.open(encoding="utf-8") as fh:
+    creditos = collections.Counter()
+    for x in lojas:
+        creditos.update(x["creditos"])
+    return {"ate": min(x["ate"] for x in lojas),
+            "creditos": {m: round(v, 2) for m, v in creditos.items()},
+            **{k: round(sum(x[k] for x in lojas), 2) for k in ("saldo_conta", "reserva", "saldo_total")}}
+
+
+def _stone_loja(caminho: Path) -> dict | None:
+    if not caminho.exists():
+        return None
+    sys.path.insert(0, str(RAIZ / "scripts"))
+    import stone_processor
+    with caminho.open(encoding="utf-8") as fh:
         recs = list(csv.DictReader(fh))
 
     creditos = collections.Counter()
@@ -239,7 +254,8 @@ def stone() -> dict | None:
         # R$ 28.965,12 resgatados entravam como credito e set/26 aparecia com
         # R$ 68.250,57 liquidados em vez de R$ 39.285,45 (achado em 02/10).
         interno = (r.get("Tipo") == "Transa\u00e7\u00e3o"
-                   and (r.get("Origem") or "Desconhecido") == "Desconhecido")
+                   and (r.get("Origem") or "Desconhecido") == "Desconhecido"
+                   ) or stone_processor.INTERNO.search(stone_processor._sem_acento(r.get("Origem")))
         if (r.get("Movimenta\u00e7\u00e3o") or "").startswith("Cr") and not interno:
             creditos[dt.strftime("%Y-%m")] += _pv(r.get("Valor"))
     if not ordem:
@@ -252,10 +268,8 @@ def stone() -> dict | None:
 
     # O saldo aplicado sai do stone_processor: e o mesmo numero que o
     # stone_reserva_excel.py grava na Conta_XP, para os dois nao brigarem.
-    sys.path.insert(0, str(RAIZ / "scripts"))
-    import stone_processor
     with contextlib.redirect_stdout(io.StringIO()):
-        res = stone_processor.processar_stone_csv(CSV_STONE, [])
+        res = stone_processor.processar_stone_csv(caminho, [])
     reserva = round(_num((res or {}).get("aplicacao_reserva", {}).get("saldo_aplicado")), 2)
 
     return {
@@ -562,11 +576,11 @@ def _fechar_na_grade(ym, rec, dre, celula, op, avisos):
 def _receber_no_fluxo(ym, flx, val, op, avisos):
     """Mes fechado: o que a Stone das duas lojas recebeu entra na Receita recebida do Fluxo.
 
-    Autorizado pelo Rodrigo em 22/12/2026, de dez/26 em diante. Roda a cada noite ate gravar:
+    Autorizado pelo Rodrigo em 22/12/2026, de out/26 em diante. Roda a cada noite ate gravar:
     o extrato e carregado a mao e costuma chegar depois de a DRE do mes ja estar REAL.
     """
     c = flx["cols"].get(ym)
-    if ym < "2026-12" or not c or str(val["fluxo_status"].get(ym) or "").upper().startswith("REAL"):
+    if ym < "2026-10" or not c or str(val["fluxo_status"].get(ym) or "").upper().startswith("REAL"):
         return
     atual = val["cc_formula"]("recebida", c)
     if not str(atual).startswith("="):
@@ -669,6 +683,9 @@ def main():
         elif st:
             avisos.append(f"o extrato da Stone e de {st['ate']:%d/%m} - as linhas da Stone do "
                           f"bloco de dados frescos ficaram como estavam (carregue extrato novo)")
+        else:
+            avisos.append("sem o extrato da Stone das duas lojas - as linhas da Stone do bloco "
+                          "de dados frescos ficaram como estavam")
     else:
         avisos.append(f"o Fluxo nao tem coluna para {_mes_pt(mes)} - "
                       f"bloco de dados frescos nao foi atualizado")
