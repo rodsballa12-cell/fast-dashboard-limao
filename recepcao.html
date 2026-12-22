@@ -1437,7 +1437,7 @@ function renderPaceIntraday(container_id, pace, curva_horaria){
     : ratio>=90
       ? `<strong>No pace</strong> — projeção de ${brl0(projecao)} (${(projecao/meta*100).toFixed(0)}% da meta). Se manter o ritmo até o fechamento, bate.`
       : ratio>=60
-        ? `<strong class="warn">Atrasado em ${brl0(-delta)}</strong>. Projeção linear: ${brl0(projecao)} (${(projecao/meta*100).toFixed(0)}% da meta). Puxar cliente com WhatsApp/oferta no restante do dia pra recuperar.`
+        ? `<strong class="warn">Atrasado em ${brl0(-delta)}</strong>. Projeção: ${brl0(projecao)} (${(projecao/meta*100).toFixed(0)}% da meta). Puxar cliente com WhatsApp/oferta no restante do dia pra recuperar.`
         : `<strong class="dn">Muito abaixo do esperado.</strong> Já são ${pace.hora_atual_str} e falta ${brl0(-delta)} pra estar no pace. Projeção de fim de dia: ${brl0(projecao)}. Cliente pouco/quadro ocioso — ação imediata (post no story, ligar recorrentes) ou aceitar dia fraco e concentrar em amanhã.`;
 
   // Mini curva visual: SVG com curva esperada + ponto atual
@@ -1630,7 +1630,10 @@ function renderTicketMeta(container_id, periodo_label, kpis, aba_nome){
       const diff = tS - tE;
       // Quantas visitas migrar de Esc pra SPA pra atingir alvo?
       const alvo = alvo_rest || 0;
-      if(alvo > real && diff > 0){
+      if(alvo > tS){
+        // nem 100% das visitas no Spa chegariam ao alvo: trocar de loja nao resolve
+        acaoCons = `<strong>A meta não fecha pelo ticket.</strong> As ${vis_rest} visitas previstas até o fim precisariam render ${brl(alvo)} cada; nem o Spa, com ${brl(tS)} por visita, chega lá. O que falta depende de mais visitas.`;
+      } else if(alvo > real && diff > 0){
         const _migrar = Math.ceil((alvo - real) * (vE + vS) / Math.max(diff, 1));
         acaoCons = `<strong>No consolidado, o ticket sobe por MIX, nao so por preço.</strong> Spa entrega ${brl(tS)}/visita (${(tS/Math.max(tE,1)).toFixed(1)}× Escova). Para o ticket consolidado subir de ${brl(real)} para ${brl(alvo)}, migrar ~${_migrar} visitas Escova→SPA no periodo tem mais efeito que tentar levantar ticket Escova. Use o card <em>Migracao Cruzada</em> na aba Clientes.`;
       }
@@ -1638,11 +1641,11 @@ function renderTicketMeta(container_id, periodo_label, kpis, aba_nome){
   }
   const html = `
     <section class="meta-card">
-      <h2><span style="color:var(--accent-ink)">🎫</span> Ticket ${periodo_label} · alvo ${alvoHeader}${statusTag}</h2>
+      <h2><span style="color:var(--accent-ink)">🎫</span> Ticket ${periodo_label} · ${status==='em_curso'?'nas visitas que faltam, precisa de':'alvo'} ${alvoHeader}${statusTag}</h2>
       ${barra}
       <div class="meta-row" style="margin-top:16px;">
         <div class="meta-cell"><div class="l">Atual</div><div class="v ${cor}">${real>0?brl(real):'—'}</div></div>
-        <div class="meta-cell"><div class="l">Alvo</div><div class="v accent">${alvo_display>0?brl(alvo_display):'—'}</div></div>
+        <div class="meta-cell"><div class="l">${status==='em_curso'?'Precisa nas que faltam':'Alvo'}</div><div class="v accent">${alvo_display>0?brl(alvo_display):'—'}</div></div>
         <div class="meta-cell"><div class="l">${gapLabel}</div><div class="v ${gapCor}">${gapVal}</div></div>
         <div class="meta-cell"><div class="l">Visitas</div><div class="v">${visitas}${vis_rest>0?` <span style="font-size:11px;color:var(--ink-3)">+${vis_rest} projet.</span>`:''}</div></div>
       </div>
@@ -1773,7 +1776,7 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
       <div class="sub">${subtitle||''}</div>
       <div class="progress">
         ${barFill}
-        ${pacePos!=null?`<div class="progress-pace" style="left:${pacePos}%" title="Onde você deveria estar com ${meta.dias_realizados} de ${meta.dias_total} dias corridos"></div>`:''}
+        ${pacePos!=null?`<div class="progress-pace" style="left:${pacePos}%" title="Onde você deveria estar com ${meta.dias_realizados} de ${meta.dias_total} dias com venda"></div>`:''}
       </div>
       <div class="progress-labels"><span>R$ 0</span><span class="now">▲ ${brl0(meta.realizado)} · ${pct(meta.pct)}</span><span>${brl0(meta.meta)}</span></div>
       ${_stackedMeta ? `<div style="display:flex;gap:14px;justify-content:center;margin-top:6px;font-size:11px;color:var(--ink-2)">
@@ -1781,7 +1784,7 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
         <span style="display:inline-flex;align-items:center;gap:5px">${ICO_UNIDADE_MINI.spa}Spa ${brl0(realSpaCons)}</span>
       </div>` : ''}
       ${temPace?`<div class="pace-line">
-        <span>Esperado até aqui (${meta.dias_realizados} de ${meta.dias_total} dias): <b>${brl0(meta.meta_ate_hoje)}</b></span>
+        <span>Esperado até hoje: <b>${brl0(meta.meta_ate_hoje)}</b></span>
         <span>· Você está em <b class="${paceCor}">${pct(meta.pct_ate_hoje)}</b> do ritmo</span>
         <span>· ${saldo>=0?'Adiantado':'Atrasado'} em <b class="${paceCor}">${brl0(Math.abs(saldo))}</b></span>
       </div>`:''}
@@ -1790,7 +1793,7 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
         return `<div class="pace-line" style="border-left:3px solid var(--accent)">
           <span>⭐ Super meta do mês: <b>${brl0(sm)}</b></span>
           <span>· ${falta>0?`faltam <b>${brl0(falta)}</b> (${pct(meta.realizado/sm*100)} da super meta)`:'<b class="good">super meta batida</b>'}</span>
-          <span>· projeção linear cobre <b>${pct(meta.projecao/sm*100)}</b></span>
+          <span>· projeção cobre <b>${pct(meta.projecao/sm*100)}</b></span>
         </div>`;})() : ''}
       <div class="meta-row" style="margin-top:20px;">
         <div class="meta-cell"><div class="l">Realizado</div><div class="v accent">${brl0(meta.realizado)}</div></div>
@@ -1802,7 +1805,7 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
         <div class="meta-cell"><div class="l">Ritmo atual/dia</div><div class="v">${brl0(meta.ritmo_dia)}</div></div>
         <div class="meta-cell"><div class="l">Projeção <span style="font-size:9px;color:var(--muted);font-weight:400">${projMetodoTxt}</span></div><div class="v ${meta.projecao_pct>=90?'good':'warn'}">${brl0(meta.projecao)}${meta.baixa_confianca?' <span title="Amostra pequena · projeção frágil" style="color:var(--warn);font-size:11px">⚠</span>':''}</div></div>
         <div class="meta-cell"><div class="l">Projeção %${projMesmaConta?' <span style="font-size:9px;color:var(--muted);font-weight:400" title="É a mesma divisão de &quot;% do ritmo&quot; acima, aplicada à janela inteira — não é uma segunda medição.">= o ritmo acima</span>':''}</div><div class="v ${meta.projecao_pct>=90?'good':(meta.projecao_pct>=70?'warn':'crit')}">${pct(meta.projecao_pct)}</div></div>
-        <div class="meta-cell"><div class="l">Dias operados</div><div class="v">${meta.dias_realizados}/${meta.dias_total}</div></div>
+        <div class="meta-cell"><div class="l">${aba_nome==='anual'?'Dias abertos':'Dias com venda'}</div><div class="v">${meta.dias_realizados}/${meta.dias_total}</div></div>
       </div>
       ${meta.baixa_confianca ? `<div class="cap" style="margin-top:6px;padding:8px 10px;background:var(--warn-soft);border-radius:6px;font-size:11.5px"><strong>⚠ Projeção de baixa confiança.</strong> Amostra pequena (${meta.dias_realizados} dia${meta.dias_realizados===1?'':'s'} corrido${meta.dias_realizados===1?'':'s'}${meta.peso_realizado!=null?`, cobrindo ${((meta.peso_realizado/((meta.peso_realizado||0)+(meta.peso_restante||0))*100)||0).toFixed(0)}% do peso do período`:''}). ${meta.projecao_metodo==='ritmo_do_mes_corrente'?'O ritmo do mês corrente é a melhor referência que existe, mas':(meta.projecao_metodo==='meta_por_data'?'A meta dia a dia corrige o dia da semana, mas':(meta.projecao_metodo==='ponderado'?'A ponderação por dia da semana ajuda, mas':'A projeção linear'))} ainda pode variar bastante até o período maturar.</div>` : ''}
       ${intraday_html}
@@ -1893,9 +1896,9 @@ function renderCategoriasMeta(container_id, titulo, categorias, meta_valor, meta
   // Valores exibidos = LÍQUIDO (bruto × ratio_liquido). Ratio_liquido = caixa/bruto.
   // Descontos de inauguração/promoção ficam DILUÍDOS proporcionalmente em cada row,
   // sem linha extra poluindo a tabela. TOTAL fecha com caixa diretamente.
-  const _desc_v_franq = Math.abs(descontos || 0);
   const _bruto_franq = rows.reduce((s,r) => s + ((c[r.k]||{}).v || 0), 0);
-  const ratio_liq = _bruto_franq > 0 ? Math.max(0, (_bruto_franq - _desc_v_franq)) / _bruto_franq : 1;
+  const _desc_v_franq = Math.max(0, _bruto_franq - real_base);
+  const ratio_liq = _bruto_franq > 0 ? Math.max(0, real_base) / _bruto_franq : 1;
   const tabela_rows=rows.map(r=>{
     const cat=c[r.k]||{v:0,n:0,pct:0};
     const meta_cat=r.meta_mes * esc;
@@ -2056,7 +2059,7 @@ function renderCategoriasMeta(container_id, titulo, categorias, meta_valor, meta
       <h2>Detalhamento por categoria · Meta vs Realizado ${titulo}</h2>
       <div class="cap">Metas <strong>fixas da franqueadora</strong> × ${nrec} recepcionistas. Escala: ${esc_desc}.${E ? ' As categorias são da Escova; o Spa tem meta da loja inteira e sai numa linha só.' : ''} Projeção assume ritmo atual.</div>
       <table class="simple"><thead><tr><th>Categoria</th><th>Meta</th><th>Realizado <span style="font-size:10px;color:var(--ink-3);font-weight:400">(líquido)</span></th><th>%</th><th>Falta</th><th>Projeção / Vendas</th></tr></thead><tbody>${tabela_rows}${spa_row}${total_row}${native_rows}</tbody></table>
-      ${_desc_v_franq > 0.5 ? `<div class="cap" style="margin-top:6px;font-size:11px;color:var(--ink-3)">💡 R$ ${_desc_v_franq.toLocaleString('pt-BR',{maximumFractionDigits:0})} de descontos concentrados na INAUGURAÇÃO (23-24/07/2026 · cortesias) já foram diluídos proporcionalmente em cada linha — todos os valores acima são LÍQUIDOS.</div>` : ''}
+      ${_desc_v_franq > 0.5 ? `<div class="cap" style="margin-top:6px;font-size:11px;color:var(--ink-3)">💡 R$ ${_desc_v_franq.toLocaleString('pt-BR',{maximumFractionDigits:0})} de descontos do período (preço de tabela menos o faturado${E ? ', só Escova' : ''}) já foram diluídos proporcionalmente em cada linha — todos os valores acima são LÍQUIDOS.</div>` : ''}
     </div>`;
 }
 
@@ -3087,7 +3090,7 @@ function renderBalcaoUnificado(container_id, bv, cats, catsAno, kpisPeriodo, kpi
       ${temMeta ? `<strong>Régua do dia${E ? ' (Escova)' : ''}:</strong> hoje sai <strong>1 venda a cada ${umAcada ? umAcada.toFixed(1) : '—'} clientes</strong>${atendPer ? ` (${feitoUn} em ${atendPer})` : ''}.
       Modelo pede <strong>1 a cada ${umAcadaA ? umAcadaA.toFixed(1) : '—'}</strong>.` : '<strong>Destaques do período</strong>'}
       ${porDia > 0 ? ` <strong>Falta ${(metaUnPeriodo - feitoUn).toFixed(0)} vendas em ${diasRestantes}d = ${porDia.toFixed(1)}/rec/dia.</strong>` : ''}
-      ${ehMes ? `<br><strong>✂️ Fast Retoque</strong>: ${brl0(retLoja.valor)} de ${brl0(alvoRetLoja)} (${pct(pRet)}) — da loja, sem dono. O Trinks grava quem <em>executou</em>, não quem vendeu; são ${brl0((rp.faturamento_alvo||0)*(rp.comissao_pct||0)/100 + (rp.bonus_ao_bater||0))} de comissão que não têm como ratear por pessoa.` : ''}
+      ${ehMes ? `<br><strong>✂️ Fast Retoque</strong>: ${brl0(retLoja.valor)} de ${brl0(alvoRetLoja)} (${pct(pRet)}) — alvo da tabela de comissão, não a meta do mês; valor sem descontos. É da loja, sem dono. O Trinks grava quem <em>executou</em>, não quem vendeu; são ${brl0((rp.faturamento_alvo||0)*(rp.comissao_pct||0)/100 + (rp.bonus_ao_bater||0))} de comissão que não têm como ratear por pessoa.` : ''}
       ${topProd ? `<br>🧴 <strong>Campeão de produto:</strong> ${topProd.nome} — ${brl0(topProd.v)} em ${topProd.n} un.` : ''}
       ${topPac ? `<br>🎁 <strong>Campeão de pacote:</strong> ${topPac.nome} — ${brl0(topPac.v)} em ${topPac.n} un (${concentracaoPac.toFixed(0)}% dos pacotes).${concentracaoPac > 60 ? ' ⚠️ Dependência alta de um SKU só.' : ''}` : ''}
       ${naoIdent.length ? `<br>⚠ <strong>${naoIdent.length} vendedor(es) sem cadastro:</strong> ${naoIdent.map(l => `${l.nome} (${brl0(l.total_v)})`).join(', ')} — preencher em <code>data/prof_overrides.json</code>.` : ''}
@@ -3360,7 +3363,7 @@ function renderComissaoRecepcao(container_id, bv, categorias, plano, nrec){
       Comissão é de mês fechado — por isso este card só existe na aba Mês.</div>
     ${blocos || '<div class="insight">Nenhuma pessoa com função "Recepção" vendeu pacote ou produto no mês.</div>'}
     <div class="insight" style="margin-top:8px">
-      <strong>✂️ Fast Retoque · ${brl0(retLoja)} de ${brl0(alvoRetLoja)} (${pct(pRet)}) — da loja, sem dono.</strong>
+      <strong>✂️ Fast Retoque · ${brl0(retLoja)} de ${brl0(alvoRetLoja)} (${pct(pRet)}) — alvo da tabela de comissão, não a meta do mês; valor sem descontos. É da loja, sem dono.</strong>
       O Trinks grava quem <em>executou</em> o serviço, não quem vendeu. São
       <strong>${brl0((rp.faturamento_alvo||0)*(rp.comissao_pct||0)/100 + (rp.bonus_ao_bater||0))}
       dos ${brl0((plano.total_no_alvo||{}).total || 1440)}</strong> de cada recepcionista que hoje
@@ -3520,8 +3523,9 @@ function renderProfComissoes(container_id, periodo_label, ranking_prof, ranking_
 
   // Taxa efetiva ponderada pelo mix (se comissoes.json carregou OU taxaFlat definida)
   let taxaEfetiva = 0, comissaoTotal = 0, receitaServ = 0, catBreak = [];
-  if((cfg || taxaFlat) && cats_in.length){
+  if((cfg || taxaFlat) && (cats_in.length || rp.length)){
     const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+    const tituloCat = s => { s = String(s||''); return s === s.toUpperCase() ? s.charAt(0)+s.slice(1).toLowerCase() : s; };
     const taxaCat = (nome) => {
       if(taxaFlat != null) return taxaFlat;  // unidade com taxa plana (SPA)
       const map = (cfg && cfg.por_categoria) || {};
@@ -3530,14 +3534,14 @@ function renderProfComissoes(container_id, periodo_label, ranking_prof, ranking_
       for(const k in map){ if(norm(k) === nn) return map[k]; }
       return (cfg && cfg.regra_padrao_pct) || 0.32;
     };
-    // Escala categorias tb pra somar = caixa (produtos+pacotes-vendidos entram
-    // proporcionalmente distribuídos pelo mix. Assim TOTAL SERVIÇOS = FATURAMENTO).
-    const somaCatRaw = cats_in.reduce((s,c)=>s+(c.v||0), 0) || 1;
-    const scaleCat = caixa > 0 ? caixa/somaCatRaw : 1;
-    catBreak = cats_in.map(c => {
-      const taxa = taxaCat(c.nome);
-      const rec = (c.v||0) * scaleCat;
-      return { nome: c.nome, receita: rec, n_atend: c.n||0, taxa_pct: taxa*100, comissao: rec*taxa };
+    // Mesma base das linhas por pessoa (serviço executado × taxa), para os dois totais fecharem.
+    const nCat = {}; cats_in.forEach(c => { nCat[norm(c.nome)] = c.n||0; });
+    const prod = {};
+    rp.forEach(p => Object.entries(p.por_cat||{}).forEach(([k,v]) => { prod[k] = (prod[k]||0) + (v||0); }));
+    const base = Object.keys(prod).length ? Object.entries(prod).map(([nome,v]) => ({nome, v, n:nCat[norm(nome)]||0})) : cats_in;
+    catBreak = base.map(c => {
+      const taxa = taxaCat(c.nome), rec = c.v||0;
+      return { nome: tituloCat(c.nome), receita: rec, n_atend: c.n||0, taxa_pct: taxa*100, comissao: rec*taxa };
     }).sort((a,b)=>b.receita-a.receita);
     receitaServ = catBreak.reduce((a,x)=>a+x.receita, 0);
     comissaoTotal = catBreak.reduce((a,x)=>a+x.comissao, 0);
@@ -3547,17 +3551,15 @@ function renderProfComissoes(container_id, periodo_label, ranking_prof, ranking_
   // Tabela principal: prof + comissão EXATA por prof (taxa oficial de cada
   // categoria × mix real do prof, calculado no backend). Se prof não tiver
   // p.comissao (dashboard antigo pre-fix), fallback pra taxa média.
-  // NORMALIZAÇÃO: soma dos prof.v pode ser > ou < caixa (pacotes consumidos vs
-  // vendidos). Escalamos proporcionalmente pra que soma = caixa exato — assim
-  // TOTAL EQUIPE bate 1:1 com TOTAL FATURAMENTO no card e com Trinks tela.
-  const somaProfRaw = rp.reduce((s,p)=>s+(p.v||0), 0) || 1;
-  const scale = (caixa > 0) ? (caixa / somaProfRaw) : 1;
-  const totalReceitaEquipe = caixa || somaProfRaw;
+  // Sem escalar para o faturado (22/12/2026): o serviço feito com pacote já pago conta na
+  // produção e na comissão, então a soma passa do faturado e bate com a comissão da DRE.
+  const totalReceitaEquipe = rp.reduce((s,p)=>s+(p.v||0), 0);
+  const viaPacote = rp.reduce((s,p)=>s+(p.v_via_pacote||0), 0);
   const rowsProf = rp.slice(0, 12).map(p => {
-    const rec = (p.v || 0) * scale;
-    const com = ((p.comissao != null && p.comissao > 0) ? p.comissao : (taxaEfetiva > 0 ? (p.v||0) * (taxaEfetiva/100) : 0)) * scale;
+    const rec = p.v || 0;
+    const com = ((p.comissao != null && p.comissao > 0) ? p.comissao : (taxaEfetiva > 0 ? (p.v||0) * (taxaEfetiva/100) : 0));
     const taxaProf = rec > 0 ? (com/rec*100) : 0;
-    const shareEq = rec/totalReceitaEquipe*100;
+    const shareEq = totalReceitaEquipe > 0 ? rec/totalReceitaEquipe*100 : 0;
     return `<tr>
       <td>${nomeComIconeUnidade(p)}</td>
       <td style="text-align:right">${p.n||0}</td>
@@ -3570,7 +3572,7 @@ function renderProfComissoes(container_id, periodo_label, ranking_prof, ranking_
   }).join('');
   const somaAtend = rp.reduce((a,p)=>a+(p.n||0),0);
   const somaHoras = rp.reduce((a,p)=>a+(p.horas_trab||0),0);
-  const totalComEquipe = rp.reduce((s,p)=>s + ((p.comissao != null && p.comissao > 0) ? p.comissao : (p.v||0) * (taxaEfetiva/100)), 0) * scale;
+  const totalComEquipe = rp.reduce((s,p)=>s + ((p.comissao != null && p.comissao > 0) ? p.comissao : (p.v||0) * (taxaEfetiva/100)), 0);
   const totalRow = `<tr style="background:var(--surface-2);color:var(--accent-ink);font-weight:700">
     <td>TOTAL EQUIPE (${rp.length})</td>
     <td style="text-align:right">${somaAtend}</td>
@@ -3608,7 +3610,6 @@ function renderProfComissoes(container_id, periodo_label, ranking_prof, ranking_
     <td style="text-align:right">${brl0(comissaoTotal)}</td>
   </tr>` : '';
   const pctSobreCaixa = caixa > 0 ? (comissaoTotal/caixa*100) : 0;
-  // Removido — categorias ja foram escaladas pra somar = caixa acima
   const catAjusteRow = '';
   const catFatRow = '';
   const catBlock = catBreak.length ? `
@@ -3623,14 +3624,11 @@ function renderProfComissoes(container_id, periodo_label, ranking_prof, ranking_
   const badgeTaxa = cfg && taxaEfetiva > 0
     ? ` <span class="hi">(taxa efetiva ${taxaEfetiva.toFixed(1)}% · comissão estimada R$ ${totalComEquipe.toLocaleString('pt-BR',{maximumFractionDigits:0})})</span>` : '';
 
-  // Reconciliação: soma prof foi ESCALADA pra bater com caixa (scale factor
-  // aplicado nas linhas acima). Total EQUIPE = caixa exato · sem gap.
   const naoAtribRow = '';
-  // TOTAL FATURAMENTO duplicado removido — TOTAL EQUIPE ja = caixa (escalado).
   const totalFatRow = '';
   el.innerHTML = `<div class="card">
     <h2>👥 Profissionais + Comissões · ${periodo_label}${badgeTaxa}${totalBadge}</h2>
-    <div class="cap">Base = <strong>Faturamento do período</strong> (${brl0(caixa)} · bate com Trinks tela Resultado + Stone). Cada prof recebe sua fatia proporcional aos serviços que executou. ${taxaFlat != null ? `Comissão = fatia × <strong>taxa plana da unidade (${(taxaFlat*100).toFixed(0)}%)</strong> · <code>config.json → unidades.<em>x</em>.comissao_producao_pct</code>.` : `Comissão = fatia × taxa oficial da categoria (<code>data/comissoes.json</code>). ${cfg ? '' : '<em>Aguardando <code>data/comissoes.json</code>.</em>'}`}</div>
+    <div class="cap">Base = <strong>serviços feitos por cada pessoa</strong>, pelo preço de tabela: ${brl0(totalReceitaEquipe)}${viaPacote > 0 ? `, dos quais ${brl0(viaPacote)} com pacote já pago` : ''}. Não é o faturado do período (${brl0(caixa)}). ${taxaFlat != null ? `Comissão = serviço × <strong>taxa plana da unidade (${(taxaFlat*100).toFixed(0)}%)</strong> · <code>config.json → unidades.<em>x</em>.comissao_producao_pct</code>.` : `Comissão = serviço × taxa oficial da categoria (<code>data/comissoes.json</code>). ${cfg ? '' : '<em>Aguardando <code>data/comissoes.json</code>.</em>'}`}</div>
     <div style="overflow-x:auto;margin-top:10px"><table class="simple">
       <thead><tr><th>Profissional</th><th style="text-align:right">Atend</th><th style="text-align:right">Horas</th><th style="text-align:right">Ticket médio</th><th style="text-align:right">Receita serv</th><th style="text-align:right">% equipe</th><th style="text-align:right">Comissão</th></tr></thead>
       <tbody>${rowsProf}${totalRow}${naoAtribRow}${totalFatRow}</tbody>
@@ -4138,7 +4136,7 @@ function renderCategoriaNativa(container_id, categorias){
 // renderObsAgend absorvido em renderObsAlertas (card unificado "Observações sobre clientes")
 
 // CONSOLIDAÇÃO H · Snapshot absorve LTV Pareto + Novos vs Recorrentes do ano
-function renderClientesSnapshot(container_id, snap, ltv, nvr){
+function renderClientesSnapshot(container_id, snap, ltv, nvr, churn){
   const el = document.getElementById(container_id);
   if(!el || !snap) return;
   const totalBase = snap.total_base || 0;
@@ -4147,7 +4145,7 @@ function renderClientesSnapshot(container_id, snap, ltv, nvr){
   const pctAtivos30 = totalBase > 0 ? Math.round(snap.ativos_30d/totalBase*100) : 0;
   const pctNovos30  = totalBase > 0 ? Math.round(snap.novos_30d/totalBase*100) : 0;
   const corAtivos = pctAtivos30 >= 40 ? 'up' : (pctAtivos30 >= 25 ? 'warn' : 'dn');
-  const churnRs = brl0(((snap.ltv_em_risco || (ltv && ltv.ltv_em_risco)) || (snap.n_alerta_churn*(snap.ltv_medio||0))));
+  const churnRs = brl0((((churn && churn.ltv_em_risco) || snap.ltv_em_risco || (ltv && ltv.ltv_em_risco)) || (snap.n_alerta_churn*(snap.ltv_medio||0))));
   // Contextos textuais que interpretam o número
   const ctxAtivos = pctAtivos30 >= 50 ? 'muito boa — mais da metade da base voltou' : (pctAtivos30 >= 30 ? 'saudável — base ativa' : 'baixa — precisa reengajar');
   const ctxUma = pctUma >= 50 ? 'preocupante — mais da metade vem uma vez só' : (pctUma >= 30 ? 'atenção — muita gente não volta' : 'sob controle');
@@ -4794,10 +4792,10 @@ function renderAnual(data){
   const auditEl = document.getElementById('per-audit'); if(auditEl) auditEl.innerHTML = PER_AUDIT_TXT.anual;
   renderRecordes('per-recordes', data, 'anual');
   renderKPIs('per-kpis',[
-    {label:'Faturamento · 2026',value:brl0(k.caixa),foot:`${k.dias_op} dias oper. · ${k.n_trans} trans`,accent:'accent'},
-    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} únicos`},
+    {label:'Faturamento · 2026',value:brl0(k.caixa),foot:`${k.dias_op} dias com movimento · ${k.n_trans} trans`,accent:'accent'},
+    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} clientes com compra`},
     {label:'Ticket médio',value:brl(k.ticket_medio||0),foot:`total recebido ÷ comandas · bate com Trinks`},
-    {label:'Clientes únicos',value:k.clientes_unicos+'',foot:`${((k.cliente_dia||0)/Math.max(k.clientes_unicos,1)).toFixed(1)} visitas/cliente médio`}
+    {label:'Clientes únicos',value:k.clientes_unicos+'',foot:`com compra no ano · ${((k.cliente_dia||0)/Math.max(k.clientes_agenda||k.clientes_unicos,1)).toFixed(1).replace('.',',')} visitas por cliente atendido`}
   ]);
   // Âncora removida a pedido — informação estática (muda 1×/ano) não merece card fixo
   if(a.meta && a.meta.meta) renderMetaProgress('per-meta','Meta Anual 2026',a.meta,'Projeção · realizado meses fechados + meta mensal restante', null, null, 'anual');
@@ -4853,7 +4851,7 @@ function renderClientes(data){
   document.getElementById('tab-clientes-sub').textContent = snap ? `${snap.total_base} base · ${snap.ativos_30d} ativos 30d` : '';
 
   // 1. Snapshot da base — CONSOLIDAÇÃO H · absorve LTV Pareto + Novos vs Recorr do ano
-  renderClientesSnapshot('clientes-snapshot', snap, a.top_ltv, a.novos_vs_recorr);
+  renderClientesSnapshot('clientes-snapshot', snap, a.top_ltv, a.novos_vs_recorr, a.churn_early);
 
   // 2. Ações AGORA
   // renderObsAlertas removido: dados atuais sem sinal relevante (baixa cobertura de notas no Trinks).
@@ -4891,15 +4889,12 @@ function renderMensal(data){
   const auditEl = document.getElementById('per-audit'); if(auditEl) auditEl.innerHTML = PER_AUDIT_TXT.mensal;
   renderRecordes('per-recordes', data, 'mensal');
   if(k.em_atendimento>0){document.getElementById('chip-live').style.display='';document.getElementById('chip-live').innerHTML=`<span class="dot"></span> ${k.em_atendimento} em atendim.`;document.getElementById('chip-live').className='chip live';}
-  // Comissão apurada MTD — soma direto do ranking prof executor (com fator
-  // de escala pra bater com caixa) usando taxa oficial de cada categoria
+  // Comissão apurada MTD — soma direta do ranking prof executor, na taxa oficial de cada categoria
   // (data/comissoes.json). Fonte única, mesma base do card Ranking Prof.
   const _comMTD = (() => {
     const rpeM = m.ranking_prof_executor || [];
     if(!rpeM.length) return 0;
-    const somaRaw = rpeM.reduce((s,p)=>s+(p.v||0), 0) || 1;
-    const scale = k.caixa > 0 ? (k.caixa / somaRaw) : 1;
-    return rpeM.reduce((s,p)=>s + ((p.comissao||0) * scale), 0);
+    return rpeM.reduce((s,p)=>s + (p.comissao||0), 0);
   })();
   // 08/12/2026: o card dizia R$ 3.401 (estimativa pelo ranking) e a aba Comissões
   // R$ 4.061 (regra do Trinks por serviço) para os mesmos dias. Vale a do Trinks:
@@ -4921,7 +4916,7 @@ function renderMensal(data){
   renderKPIs('per-kpis',[
     {label:'Faturamento · mês',value:brl0(k.caixa),foot:`${k.n_trans} trans · ritmo ${brl0(m.meta.ritmo_dia)}/dia`,accent:'accent', delta_pct:_adjCx != null ? _adjCx : k.caixa_delta_pct, delta_label:_adjCx != null ? `vs mês passado, pelos mesmos dias da semana · conta direta ${k.caixa_delta_pct>0?'+':''}${String(k.caixa_delta_pct).replace('.',',')}%` : `vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
     {label:'Comissão · mês',value:brl0(_comVal),foot:_comOficial != null ? `${_comPct.toFixed(1)}% do faturamento · regra do Trinks por serviço (a mesma da aba Comissões)` : `${_comPct.toFixed(1)}% do faturamento · estimativa: o fechamento por quinzena ainda não chegou`},
-    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} únicos`, delta_pct:_adjVis != null ? _adjVis : k.cliente_dia_delta_pct, delta_label:_adjVis != null ? `vs mês passado, pelos mesmos dias da semana · conta direta ${k.cliente_dia_delta_pct>0?'+':''}${String(k.cliente_dia_delta_pct).replace('.',',')}%` : `vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
+    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} clientes com compra`, delta_pct:_adjVis != null ? _adjVis : k.cliente_dia_delta_pct, delta_label:_adjVis != null ? `vs mês passado, pelos mesmos dias da semana · conta direta ${k.cliente_dia_delta_pct>0?'+':''}${String(k.cliente_dia_delta_pct).replace('.',',')}%` : `vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
     {label:'Ticket médio',value:brl(k.ticket_medio||0),foot:`total recebido ÷ comandas · bate com Trinks${(k.periodo_ant_ref||{}).ticket_medio ? ' · mês passado '+brl(k.periodo_ant_ref.ticket_medio) : ''}`, delta_pct:k.ticket_delta_pct, delta_label:`vs 01-${String((k.periodo_ant_ref||{}).janela_dias||'').padStart(2,'0')}/mês passado`},
     {label:'R$/hora salão',value:brl(k.rs_hora_salao||0),foot:`${k.horas_operacao_periodo||0}h operação · ${k.dias_op}d de ${data.dias_op_mes}`}
   ]);
@@ -4956,7 +4951,7 @@ function renderSemanal(data){
   const auditEl = document.getElementById('per-audit'); if(auditEl) auditEl.innerHTML = PER_AUDIT_TXT.semanal;
   renderKPIs('per-kpis',[
     {label:'Faturamento · semana',value:brl0(k.caixa),foot:`${k.n_trans} trans · ${brl0(s.meta.ritmo_dia)}/dia`,accent:'accent', delta_pct:k.caixa_delta_pct, delta_label:`vs mesmos ${(k.periodo_ant_ref||{}).janela_dias||''}d sem passada`},
-    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} únicos`, delta_pct:k.cliente_dia_delta_pct, delta_label:`vs mesmos ${(k.periodo_ant_ref||{}).janela_dias||''}d sem passada`},
+    {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} clientes com compra`, delta_pct:k.cliente_dia_delta_pct, delta_label:`vs mesmos ${(k.periodo_ant_ref||{}).janela_dias||''}d sem passada`},
     {label:'Ticket médio',value:brl(k.ticket_medio||0),foot:`total recebido ÷ comandas · bate com Trinks${(k.periodo_ant_ref||{}).ticket_medio ? ' · sem passada '+brl(k.periodo_ant_ref.ticket_medio) : ''}`, delta_pct:k.ticket_delta_pct, delta_label:`vs mesmos ${(k.periodo_ant_ref||{}).janela_dias||''}d sem passada`},
     {label:'Dias operados',value:k.dias_op+'',foot:`de ${s.meta.dias_total} da semana`}
   ]);
@@ -5285,7 +5280,7 @@ function renderAuditoria(data){
       <div style="font-size:52px;font-weight:800;color:${corSaude};line-height:1.05;margin:4px 0">${pctSaude}%</div>
       <div style="font-size:13px;color:var(--ink-2)">dos ${totalAnalis} cancelamentos analisados estão OK</div>
       <div style="display:flex;justify-content:center;gap:36px;margin-top:16px;flex-wrap:wrap;font-size:12.5px">
-        <div><span style="font-size:22px;font-weight:800;color:var(--good)">${totalOk}</span> <span style="color:var(--ink-2)">legítimos</span></div>
+        <div><span style="font-size:22px;font-weight:800;color:var(--good)">${totalOk}</span> <span style="color:var(--ink-2)">legítimos${info ? ` (${info} só informativos)` : ''}</span></div>
         <div style="color:var(--border)">|</div>
         <div><span style="font-size:22px;font-weight:800;color:${totalRisco>0?'var(--warn)':'var(--ink-2)'}">${totalRisco}</span> <span style="color:var(--ink-2)">precisam de olho</span></div>
       </div>
@@ -5488,6 +5483,7 @@ function renderAuditoria(data){
 }
 
 // ============= LOAD =============
+const dhBR = iso => iso ? `${String(iso).slice(8,10)}/${String(iso).slice(5,7)} ${String(iso).slice(11,16)}`.trim() : '?';
 function linhaStoneCartao(gap){
   const c = gap && gap.cartao_conexao;
   if(!c) return '';
@@ -5558,13 +5554,13 @@ function renderStone(data){
       // Tem vendas Trinks APÓS última mov Stone → gap real
       auditEl.style.borderLeftColor = 'var(--warn)';
       auditEl.innerHTML = `<div>⚠️</div><div style="color:var(--warn);">
-        <strong>Gap Trinks × Stone:</strong> CSV Stone atualizado até <strong>${gap.ultima_data_stone.slice(-8).replace('T',' ')}</strong> (${desat_txt}) ·
+        <strong>Gap Trinks × Stone:</strong> CSV Stone atualizado até <strong>${dhBR(gap.ultima_data_stone)}</strong> (${desat_txt}) ·
         <strong style="color:var(--crit)">${gap.vendas_trinks_apos_n} vendas novas no Trinks (${brl0(gap.vendas_trinks_apos_v)})</strong> ainda não têm contrapartida na Stone.${linhaConexao}
         <br><small>Isso é esperado — o Trinks é ao vivo, o CSV Stone é snapshot manual. Suba CSV atualizado para reconciliar as novas vendas.</small>
       </div>`;
     } else {
       auditEl.style.borderLeftColor = 'var(--good)';
-      auditEl.innerHTML = `<div>✅</div><div><strong>${gap.cartao_conexao ? 'Sem venda pendente:' : 'Reconciliação em dia:'}</strong> ${gap.cartao_conexao ? 'Pix pelo extrato Stone e cartão pela conexão.' : `CSV Stone (até ${gap.ultima_data_stone.slice(-8).replace('T',' ')}) inclui todas as vendas Trinks até o momento.`}${linhaConexao}</div>`;
+      auditEl.innerHTML = `<div>✅</div><div><strong>${gap.cartao_conexao ? 'Sem venda pendente:' : 'Reconciliação em dia:'}</strong> ${gap.cartao_conexao ? 'Pix pelo extrato Stone e cartão pela conexão.' : `CSV Stone (até ${dhBR(gap.ultima_data_stone)}) inclui todas as vendas Trinks até o momento.`}${linhaConexao}</div>`;
     }
   } else if(auditEl && s.periodo_ini && s.periodo_ini > '2026-07-23'){
     // Prioridade 2: cobertura parcial de dias iniciais
@@ -5985,11 +5981,11 @@ function renderStone(data){
     bloco_gap = `
       <div class="card" style="border-left:3px solid var(--warn);">
         <h2>⚠️ Vendas ao vivo · Trinks após último CSV Stone</h2>
-        <div class="cap">Vendas registradas no Trinks depois de ${(gap.ultima_data_stone||'').slice(-8).replace('T',' ')} — sem conferência na Stone. Normal até você subir o extrato novo.${linhaStoneCartao(gap)}</div>
+        <div class="cap">Vendas registradas no Trinks depois de ${dhBR(gap.ultima_data_stone)} — sem conferência na Stone. Normal até você subir o extrato novo.${linhaStoneCartao(gap)}</div>
         <div class="categ-grid">
           ${tile('','Vendas novas',gap.vendas_trinks_apos_n+'',`transações Trinks pós-CSV`)}
           ${tile('c2','Valor bruto',brl0(gap.vendas_trinks_apos_v),`aguardando novo extrato Stone p/ reconciliar`)}
-          ${tile('c3','CSV desatualizado há',gap.horas_desatualizado.toFixed(1)+'h',`última movimentação: ${(gap.ultima_data_stone||'').slice(-8).replace('T',' ')}`)}
+          ${tile('c3','CSV desatualizado há',gap.horas_desatualizado.toFixed(1)+'h',`última movimentação: ${dhBR(gap.ultima_data_stone)}`)}
         </div>
         <table class="simple" style="margin-top:14px;">
           <thead><tr><th>Data</th><th>Pagamento</th><th>Valor</th><th>Cliente</th><th>Profissional (executou/vendeu)</th></tr></thead>
@@ -6394,6 +6390,7 @@ function limparPlaceholder(){
 async function switchUnidade(nova){
   if(nova === UNIDADE_ATIVA) return;
   UNIDADE_ATIVA = nova;
+  FIN = null; MID = null; MID_LOJAS = null;  // nunca mostrar dinheiro ou mídia da loja anterior (22/12/2026)
   localStorage.setItem('unidade_ativa_recepcao', nova);
   atualizarHeaderUnidade();
   limparPlaceholder();
@@ -6454,11 +6451,13 @@ async function load(showToast=false){
   if(btn){btn.disabled=true;btn.textContent='🔄 Atualizando…';}
   try {
     UNIDADE_SCAFFOLDING = false;  // reset por load
-    const resp = await fetchUnidade('dashboard_data.json');
+    const unidadePedida = UNIDADE_ATIVA, resp = await fetchUnidade('dashboard_data.json');
+    if(unidadePedida !== UNIDADE_ATIVA) return;  // trocou de loja enquanto baixava
     if(!resp.ok) throw new Error('HTTP '+resp.status);
     UNIDADE_SEM_DADOS = false;
     limparPlaceholder();
     const data = await resp.json();
+    if(unidadePedida !== UNIDADE_ATIVA) return;
     TRINKS = data;
     // Consolidado: carrega AMBOS os payloads (Escova + SPA) pra renderers
     // conseguirem fazer barras empilhadas por unidade. Falha silenciosa não
@@ -6470,8 +6469,9 @@ async function load(showToast=false){
           fetch('data/dashboard_data.json?_='+Date.now(), {cache:'no-store'}),
           fetch('data/spa/dashboard_data.json?_='+Date.now(), {cache:'no-store'})
         ]);
-        if(e.ok) TRINKS_ESC = await e.json();
-        if(s.ok) TRINKS_SPA = await s.json();
+        const [je,js] = [e.ok ? await e.json() : null, s.ok ? await s.json() : null];
+        if(unidadePedida !== UNIDADE_ATIVA) return;
+        TRINKS_ESC = je; TRINKS_SPA = js;
       } catch(err){ console.warn('consol breakdown load:', err); }
     }
     // Atualiza label do nav de período assim que TRINKS chega
@@ -6883,6 +6883,7 @@ function pisoRoyalty(rec){
   if(!r || !(rec > 0) || FIN.premissas.royalty > r.pct + 0.0002) return 0;
   return recLojas(rec, 'projecao').reduce((a,v) => a + Math.max(0, r.minimo_por_loja - r.pct*v), 0);
 }
+const projMetodoTxt = m => ({meta_por_data:'pela meta de cada dia', ritmo_do_mes_corrente:'ritmo do mês', ponderado:'dia da semana', misto:'soma das duas lojas'})[m] || 'linear';
 function finPct(v){ return ((v||0)*100).toFixed(1).replace('.',',')+'%'; }
 
 // DRE DO MÊS EM CURSO — exatamente o que está no Excel (Rodrigo 02/12/2026).
@@ -6903,8 +6904,8 @@ function cardDreMes(D, diasOp, diasMes){
     const cls = l.id==='receita' ? 'dre-r' : (tot ? 'dre-m' : 'dre-l');
     const fmt = v => tot ? brl(v) : (v ? `(${brl0(Math.abs(v))})` : brl0(0));
     return `<tr class="${cls}"><td>${l.cat}</td>
-      <td class="${tot?neg(l.real).trim():''}">${fmt(l.real)}</td><td class="pc${tot?neg(l.real):''}">${pc(Math.abs(l.real),recR)}</td>
-      <td class="${tot?neg(l.proj).trim():''}">${fmt(l.proj)}</td><td class="pc${tot?neg(l.proj):''}">${pc(Math.abs(l.proj),recP)}</td>
+      <td class="${tot?neg(l.real).trim():''}">${fmt(l.real)}</td><td class="pc${tot?neg(l.real):''}">${pc(l.id==='ebitda'?l.real:Math.abs(l.real),recR)}</td>
+      <td class="${tot?neg(l.proj).trim():''}">${fmt(l.proj)}</td><td class="pc${tot?neg(l.proj):''}">${pc(l.id==='ebitda'?l.proj:Math.abs(l.proj),recP)}</td>
       <td><span class="dv-na">${(tot && l.id!=='receita' && (l.real<0 || l.proj<=0)) ? '—' : prog(l.real,l.proj)}</span></td></tr>`;
   };
   const eb = L.ebitda||{real:0,proj:0}, mg = L.margem||{real:0,proj:0};
@@ -6950,7 +6951,11 @@ function renderResumoDinheiro(){
     const falta = (be!=null && vendido!=null) ? Math.max(0, be - vendido) : null;
     const porDia = falta!=null ? falta/restam : null;
     const caixa = k.caixa_conta, receber = k.a_receber_stone;
-    const folga = (caixa!=null || receber!=null) && fixo ? ((caixa||0)+(receber||0)-fixo) : null;
+    // So o cartao que cai ate o fim do mes paga conta do mes; o resto e dos meses seguintes.
+    const _ant = ((TRINKS && TRINKS.stone)||{}).antecipacao_analise || {};
+    const _mesRef = String((TRINKS||{}).hoje||'').slice(0,7);
+    const caiNoMes = _ant.agenda_real && _mesRef ? (_ant.cronograma_liberacao||[]).filter(i=>i.data.slice(0,7)<=_mesRef).reduce((s,i)=>s+i.liq,0) : null;
+    const folga = caixa!=null && caiNoMes!=null && fixo ? (caixa+caiNoMes-fixo) : null;
     // frescor e projeção
     const st = (TRINKS && TRINKS.stone) || {};
     const stoneAte = st.periodo_fim || (st.nao_conciliado||{}).extrato_cobre_ate;
@@ -6968,10 +6973,10 @@ function renderResumoDinheiro(){
     const resTxt = res.length ? res.map(r=>`${r.m.slice(5)}/${r.m.slice(2,4)}: <strong style="color:${(r.v||0)<0?'var(--crit)':'var(--good)'}">${brl0(r.v||0)}</strong>`).join(' · ') : nv;
     el.innerHTML = `<div class="card" style="border-left:4px solid var(--accent)">
       <h2>💰 O dinheiro em 4 números <span class="hi">o que decide o mês</span></h2>
-      <div class="cap">📅 <strong>DRE até ${dreAte?fmtDate(dreAte):'?'}</strong> · <strong>Stone até ${stoneAte?fmtDate(String(stoneAte).slice(0,10)):'?'}</strong> · mês corrente: ${mesC ? (ehMeta ? '<strong style="color:var(--warn)">receita = META (projeção, não venda)</strong>' : 'receita do Trinks') : nv}</div>
+      <div class="cap">📅 <strong>DRE até ${dreAte?fmtDate(dreAte):'?'}</strong> · <strong>extrato Stone (Pix e saldo) até ${stoneAte?fmtDate(String(stoneAte).slice(0,10)):'?'}</strong>${k.a_receber_ate?` · <strong>cartão até ${fmtDate(k.a_receber_ate)}</strong>`:''} · mês corrente: ${mesC ? (ehMeta ? '<strong style="color:var(--warn)">receita = META (projeção, não venda)</strong>' : 'receita do Trinks') : nv}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px">
         ${caixaN('Para empatar o mês', porDia==null?nv:(falta<=0?'✅ empatado':brl0(porDia)+'/dia'), porDia==null?'falta o ponto de equilíbrio ou a venda do mês':(falta<=0?'a venda do mês já paga o custo fixo':`faltam ${brl0(falta)} em ${restam} dia(s) · empate em ${brl0(be)}`), corFalta)}
-        ${caixaN('O caixa cobre o mês?', folga==null?nv:(folga>=0?'✅ '+brl0(folga)+' de folga':'⚠️ faltam '+brl0(-folga)), `conta ${caixa!=null?brl0(caixa):'?'} + cartão a receber ${receber!=null?brl0(receber):'?'} − custo fixo ${brl0(fixo)}. Sem o calendário de vencimentos, é a conta do mês inteiro.`, corFolga)}
+        ${caixaN('O caixa cobre o mês?', folga==null?nv:(folga>=0?'✅ '+brl0(folga)+' de folga':'⚠️ faltam '+brl0(-folga)), `conta ${caixa!=null?brl0(caixa):'?'} + cartão que cai até o fim do mês ${caiNoMes!=null?brl0(caiNoMes):'?'} − custo fixo do mês ${brl0(fixo)}. É o mês inteiro: o que já foi pago deste custo não está descontado, e a reserva na Stone fica de fora.${receber!=null&&caiNoMes!=null?` Outros ${brl0(receber-caiNoMes)} de cartão caem nos meses seguintes.`:''}`, corFolga)}
         ${caixaN('Resultado dos meses fechados', '', resTxt, 'var(--ink-3)')}
         ${caixaN('Venda do mês até hoje', vendido!=null?brl0(vendido):nv, `meta ${k.meta_mes?brl0(k.meta_mes):'?'} · fonte Trinks`, 'var(--ink-3)')}
       </div>
@@ -7247,9 +7252,9 @@ function renderFinanceiro(){
           <div style="font-size:10.5px;color:var(--ink-3)">${dias_op_atual}d operados · Trinks live</div>
         </div>
         <div style="padding:8px 10px;background:var(--surface);border-radius:6px;border-left:3px solid var(--good)">
-          <div style="font-size:10.5px;color:var(--ink-3);font-weight:600">Projeção painel (${proj_metodo_mes === 'ponderado' ? 'dia da semana' : 'linear'})${proj_baixa_conf?' <span title="amostra pequena" style="color:var(--warn)">⚠</span>':''}</div>
+          <div style="font-size:10.5px;color:var(--ink-3);font-weight:600">Projeção painel (${projMetodoTxt(proj_metodo_mes)})${proj_baixa_conf?' <span title="amostra pequena" style="color:var(--warn)">⚠</span>':''}</div>
           <div style="font-size:17px;font-weight:800">${brl0(proj_painel_mes)}</div>
-          <div style="font-size:10.5px;color:var(--ink-3)">${proj_metodo_mes === 'ponderado' ? 'ritmo atual ponderado pelos dias da semana que faltam' : 'ritmo atual × dias restantes'}</div>
+          <div style="font-size:10.5px;color:var(--ink-3)">${proj_metodo_mes === 'meta_por_data' ? 'ritmo atual contra a meta de cada dia que falta' : proj_metodo_mes === 'ponderado' ? 'ritmo atual ponderado pelos dias da semana que faltam' : 'ritmo atual × dias restantes'}</div>
         </div>
         <div style="padding:8px 10px;background:var(--surface);border-radius:6px;border-left:3px solid ${mesMetaOfi>0 && proj_painel_mes >= mesMetaOfi ? 'var(--good)' : 'var(--warn)'}">
           <div style="font-size:10.5px;color:var(--ink-3);font-weight:600">Meta franquia</div>
@@ -7371,12 +7376,13 @@ function renderFinanceiro(){
   const anoResMetaFranquia = resRealExcelAno;
   // CENARIO PAINEL (otimista se painel > meta): rateio pelo painel nos meses
   // futuros, incluindo o corrente
-  const resFutPainel = _mesesFutFin.reduce((s, [, m]) => {
+  const resPainelMes = m => {
     const rec_mes = (m.receita_bruta || 0) * ratioProjVsMetaMes;
     const var_mes = variavelEm(rec_mes, 'projecao', m.var_pct_lojas, (m.var_real || 0) / Math.max(m.receita_bruta || 0, 1));
     const fixo_mes = m.fixo_real || 0;
-    return s + (rec_mes - var_mes - pisoRoyalty(rec_mes) - fixo_mes);
-  }, 0);
+    return rec_mes - var_mes - pisoRoyalty(rec_mes) - fixo_mes;
+  };
+  const resFutPainel = _mesesFutFin.reduce((s, [, m]) => s + resPainelMes(m), 0);
   const anoResProj = resRealPassados + resFutPainel;
   // Receita total do cenario painel
   const anoReceitaPainel = _mesesPassFin.reduce((s, [, m]) => s + (m.receita_bruta||0), 0)
@@ -7384,7 +7390,7 @@ function renderFinanceiro(){
   const anoMargemProj = anoReceitaPainel > 0 ? (anoResProj/anoReceitaPainel*100) : 0;
   const anoMargemMetaFranquia = receitaBrutaExcelAno > 0 ? (anoResMetaFranquia/receitaBrutaExcelAno*100) : 0;
   const corResProj = anoResProj >= 0 ? 'var(--good)' : 'var(--crit)';
-  const ritmoMensal = anoProj / meses_operados_ano;
+  const ritmoMensal = proj_final;
   const _deltaCenarios = anoResProj - anoResMetaFranquia;
 
   let direcFin;
@@ -7392,11 +7398,12 @@ function renderFinanceiro(){
   // que a soma do ano (que inclui prejuizo de abertura).
   const _ultTresFin = Object.entries(mesesMap)
     .filter(([k]) => k >= '2026-10' && k < '2027-01');
-  const resUltTresFin = _ultTresFin.reduce((s, [, m]) => s + (m.res_real||0), 0);
+  // mes corrente entra pela projecao do painel; o Excel guarda nele a meta
+  const resUltTresFin = _ultTresFin.reduce((s, [k, m]) => s + (k < mesAtualISO ? (m.res_real||0) : resPainelMes(m)), 0);
   if(ratioProjVsMetaMes > 1.05 && anoResProj > anoResMetaFranquia){
     direcFin = `<strong class="up">🚀 Ritmo real está ${((ratioProjVsMetaMes-1)*100).toFixed(0)}% ACIMA da meta franquia.</strong> No cenário painel (ritmo atual continua), o ano fecha em <strong class="${anoResProj>=0?'up':'dn'}">${brl0(anoResProj)}</strong> contra <strong>${brl0(anoResMetaFranquia)}</strong> do cenário meta — <strong class="up">${_deltaCenarios>=0?'+':''}${brl0(_deltaCenarios)}</strong> adicional. Faturamento painel ano: ${brl0(anoReceitaPainel)}. ${anoResProj < 0 ? 'Ainda negativo porque os meses de abertura (jul-ago Escova, set SPA) carregam prejuízo pesado.' : 'A loja supera o cenário projetado pela franquia.'}`;
   } else if(anoResProj < 0 && resUltTresFin >= 0){
-    direcFin = `<strong>Ano fecha no vermelho (${brl0(anoResProj)}) porque carrega o prejuízo dos meses de abertura</strong> — jul/ago da Escova (custo fixo integral vs receita baixa) e set do SPA (6 dias de operação). <strong class="up">Os últimos 3 meses (out-dez) já somam ${brl0(resUltTresFin)}</strong>, a tendência é positiva. O prejuízo acumulado é esperado em qualquer loja no 1º semestre pós-abertura — vira o jogo em 2027 com os 12 meses cheios no azul.`;
+    direcFin = `<strong>Ano fecha no vermelho (${brl0(anoResProj)}) porque carrega o prejuízo dos meses de abertura</strong> — custo fixo cheio com a venda ainda no começo. <strong class="up">Os últimos 3 meses (out-dez) já somam ${brl0(resUltTresFin)}</strong>, a tendência é positiva. O prejuízo acumulado é esperado em qualquer loja no 1º semestre pós-abertura.`;
   } else if(anoResProj < 0){
     const gapMensal = Math.max(0, beMesUnif - ritmoMensal);
     direcFin = `<strong>Projeção do ano no vermelho (${brl0(anoResProj)}).</strong> No ritmo atual, a loja fatura ~${brl0(ritmoMensal)}/mês — abaixo do ponto de equilíbrio (${brl0(beMesUnif)}/mês). Faltam <strong>${brl0(gapMensal)} de receita/mês</strong> pra virar o resultado. Alternativa: cortar custo fixo (aluguel, pessoal).`;
@@ -7465,7 +7472,7 @@ function renderFinanceiro(){
         realizadoNota: `${dias_op_atual}d de ${dias_op_mes} operados · Trinks live`,
         projetado: proj_final,
         projetadoNota: `fim do mês · ${mesMetaOfi > 0 ? 'meta ' + brl0(mesMetaOfi) : 'sem meta'}`,
-        metodo: proj_metodo_mes === 'ponderado' ? 'dia da semana' : 'linear',
+        metodo: projMetodoTxt(proj_metodo_mes),
         baixa_conf: proj_baixa_conf,
         res: mesRes,
         margem: mesMargem,
@@ -7490,7 +7497,7 @@ function renderFinanceiro(){
           realizado: anoRec,
           realizadoNota: `Trinks · soma dos meses operados`,
           projetado: projRef,
-          projetadoNota: projExcelAcumAno > 0 ? `meta franquia · ${mesesExc.length}m acumulados (${mesesExc[0][0].slice(5,7)}-${mesesExc[mesesExc.length-1][0].slice(5,7)}/${anoAtual.toString().slice(-2)})` : 'Excel sem meses · usando próprio real',
+          projetadoNota: projExcelAcumAno > 0 ? `meses fechados + meta do mês corrente (${mesesExc[0][0].slice(5,7)}-${mesesExc[mesesExc.length-1][0].slice(5,7)}/${anoAtual.toString().slice(-2)})` : 'Excel sem meses · usando próprio real',
           res: anoResReal,
           margem: anoMargemReal,
           destaque: true,
@@ -7543,8 +7550,8 @@ function renderFinanceiro(){
         const _ultTres = Object.entries(mesesMap)
           .filter(([k]) => k >= '2026-10' && k < '2027-01')
           .sort((a,b) => a[0].localeCompare(b[0]));
-        const resUltTres = _ultTres.reduce((s, [, m]) => s + (m.res_real||0), 0);
-        const recUltTres = _ultTres.reduce((s, [, m]) => s + (m.receita_bruta||0), 0);
+        const resUltTres = resUltTresFin;
+        const recUltTres = _ultTres.reduce((s, [k, m]) => s + (m.receita_bruta||0) * (k < mesAtualISO ? 1 : ratioProjVsMetaMes), 0);
         const margemUltTres = recUltTres > 0 ? (resUltTres/recUltTres*100) : 0;
         return cenarioCard({
           tag: '🔮 Ano projetado',
@@ -7563,7 +7570,7 @@ function renderFinanceiro(){
             { label: `Cenário painel · ganho vs meta`, valor: `<span style="color:${_deltaCenarios>=0?'var(--good)':'var(--crit)'}">${_deltaCenarios>=0?'+':''}${brl0(_deltaCenarios)}</span> <span style="color:var(--ink-3);font-size:10px">(ritmo ${(ratioProjVsMetaMes*100).toFixed(0)}% da meta)</span>` },
             { label: `Meta franqueadora anual`, valor: `${brl0(anoMeta)} <span style="color:${anoProjPct>=100?'var(--good)':anoProjPct>=80?'var(--warn)':'var(--crit)'}">(${anoProjPct.toFixed(0)}%)</span>` },
             { label: `Custo fixo (${meses_operados_ano.toFixed(1)}m)`, valor: brl0(custoFixoAno) },
-            ...(_ultTres.length ? [{ label: `Resultado out-dez (estabilizado)`, valor: `<span style="color:${resUltTres>=0?'var(--good)':'var(--crit)'}">${brl0(resUltTres)}</span> <span style="color:var(--ink-3);font-size:10px">(${margemUltTres.toFixed(1)}% margem)</span>` }] : []),
+            ...(_ultTres.length ? [{ label: `Resultado out-dez (dez projetado)`, valor: `<span style="color:${resUltTres>=0?'var(--good)':'var(--crit)'}">${brl0(resUltTres)}</span> <span style="color:var(--ink-3);font-size:10px">(${margemUltTres.toFixed(1)}% margem)</span>` }] : []),
           ],
         });
       })()}
@@ -7605,7 +7612,7 @@ function renderFinanceiro(){
         <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${corBorda}">
           <div style="font-size:11px;color:${corLabel};font-weight:800;text-transform:uppercase">⏱️ Relógios de atraso</div>
           <div style="font-size:13.5px;font-weight:700;color:var(--ink);margin:4px 0 2px">DRE até ${baselineFmt}</div>
-          <div style="font-size:13.5px;font-weight:700;color:var(--ink)">Stone até ${stoneFmt}${sinal}${alertaTxt}</div>
+          <div style="font-size:13.5px;font-weight:700;color:var(--ink)">Extrato Stone (Pix e saldo) até ${stoneFmt}${sinal}${alertaTxt}</div>${FIN.kpis && FIN.kpis.a_receber_ate ? `<div style="font-size:13.5px;font-weight:700;color:var(--ink)">Cartão a receber até ${fmtDate(FIN.kpis.a_receber_ate)}</div>` : ''}
           <div style="font-size:10.5px;color:var(--ink-3);margin-top:4px">dois carimbos que avançam separados — comparar antes de alarme</div>
         </div>`;
         })()}
@@ -7621,7 +7628,7 @@ function renderFinanceiro(){
       <strong>👉 Direcionamento:</strong> ${direcFin}
     </div>
     <div style="margin-top:12px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:11px;color:var(--ink-3);line-height:1.55">
-      🔎 <strong>Auditoria dos números:</strong> Faturamento sempre do TRINKS (real + projeção pelo ritmo). Custos vêm do Excel: variável = ${((1-mcAtualHero)*100).toFixed(1)}% da receita, fixo = ${brl0(custoFixoMes)}/mês × <strong>${meses_operados_ano.toFixed(1)} meses operados</strong> (loja abriu em ${fmtDate(CONFIG?.unidades?.escova?.data_inauguracao || '2026-07-23')} — não paga 12 meses). Ponto de equilíbrio = custo_fixo ÷ margem_contribuição. Meta franqueadora = ${brl0(mesMetaOfi)}/mês × ${meses_operados_ano.toFixed(1)} meses = ${brl0(anoMeta)}.
+      🔎 <strong>Auditoria dos números:</strong> Faturamento sempre do TRINKS (real + projeção pelo ritmo). Custos vêm do Excel: variável = ${((1-mcAtualHero)*100).toFixed(1)}% da receita, fixo = ${brl0(custoFixoMes)}/mês × <strong>${meses_operados_ano.toFixed(1)} meses operados</strong> (conta desde a abertura, não 12 meses). Ponto de equilíbrio = custo_fixo ÷ margem_contribuição. Meta do ano = soma das metas de cada mês desde a abertura = ${brl0(anoMeta)} (a deste mês é ${brl0(mesMetaOfi)}).
     </div>
   </div>`;
 
@@ -7815,8 +7822,8 @@ function renderFinanceiro(){
       <div class="cap">O que entrou, o que saiu e por quanto tempo a conta aguenta · ${DIAS_OP} dias operados de ${DIAS_MES}</div>
       <div class="dre-ind">
         <div class="${queima<0?'neg':''}"><span class="il">QUEIMA DO MÊS ATÉ HOJE</span><span class="iv">${brl0(queima)}</span><span class="ic">${brl0(-queimaDia)} por dia operado</span></div>
-        <div><span class="il">ENTRA POR DIA</span><span class="iv">${brl0(ritmoDia)}</span><span class="ic">precisaria ${brl0(precisaDia)}/dia pra empatar — falta ${brl0(Math.max(precisaDia-ritmoDia,0))}</span></div>
-        <div><span class="il">CICLO DE RECEBIMENTO</span><span class="iv">${ciclo.toFixed(1).replace('.',',')} dias</span><span class="ic">${pctCredito>0.05?`${finPct(pctCredito)} da receita é crédito e segura o caixa`:'Stone liquida D+1'} · ${brl0(giro)} presos em trânsito${k.a_receber_stone?` · Stone mostra ${brl0(k.a_receber_stone)} a receber`:''}</span></div>
+        <div><span class="il">ENTRA POR DIA</span><span class="iv">${brl0(ritmoDia)}</span><span class="ic">para empatar, o mês inteiro teria que dar ${brl0(precisaDia)}/dia — falta ${brl0(Math.max(precisaDia-ritmoDia,0))}</span></div>
+        <div><span class="il">CICLO DE RECEBIMENTO</span><span class="iv">${ciclo.toFixed(1).replace('.',',')} dias</span><span class="ic">${pctCredito>0.05?`${finPct(pctCredito)} da receita é crédito e segura o caixa`:'Stone liquida D+1'} · ${k.a_receber_stone?`${brl0(k.a_receber_stone)} a receber na Stone`:`${brl0(giro)} em trânsito (estimado pelo prazo médio)`}</span></div>
         <div class="${autonomia!==null && autonomia<30?'neg':''}"><span class="il">AUTONOMIA DA CONTA</span><span class="iv">${autonomia===null?'—':Math.round(autonomia)+' dias'}</span><span class="ic">${k.caixa_conta==null?(k.caixa_conta_obs||'caixa não separável por loja'):`${brl0(k.caixa_conta)} na conta ÷ queima diária · reserva Stone à parte`}</span></div>
       </div>
 
@@ -7895,7 +7902,7 @@ function renderFinanceiro(){
       <div class="cap">Medido no extrato da Stone${C.medido_ate ? ` até ${fmtDate(C.medido_ate)}` : ''}</div>
       <table class="simple"><thead><tr><th>Forma de recebimento</th><th>Valor</th><th>% do total</th><th>Cai quando</th><th>Evidência</th></tr></thead><tbody>
       ${C.linhas.map(l=>`<tr><td>${l.forma}</td><td>${brl(l.valor)}</td><td>${finPct(l.pct)}</td><td><strong>${l.prazo}</strong></td><td style="text-align:left;font-size:11.5px;color:var(--ink-2)">${l.evidencia||''}</td></tr>`).join('')}
-      <tr><td><strong>Total das formas medidas</strong></td><td><strong>${brl(C.total_formas)}</strong></td><td><strong>100,0%</strong></td><td colspan="2" style="text-align:left;font-size:11.5px;color:var(--ink-3)">${FIN.recebimento ? `contra ${brl(rec)} de receita — diferença de ${brl(C.total_formas-rec)}, a conferir na extração completa` : `bate com a coluna <strong>Realizado</strong> do fluxo de caixa: é o mesmo caixa do mês até agora no Trinks. A coluna Projetado (${brl(rec)}) é o mês inteiro no Excel.`}</td></tr>
+      <tr><td><strong>Total das formas medidas</strong></td><td><strong>${brl(C.total_formas)}</strong></td><td><strong>100,0%</strong></td><td colspan="2" style="text-align:left;font-size:11.5px;color:var(--ink-3)">${FIN.recebimento ? `contra ${brl(rec)} de receita — diferença de ${brl(C.total_formas-rec)}, a conferir na extração completa` : `${Math.abs(C.total_formas-REC_REAL) < 1 ? `bate com o faturado do mês até agora no Trinks (${brl(REC_REAL)})` : `faturado do mês no Trinks: ${brl(REC_REAL)}. Diferença de ${brl(C.total_formas-REC_REAL)}: o Trinks registra a forma de pagamento separada do valor da venda`}. O Excel prevê ${brl(rec)} para o mês inteiro.`}</td></tr>
       </tbody></table>
       ${C.prova ? `<div class="insight-card" style="margin-top:12px">${C.prova}</div>` : ''}
       ${C.ressalva ? `<div class="fin-fonte">⚠️ ${C.ressalva}</div>` : ''}</div>`;
@@ -8144,7 +8151,7 @@ function renderComissoes(data){
     ${pixOrfaosHtml}
     <div class="card" style="font-size:12px;color:var(--ink-3);line-height:1.6">
       <b>De onde vêm os números.</b> Trinks: cada serviço × a taxa da categoria (Escova 30%, Maquiagem e Retoque 40%, Unhas 50%, Spa 25%), pela data da transação; serviço de pacote entra pelo preço de tabela. Dado do Trinks até ${_comData(trinksAte)}.${avisoTrinks}
-      É <b>referência para conferir a nota</b>: a regra de comissão não está cadastrada por profissional no Trinks, e o valor a pagar é o que o Lucas fecha no Trinks.<br>
+      É <b>referência para conferir a nota</b>: a taxa é a cadastrada no Trinks por tipo de serviço, e o valor a pagar é o que o Lucas fecha no Trinks.<br>
       ${notasAviso}<br>
       ${PAGOS ? `Pago: Pix lançados como comissão no razão da conta XP (até ${_comData((PAGOS.fontes_ate||{}).razao_xp)}) e Pix da Stone do Spa (até ${_comData((PAGOS.fontes_ate||{}).stone_spa)}). Pix feito do dia 15 em diante paga a 1ª quinzena; do dia 30 em diante, a 2ª. Sem lançamento até o dia do pagamento, a aba diz "aguardando", não "não pago".` : '<b style="color:var(--warn)">Os pagamentos ainda não foram importados.</b> Eles vêm da conciliação do PC (<code>scripts/conciliacao_comissoes.py</code>), que lê o razão no Excel.'}<br>
       Quinzenas: dia 1 a 15 paga dia 16; dia 16 ao fim do mês paga dia 1º do mês seguinte. Formulário: <a href="${forms}" target="_blank" rel="noopener">Envio de notas — Profissionais</a>.
@@ -8241,7 +8248,7 @@ function _crFat(m){
   return m.total_recebido_trinks != null ? m.total_recebido_trinks : null;
 }
 const CR_METRICAS = {
-  fat_dia: {rot:'Faturamento por dia aberto', soma:true, total:false, fmt:v=>brl0(v),
+  fat_dia: {rot:'Faturamento por dia aberto', soma:false, total:false, fmt:v=>brl0(v),
     f:m=>{ const f=_crFat(m); return (f==null||!m.dias_op) ? null : f/m.dias_op; },
     nota:'Faturamento do mês ÷ dias com venda. É a régua justa para comparar um mês ainda em andamento ou mais curto.'},
   fat: {rot:'Faturamento do mês', soma:true, total:true, fmt:v=>brl0(v), f:_crFat,
@@ -8256,25 +8263,25 @@ const CR_METRICAS = {
   // regua do Placar do negocio, aba Midias). Dividir pelos dias com venda deixa o
   // mes em andamento comparavel com o anterior. Nao aparecem como botao no Rankings,
   // que mostra o fechamento de cada mes em numero absoluto; o toque leva a regua 'rk'.
-  cli_dia: {rot:'Clientes por dia aberto', soma:true, total:false, oculto:true, rk:'cli',
+  cli_dia: {rot:'Clientes por dia aberto', soma:false, total:false, oculto:true, rk:'cli',
     fmt:v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}),
     f:m=>(m.clientes_unicos==null||!m.dias_op) ? null : m.clientes_unicos/m.dias_op,
     nota:'Clientes do mês ÷ dias com venda.'},
-  novos_dia: {rot:'Clientes novos por dia aberto', soma:true, total:false, oculto:true, rk:'novos',
+  novos_dia: {rot:'Clientes novos por dia aberto', soma:false, total:false, oculto:true, rk:'novos',
     fmt:v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}),
     f:m=>(m.clientes_novos==null||!m.dias_op) ? null : m.clientes_novos/m.dias_op,
     nota:'Clientes novos do mês ÷ dias com venda.'},
-  voltam: {rot:'% de clientes que voltam', soma:false, total:false, fmt:v=>Math.round(v)+'%',
+  voltam: {rot:'% de clientes que voltam', soma:false, total:false, pp:true, fmt:v=>Math.round(v)+'%',
     f:m=>{ const n=m.clientes_novos, r=m.clientes_recorrentes; return (n==null||r==null||!(n+r)) ? null : r/(n+r)*100; },
     nota:'Dos clientes atendidos no mês, quantos já tinham vindo antes. Nos primeiros meses quase todo mundo é novo; com o tempo, este número tem que subir.'},
   ticket: {rot:'Ticket médio', soma:false, total:false, fmt:v=>brl(v,0),
     f:m=>m.ticket_trinks!=null?m.ticket_trinks:(m.ticket_medio!=null?m.ticket_medio:null),
     nota:'Faturamento ÷ atendimentos com pagamento. Sobe quando cada cliente gasta mais.'},
-  meta: {rot:'% da meta', soma:false, total:false, fmt:v=>Math.round(v)+'%',
+  meta: {rot:'% da meta', soma:false, total:false, pp:true, fmt:v=>Math.round(v)+'%',
     f:m=>{ const f=_crFat(m); return (f==null||!m.meta) ? null : f/m.meta*100; },
     nota:'Faturamento ÷ meta do mês. No mês corrente vale a projeção do painel.'},
   // DRE (Excel). So mes fechado: o mes corrente ainda nao tem custo completo.
-  // Pode ser negativo, entao a comparacao e em reais, nao em % (dif:true).
+  // Pode ser negativo, entao a comparacao e em reais, nao em % (dif:true). Regua que ja e % compara em pontos (pp:true).
   res: {rot:'Resultado do mês (DRE)', soma:false, total:true, dif:true, unico:true, fmt:v=>(v<0?'−':'')+brl0(Math.abs(v)),
     f:(m,ym)=>{
       if(typeof FIN==='undefined' || !FIN || !FIN.meses) return null;
@@ -8306,7 +8313,7 @@ function _crDelta(serie, i, def){
   if(!a || !b || a.v==null || b.v==null) return null;
   if(b.abertura) return null;
   if(a.parcial && def.total) return null;
-  if(def.dif) return a.v - b.v;
+  if(def.dif || def.pp) return a.v - b.v;
   if(!b.v) return null;
   return (a.v/b.v - 1)*100;
 }
@@ -8317,7 +8324,7 @@ function _crDeltaAbertura(serie, i, def){
   const a = serie[i], b = serie[i-1];
   if(!a || !b || !b.abertura || a.v==null || b.v==null) return null;
   if(a.parcial && def.total) return null;
-  if(def.dif) return a.v - b.v;
+  if(def.dif || def.pp) return a.v - b.v;
   if(!b.v) return null;
   return (a.v/b.v - 1)*100;
 }
@@ -8329,7 +8336,7 @@ function _crChip(d, def, curto){
     return (curto ? (d>0?'+':'−') : (d>0?'▲ +':'▼ −')) + _crCurto(Math.abs(d), def, curto);
   }
   if(Math.abs(d) < 1) return '● igual';
-  return (d>0?'▲ +':'▼ ')+d.toFixed(0)+'%';
+  return (d>0?'▲ +':'▼ ')+d.toFixed(0)+(def && def.pp ? ' p.p.' : '%');
 }
 function _crVeredito(serie, def){
   const ds = serie.map((_,i)=>_crDelta(serie,i,def)).filter(d=>d!=null);
@@ -8341,7 +8348,7 @@ function _crVeredito(serie, def){
   const a = ref[ref.length-1], b = ref[ref.length-2];
   const usaAberto = a.parcial && def.total;
   const x = usaAberto ? ref[ref.length-2] : a, y = usaAberto ? ref[ref.length-3] : b;
-  const det = (x && y) ? `${_rkMes(x.ym)}${x.parcial?' (até hoje)':''} ${def.fmt(x.v)} contra ${def.fmt(y.v)} em ${_rkMes(y.ym)}, ${def.dif ? _crChip(ult, def) : (ult>=0?'+':'')+ult.toFixed(0)+'%'}` : '';
+  const det = (x && y) ? `${_rkMes(x.ym)}${x.parcial?' (até hoje)':''} ${def.fmt(x.v)} contra ${def.fmt(y.v)} em ${_rkMes(y.ym)}, ${def.dif || def.pp ? _crChip(ult, def) : (ult>=0?'+':'')+ult.toFixed(0)+'%'}` : '';
   const s = seq >= 2 ? ` · ${seq}º mês seguido de alta` : '';
   return {txt:`${tom}: ${det}${s}.`, d:ult};
 }
@@ -8541,7 +8548,7 @@ function crescPainel(){
   const rows = linhas.map(({k,def,serie,m})=>{
     const t = _crTom(m.d, def);
     const chip = m.d!=null ? _crChip(m.d, def) : (m.dA!=null ? _crChip(m.dA, def) : '—');
-    const quando = `${_rkMes(m.p.ym).split('/')[0]}${m.p.parcial?' até hoje':''}`
+    const quando = `${_rkMes(m.p.ym).split('/')[0]}${m.p.parcial?(k==='meta'?' projeção':' até hoje'):''}`
       + (m.d==null && m.dA!=null ? ' · contra a abertura' : ' · vs mês anterior');
     const alvo = def.rk || CR_DESTINO[k] || k;
     return `<a class="cr-lin" href="#" onclick="CR_MET='${alvo}';var b=document.querySelector('.tab-btn[data-tab=&quot;rankings&quot;]');if(b)b.click();return false;" title="Ver o gráfico em Rankings">
@@ -8556,7 +8563,7 @@ function crescPainel(){
         <div class="cr-leg"><span class="cr-ch up">▲ ${conta.up} subindo</span><span class="cr-ch nt">● ${conta.nt} parecido</span><span class="cr-ch dn">▼ ${conta.dn} caindo</span></div></div>
       <div class="cr-segs" aria-hidden="true">${segs}</div>
       <div class="cr-lins">${rows}</div>
-      <div class="rs-fonte" style="margin-top:8px">Faturamento e clientes estão <b>por dia aberto</b> (a mesma régua do Placar do negócio, aba Mídias): assim o mês em andamento já se compara com o anterior. O fechamento de cada mês em número absoluto fica na aba Rankings. Cada barrinha é um mês (j = julho, a = agosto…). Verde = subiu 3% ou mais contra o mês anterior · vermelho = caiu 3% ou mais · cinza = ficou parecido, mês de abertura ou sem comparação · clarinha = mês em andamento. O número à direita é o mês atual até hoje (o resultado da DRE, o último mês fechado). Toque num indicador para ver o gráfico na aba Rankings. O resultado da DRE compara em reais (pode ser negativo) e só tem mês fechado.</div>
+      <div class="rs-fonte" style="margin-top:8px">Faturamento e clientes estão <b>por dia aberto</b> (a mesma régua do Placar do negócio, aba Mídias): assim o mês em andamento já se compara com o anterior. O fechamento de cada mês em número absoluto fica na aba Rankings. Cada barrinha é um mês (j = julho, a = agosto…). Verde = subiu 3% ou mais (3 pontos, nas linhas em %) contra o mês anterior · vermelho = caiu 3% ou mais · cinza = ficou parecido, mês de abertura ou sem comparação · clarinha = mês em andamento. O número à direita é o mês atual até hoje (o resultado da DRE, o último mês fechado). Toque num indicador para ver o gráfico na aba Rankings. O resultado da DRE compara em reais (pode ser negativo) e só tem mês fechado.</div>
     </div></div>`;
 }
 function renderRankings(){
@@ -8606,8 +8613,10 @@ loadRanking();
 async function loadFinanceiro(){
   if(UNIDADE_SEM_DADOS) return;  // placeholder mode
   try{
-    const r = await fetchUnidade('financeiro.json');
-    if(r.ok){ FIN = await r.json(); renderFinanceiro(); renderResumoDinheiro();
+    const u = UNIDADE_ATIVA, r = await fetchUnidade('financeiro.json');
+    const f = r.ok ? await r.json() : null;
+    if(u !== UNIDADE_ATIVA) return;  // trocou de loja enquanto baixava
+    if(f){ FIN = f; renderFinanceiro(); renderResumoDinheiro();
       // o placar e o grafico de crescimento usam o resultado da DRE: redesenha quando ela chega
       try{ const pl = document.getElementById('cr-placar'); if(pl && typeof crescPainel==='function') pl.outerHTML = crescPainel();
            const rk = document.getElementById('rk-cresc'); if(rk && rk.innerHTML && typeof renderCrescimento==='function') renderCrescimento(); }catch(e){}
@@ -9129,7 +9138,7 @@ function renderMidiasPlacarNegocio(){
     // vendendo mais do que paga mais caro (unhas a 50%, escova a 30%).
     { rot:'Comissões (estimada pela tabela)', a:A.comissao,       b:B?B.comissao:null,       f:brl0, fd:brl0, por_dia:true,
       sub:(M,v) => (fat(M) ? (v/fat(M)*100).toFixed(1).replace('.',',') + '% do fat.' : ''),
-      fonte:'Conta nossa: produção no Trinks × taxa da categoria. Não é o valor pago (o Trinks não tem regra de comissão)' },
+      fonte:'Conta nossa: produção no Trinks × taxa da categoria. Não é o valor pago' },
   ];
   const CAMPO = { 'Faturamento': fat, 'Ticket médio': tkt, 'Atendimentos com pagamento': atp,
                   'Clientes no mês': m => m.clientes_unicos, 'Clientes novos': m => m.clientes_novos,
@@ -9472,9 +9481,8 @@ function renderMidias(soNota){
   const chip = (nome, ok, det, cor) => `<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;font-size:11px;color:var(--ink-2)" title="${det.replace(/"/g,'&quot;')}"><span style="color:${cor}">${ok?'●':'○'}</span>${nome}</span>`;
 
   // === HERO leigo-friendly · Mídia · ano acumulado ===
-  // Usa janela 90d (cobre julho→set, todo o período operado desde a abertura).
-  // Quando existir 'ano' no por_periodo do backend, trocar aqui.
-  const heroP = (M.por_periodo && (M.por_periodo.ano || M.por_periodo['90d'] || M.por_periodo.mtd)) || {};
+  // 'total' = desde a abertura; os 90 dias deixaram de cobrir julho em outubro.
+  const heroP = (M.por_periodo && (M.por_periodo.ano || M.por_periodo.total || M.por_periodo['90d'] || M.por_periodo.mtd)) || {};
   const gastoMes = heroP.gasto || 0;
   const convMes = heroP.conversas_msg || 0;
   const cpaMes = heroP.cpa_msg || 0;
@@ -9500,6 +9508,8 @@ function renderMidias(soNota){
     direcMidia = `<strong>CPA${cpaDirTxt} de ${brl(cpaDir)} está caro</strong> (meta ${brl(cpaMeta)}). Pausa o pior anúncio no card abaixo (🎨 Anúncios individuais) e realoca o budget nos que puxam CPA pra baixo.`;
   } else if(cpaDir && cpaDir <= cpaMeta*0.7){
     direcMidia = `<strong>CPA${cpaDirTxt} de ${brl(cpaDir)} está ótimo</strong> (30%+ abaixo da meta). Momento pra <strong>escalar</strong> — subir 20-40% do budget dos anúncios com status "escalar" no card abaixo.`;
+  } else if(cpaDir > cpaMeta*1.15){
+    direcMidia = `<strong>CPA${cpaDirTxt} de ${brl(cpaDir)} está ${((cpaDir/cpaMeta-1)*100).toFixed(0)}% acima da meta</strong> (${brl(cpaMeta)}). Ainda não é caso de cortar tudo: compare os anúncios no card abaixo e passe verba do mais caro para o mais barato.`;
   } else {
     direcMidia = `<strong>Mídia rodando na meta.</strong> Continua acompanhando CPA e frequência (se passar de 3, público cansa). Boa hora de testar novo criativo pra não estagnar.`;
   }
@@ -9557,7 +9567,7 @@ function renderMidias(soNota){
           <div style="display:grid;gap:6px;margin-top:8px">
             ${cenariosRoas.map(c => `<div style="padding:8px 12px;background:var(--bg);border-radius:6px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;${c.recomendado?'border-left:3px solid var(--good)':''}">
               <span>${c.cenario}</span>
-              <span><strong style="font-size:14px">${c.roas.toFixed(2).replace('.',',')}x</strong> <span style="color:var(--ink-3);margin-left:8px">R$ ${nfmt(c.receita_atribuida)} · ${c.novos_meta} novos</span></span>
+              <span><strong style="font-size:14px">${c.roas.toFixed(2).replace('.',',')}x</strong> <span style="color:var(--ink-3);margin-left:8px">${brl0(c.receita_atribuida)}${c.novos_meta!=null?` · ${c.novos_meta} novos`:''}</span></span>
             </div>`).join('')}
           </div>
         </details>` : ''}
@@ -9663,7 +9673,7 @@ function renderMidias(soNota){
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12px">
       ${kpiCell('Post engagement', nfmt(p.post_engagement), 'curtidas+coment.+shares')}
       ${ctrMetaLink ? kpiCell('CTR (todos)', p.ctr_pct.toFixed(2)+'%', 'todos os cliques') : kpiCell('CTR (todos)', p.ctr_pct.toFixed(2)+'%', 'meta '+bench.ctr_meta+'%', p.ctr_pct>=bench.ctr_meta?'var(--good)':'var(--warn)')}
-      ${ctrMetaLink ? kpiCell('CTR link', ctrDe(p).toFixed(2)+'%', 'meta '+ctrMeta+'% (régua da agência)', ctrDe(p)>=ctrMeta?'var(--good)':'var(--warn)') : kpiCell('CTR link', p.link_ctr_pct?p.link_ctr_pct.toFixed(2)+'%':'—', 'só link clicks')}
+      ${ctrMetaLink ? kpiCell('CTR link', ctrDe(p).toFixed(2)+'%', `todas as campanhas${bench.ctr_link_atual_30d!=null?` · só as de conversa, 30d: ${bench.ctr_link_atual_30d}% (meta ${ctrMeta}%)`:''}`) : kpiCell('CTR link', p.link_ctr_pct?p.link_ctr_pct.toFixed(2)+'%':'—', 'só link clicks')}
       ${kpiCell('Frequência', p.frequency.toFixed(2), 'alerta ≥'+(bench.frequency_limite||3), freqColor(p.frequency))}
     </div>
     </div>`;
@@ -10393,10 +10403,6 @@ function renderMidias(soNota){
         const novos30d = sn.filter(x=>gmbDatas.has(x.data)).reduce((a,x)=>a+(x.novos||0),0);
         const atend30d = sn.filter(x=>gmbDatas.has(x.data)).reduce((a,x)=>a+(x.atend||0),0);
         const acoesGoogle = (k.actions_phone||0) + (k.actions_directions||0);
-        // Upper bound: todas ações Google viram cliente
-        const contribMaxPct = novos30d > 0 ? Math.min(100, acoesGoogle/novos30d*100) : 0;
-        // Realistic estimate: 60% das ações viram cliente (média literatura local business)
-        const contribRealPct = novos30d > 0 ? Math.min(100, acoesGoogle*0.6/novos30d*100) : 0;
         // Canal invisível: Trinks não pergunta Google
         const segCanal = trinksAnual.seg_canal || {};
         const semDado = (segCanal.sem_dado || {}).n || 0;
@@ -10415,17 +10421,17 @@ function renderMidias(soNota){
               <div style="color:var(--ink-3);font-size:10.5px">${k.actions_phone} ligações + ${k.actions_directions} rotas</div>
             </div>
             <div style="background:var(--surface);border-radius:6px;padding:10px;border-left:3px solid #34A853">
-              <div style="color:#34A853;font-size:10.5px;font-weight:700;text-transform:uppercase">Contribuição Google</div>
-              <div style="font-weight:700;font-size:22px;color:#34A853">${contribRealPct.toFixed(0)}%</div>
-              <div style="color:var(--ink-3);font-size:10.5px">${contribMaxPct.toFixed(0)}% no cenário máximo</div>
+              <div style="color:#34A853;font-size:10.5px;font-weight:700;text-transform:uppercase">Clientes vindos do Google</div>
+              <div style="font-weight:700;font-size:22px;color:#34A853">não vejo</div>
+              <div style="color:var(--ink-3);font-size:10.5px">o cadastro do Trinks não tem essa opção</div>
             </div>
           </div>
           <div style="margin-top:10px;font-size:12px;color:var(--ink-2);line-height:1.5">
-            <strong style="color:#34A853">💰 O Google é seu canal orgânico mais forte.</strong> Estimativa: ${Math.round(acoesGoogle*0.6)} dos ${novos30d} novos clientes deste mês vieram do Google (60% de ${acoesGoogle} ações × ligação/rota) — <strong>a custo ZERO</strong>. Meta Ads pagou por conversas mas o Google trouxe visitantes reais sem custo por clique.
+            <strong style="color:#34A853">${acoesGoogle} ligações e pedidos de rota pelo Google em 30 dias, sem custo.</strong> Quantas viraram cliente não dá para medir: quem já é cliente também pede rota.
           </div>
           ${semDado > 30 ? `<div style="margin-top:10px;padding:10px;background:rgba(180,83,9,.08);border-left:3px solid var(--warn);border-radius:6px;font-size:11.5px;color:var(--ink-2)">
             <strong style="color:var(--warn)">⚠️ Canal invisível — Trinks não pergunta "Google"</strong><br>
-            ${semDado} clientes (${(100-cobertura).toFixed(0)}% da base) estão sem canal registrado no <em>como nos conheceu</em>. A lista de opções do Trinks tem "Instagram", "Passou em Frente", "Outdoor" — mas <strong>não tem "Google Maps" nem "Google Search"</strong>. Provável que boa parte desses 122 "sem dado" tenha vindo pelo Google. Recomendação: adicionar opção "Google" no cadastro Trinks pra recepção poder marcar.
+            ${semDado} clientes (${(100-cobertura).toFixed(0)}% da base) estão sem canal registrado no <em>como nos conheceu</em>. A lista de opções do Trinks tem "Instagram", "Passou em Frente", "Outdoor" — mas <strong>não tem "Google Maps" nem "Google Search"</strong>. Provável que boa parte desses ${semDado} "sem dado" tenha vindo pelo Google. Recomendação: adicionar opção "Google" no cadastro Trinks pra recepção poder marcar.
           </div>` : ''}
         </div>`;
       })()}
@@ -10678,8 +10684,8 @@ function renderMidias(soNota){
       const totalEstim = canais.reduce((a,c)=>a+c.cli, 0);
       const totalCusto = canais.reduce((a,c)=>a+c.custo, 0);
       html += `<section class="card" style="border-left:4px solid var(--accent-ink);margin-top:12px">
-        <h2>🎯 Comparativo consolidado · de onde vêm os novos clientes</h2>
-        <div class="cap">Cruzamento aba Mídias × Painel. Estimativas de contribuição por canal em novos clientes atendidos no mês — os canais orgânicos (Google, IG, walk-in) versus os pagos (Meta Ads). Números estimados com premissas de conversão razoáveis.</div>
+        <h2>🎯 Simulação · de onde podem vir os novos clientes</h2>
+        <div class="cap">Cruzamento aba Mídias × Painel. Estimativas de contribuição por canal em novos clientes atendidos no mês — os canais orgânicos (Google, IG, walk-in) versus os pagos (Meta Ads). <strong>É simulação, não medição:</strong> supõe que viram cliente 60% das ações no Google, 25% das conversas de anúncio e 5% dos seguidores novos; nenhuma dessas taxas foi medida na loja.</div>
         <div style="overflow-x:auto;margin-top:12px"><table style="width:100%;font-size:12px;border-collapse:collapse">
           <thead><tr style="background:var(--surface-2);color:var(--ink-2)">
             <th style="text-align:left;padding:8px">Canal</th>
@@ -10703,7 +10709,7 @@ function renderMidias(soNota){
           <tr><td style="padding:8px;font-size:11px;color:var(--ink-3)">Novos REAIS no Trinks (mês)</td><td style="text-align:right;padding:8px;font-weight:700">${totalNovos}</td><td colspan="3" style="padding:8px;font-size:11px;color:var(--ink-3)">gap ${totalNovos-totalEstim} vs estimado — outros canais (indicação, outdoor, sem_dado)</td></tr>
         </tbody></table></div>
         <div style="margin-top:12px;padding:10px;background:rgba(var(--tint-rgb),.06);border-left:3px solid var(--accent-ink);border-radius:6px;font-size:12px;color:var(--ink-2);line-height:1.6">
-          <strong>💡 Big picture:</strong> Dos ~${totalEstim} novos clientes que dá pra atribuir, <strong>${((canais.filter(c=>c.custo===0).reduce((a,c)=>a+c.cli,0)/Math.max(totalEstim,1))*100).toFixed(0)}% vem de canais grátis</strong> (Google, IG orgânico, walk-in). O custo direto de aquisição por cliente ${totalEstim>0 ? `fica em ${brl0m(totalCusto/totalEstim)}` : '—'} pela conta consolidada, muito abaixo do CAC "puro" do Meta Ads. Isso mostra que sua marca já tem tração local — mídia paga só amplifica.
+          <strong>💡 Na simulação:</strong> dos ~${totalEstim} clientes atribuídos, <strong>${((canais.filter(c=>c.custo===0).reduce((a,c)=>a+c.cli,0)/Math.max(totalEstim,1))*100).toFixed(0)}% vem de canais grátis</strong> (Google, IG orgânico, walk-in). O custo direto de aquisição por cliente ${totalEstim>0 ? `fica em ${brl0m(totalCusto/totalEstim)}` : '—'} pela conta consolidada, muito abaixo do CAC "puro" do Meta Ads.
         </div>
       </section>`;
     }
@@ -11451,15 +11457,19 @@ function normalizarSerieGoogle(m){
 async function loadMidias(){
   if(UNIDADE_SEM_DADOS) return;  // placeholder mode
   try{
-    const r = await fetchUnidade('midias_sociais.json');
-    if(r.ok){
-      MID = normalizarSerieGoogle(await r.json());
+    const u = UNIDADE_ATIVA, r = await fetchUnidade('midias_sociais.json');
+    const novo = r.ok ? normalizarSerieGoogle(await r.json()) : null;
+    if(u !== UNIDADE_ATIVA) return;  // trocou de loja enquanto baixava
+    if(novo){
+      MID = novo;
       MID_LOJAS = null;
       if(UNIDADE_ATIVA === 'consolidado'){
         try {
           const ff = window.fastFetchDados || fetch;
           const [re, rsp] = await Promise.all([ff('data/midias_sociais.json'), ff('data/spa/midias_sociais.json')]);
-          if(re.ok && rsp.ok) MID_LOJAS = {escova: normalizarSerieGoogle(await re.json()), spa: normalizarSerieGoogle(await rsp.json())};
+          const lojas = re.ok && rsp.ok ? {escova: normalizarSerieGoogle(await re.json()), spa: normalizarSerieGoogle(await rsp.json())} : null;
+          if(u !== UNIDADE_ATIVA) return;
+          MID_LOJAS = lojas;
         } catch(e){ console.warn('mídias por loja indisponíveis', e); }
       }
       // Debug: registra qual JSON foi carregado (visivel na tag do HERO)
@@ -11712,11 +11722,11 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     });
     var hx = hojeD? (pl+hojeD*bw) : 0;
     var linhaHoje = hojeD&&hojeD<dias? '<line x1="'+hx.toFixed(1)+'" y1="'+pt+'" x2="'+hx.toFixed(1)+'" y2="'+(pt+ih)+'" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 3"/>' : '';
-    var pass=vals.filter(function(x){return x.d<=hojeD&&x.m>0;}), bat=pass.filter(function(x){return x.v>=x.m;}).length;
+    var pass=vals.filter(function(x){return x.d<hojeD&&x.m>0;}), bat=pass.filter(function(x){return x.v>=x.m;}).length;
     var comV=vals.filter(function(x){return x.d<=hojeD&&x.v>0;}).sort(function(a,b){return b.v-a.v;});
     var DS=['dom','seg','ter','qua','qui','sex','sáb'], dsem=function(d){ var dt=new Date(ym+'-'+String(d).padStart(2,'0')+'T12:00:00'); return DS[dt.getDay()]; };
     var stats = pass.length ? '<div class="rs-num-grid" style="grid-template-columns:repeat(3,1fr);margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">'+
-      '<div class="rs-num"><div class="l">Dias que bateram a meta</div><div class="v '+(bat/pass.length>=0.5?'bom':'mau')+'">'+bat+' de '+pass.length+'</div></div>'+
+      '<div class="rs-num"><div class="l">Dias que bateram a meta (até ontem)</div><div class="v '+(bat/pass.length>=0.5?'bom':'mau')+'">'+bat+' de '+pass.length+'</div></div>'+
       (comV.length?'<div class="rs-num"><div class="l">Melhor dia</div><div class="v">'+R$(comV[0].v)+'</div><div class="n">'+comV[0].d+'/'+ym.slice(5)+' · '+dsem(comV[0].d)+'</div></div>'+
       '<div class="rs-num"><div class="l">Dia mais fraco</div><div class="v">'+R$(comV[comV.length-1].v)+'</div><div class="n">'+comV[comV.length-1].d+'/'+ym.slice(5)+' · '+dsem(comV[comV.length-1].d)+'</div></div>':'')+'</div>' : '';
     return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vendas por dia contra a meta do dia">'+g+linhaHoje+bars+marks+
@@ -11763,7 +11773,8 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   function lado(Tu,nome,cor){
     var m=(Tu.abas||{}).mensal||{}, me=m.meta||{}, k=m.kpis||{}, nv=m.novos_vs_recorr||{}, nov=(nv.novos||{}).clientes||0, rec=(nv.recorrentes||{}).clientes||0;
     var mpd=(Tu.sazonalidade||{}).meta_por_data||{}, ym=(Tu.hoje||'').slice(0,7), hd=parseInt((Tu.hoje||'').slice(8,10),10)||0, bat=0, pas=0;
-    ((m.por_dia_mes)||[]).forEach(function(x){ var mt=mpd[ym+'-'+String(x.d).padStart(2,'0')]; if(mt&&x.d<=hd){ pas++; if(x.v>=mt) bat++; } });
+    var vd={}; ((m.por_dia_mes)||[]).forEach(function(x){ vd[x.d]=x.v; });
+    for(var d=1; d<hd; d++){ var mt=mpd[ym+'-'+String(d).padStart(2,'0')]; if(mt){ pas++; if((vd[d]||0)>=mt) bat++; } }
     var pctR=me.meta?me.realizado/me.meta*100:0, pctE=me.meta?me.meta_ate_hoje/me.meta*100:0;
     return '<div class="rs-box rs-lado" style="border-top:5px solid '+cor+'"><h3>'+nome+'<span class="rs-selo '+(me.projecao_pct>=90?'bom':(me.projecao_pct>=70?'meio':'mau'))+'" style="padding:4px 10px;font-size:10px"><i></i>'+P(me.projecao_pct,0)+' do ritmo</span></h3>'+
       '<div class="rs-lado-v">'+R$(me.realizado)+'<small> de '+R$(me.meta)+'</small></div>'+
@@ -11771,7 +11782,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
       '<div class="rs-linhas" style="margin-top:14px">'+
       '<div class="rs-linha">Ritmo × necessário por dia<b class="'+(me.ritmo_dia>=me.necessario_dia?'bom':'mau')+'">'+R$(me.ritmo_dia)+' × '+R$(me.necessario_dia)+'</b></div>'+
       '<div class="rs-linha">Projeção do mês<b>'+R$(me.projecao)+'</b></div>'+
-      '<div class="rs-linha">Dias que bateram a meta<b>'+bat+' de '+pas+'</b></div>'+
+      '<div class="rs-linha">Dias que bateram a meta (até ontem)<b>'+bat+' de '+pas+'</b></div>'+
       '<div class="rs-linha">Ticket médio<b>'+R$(k.ticket_medio,2)+'</b></div>'+
       '<div class="rs-linha">Visitas · clientes novos<b>'+N(k.cliente_dia)+' · '+((nov+rec)?P(nov/(nov+rec)*100,0):'—')+'</b></div></div></div>';
   }
@@ -11860,7 +11871,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var T=TRINKS, m=(T.abas.mensal||{}), meta=m.meta||{}, k=m.kpis||{};
     var F=(typeof FIN!=='undefined')?FIN:null, M=(typeof MID!=='undefined')?MID:null;
     var hoje=T.hoje||''; var mesNome=MESES[(parseInt(hoje.slice(5,7),10)||1)-1]||'';
-    var dReal=meta.dias_realizados, dTot=meta.dias_total;
+    var dTot=meta.dias_total;
     var saldo=meta.saldo_ate_hoje, pct=meta.pct||0, pctEsp=meta.meta?(meta.meta_ate_hoje/meta.meta*100):0;
     var proj=meta.projecao_pct;
     var estado = (saldo===undefined||saldo===null)?'meio':(saldo>=0?'bom':(proj>=90?'meio':'mau'));
@@ -11889,7 +11900,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var ma=(M&&M.meta_ads&&M.meta_ads.por_periodo&&M.meta_ads.por_periodo.mtd)||null, ig=(M&&M.instagram)||null;
 
     var h='';
-    h+='<div class="rs-top"><div><div class="rs-eyebrow">'+esc(mesNome)+' '+esc(hoje.slice(0,4))+' · dia '+N(dReal)+' de '+N(dTot)+' · '+nomeUnid()+'</div>'+
+    h+='<div class="rs-top"><div><div class="rs-eyebrow">'+esc(mesNome)+' '+esc(hoje.slice(0,4))+' · dia '+N(parseInt(hoje.slice(8,10),10))+' de '+N(dTot)+' · '+nomeUnid()+'</div>'+
        '<h2 class="rs-manchete">'+manchete+'</h2><p class="rs-lead">'+lead+'</p></div>'+selo+'</div>';
 
     // Ontem e hoje (08/12/2026): a primeira coisa que se olha de manhã, cada um contra a meta do próprio dia.
@@ -11934,10 +11945,10 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var cxAdj=(!CONS_ANTIGO && comp.comparavel===false && comp.caixa_delta_ajustado_pct!=null) ? comp.caixa_delta_ajustado_pct : null;
     h+='<div class="rs-kpis">'+
       '<div class="rs-box rs-kpi"><div class="rs-k-l">Ticket médio</div><div class="rs-k-v">'+R$(k.ticket_medio,2)+'</div><div class="rs-k-d">'+delta(k.ticket_delta_pct)+refTxt+'</div></div>'+
-      '<div class="rs-box rs-kpi"><div class="rs-k-l">Visitas no mês</div><div class="rs-k-v">'+N(k.cliente_dia)+'</div><div class="rs-k-d">'+(visAdj!=null?delta(visAdj)+'pelos mesmos dias da semana · ':delta(k.cliente_dia_delta_pct))+N(k.clientes_unicos)+' clientes diferentes</div></div>'+
+      '<div class="rs-box rs-kpi"><div class="rs-k-l">Visitas no mês</div><div class="rs-k-v">'+N(k.cliente_dia)+'</div><div class="rs-k-d">'+(visAdj!=null?delta(visAdj)+'pelos mesmos dias da semana · ':delta(k.cliente_dia_delta_pct))+N(k.clientes_unicos)+' clientes com compra</div></div>'+
       '<div class="rs-box rs-kpi"><div class="rs-k-l">Clientes novos</div><div class="rs-k-v">'+N(nov)+'<span style="font-size:14px;color:var(--ink-3);font-weight:700"> de '+N(tot)+'</span></div>'+
         (tot?'<div class="rs-stack"><span style="width:'+(nov/tot*100).toFixed(1)+'%;background:var(--accent)"></span><span style="width:'+(rec/tot*100).toFixed(1)+'%;background:var(--ink-2)"></span></div>':'')+
-        '<div class="rs-k-d">'+(tot?P(nov/tot*100,0)+' novos · '+P(rec/tot*100,0)+' voltaram':'não vejo')+'</div></div>'+
+        '<div class="rs-k-d">'+(tot?P(nov/tot*100,0)+' novos · '+P(rec/tot*100,0)+' voltaram'+(k.clientes_unicos>tot?' · '+N(k.clientes_unicos-tot)+' sem classificar':''):'não vejo')+'</div></div>'+
       (CONS_ANTIGO ? '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+R$(k.caixa)+'</div><div class="rs-k-d">contra '+R$(ref.caixa)+' de '+(ref.periodo_ini?dataBR(ref.periodo_ini)+'–'+dataBR(ref.periodo_fim):'mesmo trecho do mês anterior')+'. A variação % do consolidado não confere com as lojas e foi omitida.</div></div>'
  : cxAdj!=null ? '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+(cxAdj>0?'+':'')+N(cxAdj,1)+'%</div><div class="rs-k-d">pelos mesmos dias da semana · '+R$(k.caixa)+' '+refTxt+' · conta direta '+(k.caixa_delta_pct>0?'+':'')+N(k.caixa_delta_pct,1)+'%</div></div>'
  : '<div class="rs-box rs-kpi"><div class="rs-k-l">Faturamento vs. mês anterior</div><div class="rs-k-v">'+(k.caixa_delta_pct!=null?(k.caixa_delta_pct>0?'+':'')+N(k.caixa_delta_pct,1)+'%':'—')+'</div><div class="rs-k-d">'+R$(k.caixa)+' '+refTxt+(comp.caixa_delta_ajustado_pct!=null?' · ajustado pelos dias da semana: '+(comp.caixa_delta_ajustado_pct>0?'+':'')+N(comp.caixa_delta_ajustado_pct,1)+'%':'')+'</div></div>')+
@@ -11946,10 +11957,10 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     h+='<div class="rs-secao">Como está cada área</div><div class="rs-areas">';
     h+='<div class="rs-box"><h3>Dinheiro'+fonteTag('planilha',F&&F.baseline)+' <a href="#" '+irPara('financeiro')+'>financeiro →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Caixa em conta</div><div class="v">'+R$(fk.caixa_conta)+'</div><div class="n">'+(fk.caixa_ate?'posição de '+dataBR(fk.caixa_ate):'data não vejo')+'</div></div>'+
-       '<div class="rs-num"><div class="l">A receber Stone</div><div class="v">'+R$(ncS.a_receber_d30!=null?ncS.a_receber_d30:fk.a_receber_stone)+'</div><div class="n">'+((ncS.a_receber_d30!=null?ncS.extrato_cobre_ate:fk.a_receber_ate)?'extrato até '+dataBR(ncS.a_receber_d30!=null?ncS.extrato_cobre_ate:fk.a_receber_ate):'não vejo')+'</div></div>'+
+       '<div class="rs-num"><div class="l">A receber Stone</div><div class="v">'+R$(ncS.a_receber_d30!=null?ncS.a_receber_d30:fk.a_receber_stone)+'</div><div class="n">'+((ncS.a_receber_ate||fk.a_receber_ate)?'cartão vendido até '+dataBR(ncS.a_receber_ate||fk.a_receber_ate):'não vejo')+'</div></div>'+
        '<div class="rs-num"><div class="l">Reserva Stone</div><div class="v">'+R$(res.saldo_aplicado)+'</div><div class="n">aplicado</div></div>'+
        '<div class="rs-num"><div class="l">Vendas sem extrato</div><div class="v">'+R$((st.gap_trinks_stone||{}).vendas_trinks_apos_v)+'</div><div class="n">'+N((st.gap_trinks_stone||{}).vendas_trinks_apos_n)+' vendas após o último extrato</div></div>'+
-       '</div><div class="rs-fonte">Dois relógios: o caixa vem do extrato lançado na planilha (até '+(fk.caixa_ate?dataBR(fk.caixa_ate):'—')+'), o a receber vem do extrato Stone (até '+dataBR(fk.a_receber_ate)+'). Venda depois disso ainda não aparece aqui.</div></div>';
+       '</div><div class="rs-fonte">Dois relógios: o caixa vem do extrato lançado na planilha (até '+(fk.caixa_ate?dataBR(fk.caixa_ate):'—')+'), o a receber vem da agenda de cartões da Stone (até '+dataBR(fk.a_receber_ate)+'). Venda depois disso ainda não aparece aqui.</div></div>';
     h+='<div class="rs-box"><h3>Clientes'+fonteTag('Trinks',T.gerado_em)+' <a href="#" '+irPara('clientes')+'>clientes →</a></h3><div class="rs-num-grid">'+
        '<div class="rs-num"><div class="l">Base total</div><div class="v">'+N(snap.total_base)+'</div><div class="n">desde a abertura</div></div>'+
        '<div class="rs-num"><div class="l">Vieram em 30 dias</div><div class="v">'+N(snap.ativos_30d)+'</div><div class="n">'+(snap.total_base?P(snap.ativos_30d/snap.total_base*100,0)+' da base':'')+'</div></div>'+
@@ -11969,7 +11980,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
        '<div class="rs-linhas" style="border-top:0">'+
        '<div class="rs-linha"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent);margin-right:8px"></i>Serviços</span><b>'+R$(cs)+' · '+P(cs/ctot*100,0)+'</b></div>'+
        '<div class="rs-linha"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ink-2);margin-right:8px"></i>Pacotes</span><b>'+R$(cp)+' · '+P(cp/ctot*100,0)+'</b></div>'+
-       '<div class="rs-linha"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ink-3);margin-right:8px"></i>Produtos</span><b class="'+(cpr/ctot<0.03?'mau':'')+'">'+R$(cpr)+' · '+P(cpr/ctot*100,1)+'</b></div></div>'
+       '<div class="rs-linha"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ink-3);margin-right:8px"></i>Produtos</span><b class="'+(cpr/ctot<0.03?'mau':'')+'">'+R$(cpr)+' · '+P(cpr/ctot*100,1)+'</b></div>'+(Math.abs(ctot-(k.caixa||0))>=1?'<div class="rs-linha"><span>Descontos e créditos usados</span><b>'+R$(k.caixa-ctot)+'</b></div><div class="rs-linha"><span>Faturado</span><b>'+R$(k.caixa)+'</b></div>':'')+'</div>'
        :'<div class="rs-vazio">Não vejo a divisão por categoria.</div>')+'</div>';
     h+='</div><div class="rs-fonte" style="margin-top:22px">Dados do Trinks de '+(T.gerado_em?new Date(T.gerado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}):'—')+'. Detalhes completos nas outras abas.</div>';
     el.innerHTML=h;
@@ -12015,8 +12026,8 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var blocoCat='';
     if(uc.usa_metas_franqueadora && mf.categorias_mensal){
       var nomes={servicos_gerais:'Serviços gerais',pacotes:'Pacotes',fast_retoque:'Fast Retoque',produtos:'Produtos'};
-      blocoCat='<div class="ab-metas">'+Object.keys(mf.categorias_mensal).concat(m._escova&&mf._spa_total_rateado?['_spa']:[]).map(function(c){ var E=m._escova, spa=c==='_spa', mt=spa?mf._spa_total_rateado:mf.categorias_mensal[c]-(E&&c==='servicos_gerais'?mf._spa_total_rateado||0:0), rv=spa?(meta.realizado||0)-(E.realizado||0):((E?E.categorias:cat)[c]||{}).v||0, pc=mt?rv/mt*100:0;
-        return '<div class="ab-meta"><div class="t"><span>'+(spa?'Spa · todas as vendas':(nomes[c]||c)+(E?' · Escova':''))+'</span><b class="'+(esp!=null&&pc<esp*0.7?'mau':'')+'">'+R$(rv)+' <small>de '+R$(mt)+' · '+P(pc,0)+'</small></b></div><div class="trilho"><span style="width:'+Math.min(100,pc).toFixed(1)+'%"></span>'+(esp!=null?'<i style="left:'+Math.min(100,esp).toFixed(1)+'%"></i>':'')+'</div></div>'; }).join('')+'</div><div class="ab-legenda">o traço marca onde cada categoria deveria estar hoje ('+P(esp,0)+' do mês)</div>';
+      blocoCat='<div class="ab-metas">'+Object.keys(mf.categorias_mensal).concat(m._escova&&mf._spa_total_rateado?['_spa']:[]).map(function(c){ var E=m._escova, liq=(E?E.realizado:meta.realizado)/(Object.keys(mf.categorias_mensal).reduce(function(s,q){return s+(((E?E.categorias:cat)[q]||{}).v||0);},0)||1), spa=c==='_spa', mt=spa?mf._spa_total_rateado:mf.categorias_mensal[c]-(E&&c==='servicos_gerais'?mf._spa_total_rateado||0:0), rv=spa?(meta.realizado||0)-(E.realizado||0):(((E?E.categorias:cat)[c]||{}).v||0)*liq, pc=mt?rv/mt*100:0;
+        return '<div class="ab-meta"><div class="t"><span>'+(spa?'Spa · todas as vendas':(nomes[c]||c)+(E?' · Escova':''))+'</span><b class="'+(esp!=null&&pc<esp*0.7?'mau':'')+'">'+R$(rv)+' <small>de '+R$(mt)+' · '+P(pc,0)+'</small></b></div><div class="trilho"><span style="width:'+Math.min(100,pc).toFixed(1)+'%"></span>'+(esp!=null?'<i style="left:'+Math.min(100,esp).toFixed(1)+'%"></i>':'')+'</div></div>'; }).join('')+'</div><div class="ab-legenda">o traço marca onde cada categoria deveria estar hoje ('+P(esp,0)+' do mês) · valores já com os descontos</div>';
       blocoCat=caixa('Metas da franqueadora por categoria',blocoCat);
     } else blocoCat=caixa('Serviços que mais faturam',barras(m.ranking_serv,'nome','v',6,tit,function(x){return N(x.n)+'×';}));
     h+='<div class="ab-grid2">'+blocoCat+caixa('Quem mais vendeu no mês',barras(m.ranking_prof,'nome','v',6,curto,function(x){return N(x.n)+' atend.';}))+'</div>';
@@ -12056,7 +12067,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
   function auditoria(T){
     var au=T.auditoria_cancelados||{}, r=au.resumo_risco||{}, tot=au.n_com_valor||0, ok=r.ok||0, rev=r.revisar||0, at=r.atencao||0;
     var h=topo('Auditoria · cancelamentos com valor', rev? '<span class="mau">'+N(rev)+' cancelamentos</span> pedem revisão e '+N(at)+' pedem atenção.' : 'Nenhum cancelamento pede revisão agora.',
-      'De '+N(tot)+' cancelamentos com valor desde '+dBR(au.data_corte)+' ('+R$(au.v_total)+'), '+N(ok)+' passaram em todos os filtros. Os de revisão têm valor e data batendo com a Stone, mas o nome não confere — pode ser coincidência de nome ou algo a olhar.');
+      'De '+N(tot)+' cancelamentos com valor desde '+dBR(au.data_corte)+' ('+R$(au.v_total)+'), '+N(ok)+' passaram em todos os filtros'+(r.info?' e '+N(r.info)+' são só informativos':'')+'. Os de revisão têm valor e data batendo com a Stone, mas o nome não confere — pode ser coincidência de nome ou algo a olhar.');
     h+='<div class="ab-nums">'+num('Analisados',N(tot),R$(au.v_total)+' em valor')+num('Sem problema',N(ok),tot?P(ok/tot*100,0):'','bom')+num('Para revisar',N(rev),'nome não confere',rev?'mau':'')+num('Atenção',N(at),'sem profissional ou valor atípico',at?'meio':'')+'</div>';
     var bar= tot?'<div class="rs-stack" style="height:16px;margin:6px 0 10px"><span style="width:'+(ok/tot*100).toFixed(1)+'%;background:var(--good)"></span><span style="width:'+(at/tot*100).toFixed(1)+'%;background:var(--warn)"></span><span style="width:'+(rev/tot*100).toFixed(1)+'%;background:var(--crit)"></span><span style="width:'+((r.info||0)/tot*100).toFixed(1)+'%;background:var(--ink-3)"></span></div><div class="ab-legenda">verde sem problema · laranja atenção · vermelho revisar · cinza informativo</div>':'';
     var pp=(au.por_profissional||[]).filter(function(x){return x.nome&&x.nome!=='—';});
@@ -12078,7 +12089,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var g=lin('Faturado até hoje',k.caixa,'var(--accent)')+lin('Projeção do mês',proj,'color-mix(in srgb,var(--accent) 45%,var(--surface))','no ritmo atual')+lin('Ponto de empate',be,'var(--ink)','abaixo disso o mês dá prejuízo')+lin('Meta do mês',meta.meta,'var(--ink-3)');
     var cen=(E.cenarios||[]).map(function(c){ var b=E.custo_fixo_mes/c.mc; return '<div class="rs-linha">'+esc(c.nome)+'<b>'+R$(b)+'</b></div>'; }).join('');
     h+='<div class="ab-grid2">'+caixa('Faturamento contra o ponto de empate',g)+caixa('Quanto precisa faturar para empatar',('<div class="rs-linhas">'+cen+'</div>'),'cada cenário muda o quanto sobra de cada venda')+'</div>';
-    h+='<div class="ab-fonte">Dois relógios: custos da planilha até '+dBR(F.custos_ate)+'; recebíveis do extrato Stone até '+dBR(fk.a_receber_ate)+'.</div>';
+    h+='<div class="ab-fonte">Dois relógios: custos da planilha até '+dBR(F.custos_ate)+'; cartão a receber pela agenda da Stone até '+dBR(fk.a_receber_ate)+'.</div>';
     return h+fechaDetalhe;
   }
 
