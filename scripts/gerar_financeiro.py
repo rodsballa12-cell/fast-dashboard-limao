@@ -68,6 +68,9 @@ FATOR_ENCARGOS_CLT = float((CFG.get("pessoal_clt") or {}).get("fator_encargos_cl
 # Parte da gerente de cada loja: lida da planilha (Premissas B118 x rateio m2 B82/B83)
 # em main().
 GERENTE_UNIDADE = {}
+# Cortes decididos: linha do painel -> 1o mes sem o custo ("AAAA-MM"), lido em main()
+# (Premissas B150/B151). Vai no JSON para a auditoria nao acusar custo sumido.
+CORTES = {}
 # Royalty (Premissas B79/B80), lido em main(): % da receita com minimo por loja.
 ROYALTY = {}
 
@@ -295,7 +298,8 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
     status_mes = str(ws.cell(3, col).value or "")
     pago = status_mes.upper().startswith("REAL (PAGO")
     estimado = "ESTIMATIVA" in status_mes.upper()
-    gerente_painel = min(GERENTE_UNIDADE[unid_key], pessoal)
+    sem_gerente = f"{ano}-{mes:02d}" >= CORTES["Gerente (PJ · CNPJ)"]
+    gerente_painel = 0.0 if sem_gerente else min(GERENTE_UNIDADE[unid_key], pessoal)
     equipe_painel = pessoal - gerente_painel
     nota_equipe = ("pago no mês (razão XP + Stone do Spa)" + (" · parte estimada" if estimado else "")
                    if pago else "total pessoal do Excel menos gerente")
@@ -327,6 +331,7 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
         {"id": "PESSOAL", "titulo": "Pessoal fixo — CLT + PJ",
          "linhas": [
              _row("Gerente (PJ · CNPJ)", gerente_painel, gerente_painel,
+                  "sem gerente neste mês (data de saída na aba Premissas)" if sem_gerente else
                   f"R$ {gerente_painel:,.0f}/mês · parte da gerente única PJ (rateio por m² da planilha) · sem encargos"),
              _row("Recepção + limpeza + encargos", equipe_painel, equipe_painel, nota_equipe),
          ]},
@@ -498,6 +503,7 @@ def _empacotar(meses, loja_label, meta_mes, caixa_conta=0.0, a_receber_stone=0.0
             "simples": round(principal["grupos"][0]["linhas"][2]["real"] / rec_p, 4) if rec_p else None,
             "royalty": round(principal["grupos"][0]["linhas"][3]["real"] / rec_p, 4) if rec_p else None,
             "royalty_regra": ROYALTY or None,
+            "cortes": CORTES,
             "inadimplencia": 0.0,
         },
         "equilibrio": {
@@ -635,6 +641,11 @@ def main():
         print("❌ Premissas B79/B80/B82/B83/B118 vazias ou ilegíveis: não gravo DRE pela metade."); sys.exit(1)
     GERENTE_UNIDADE["escova"] = round(g_total * r_esc, 2)
     GERENTE_UNIDADE["spa"] = round(g_total * r_spa, 2)
+    for lin, rotulo, cat in ((150, "Gerente", "Gerente (PJ · CNPJ)"), (151, "Beleza Boost", "Beleza Boost (gestão)")):
+        fim = pr.cell(lin, 2).value
+        if not hasattr(fim, "year") or rotulo not in str(pr.cell(lin, 1).value):
+            print(f"❌ Premissas B{lin} (1º mês sem {rotulo}) vazia ou fora do lugar: não gravo DRE pela metade."); sys.exit(1)
+        CORTES[cat] = f"{fim.year}-{fim.month:02d}"
     ROYALTY.update(pct=roy, minimo_por_loja=roy_min)
 
     cols_meses = detectar_meses(ws)

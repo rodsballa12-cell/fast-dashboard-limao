@@ -1064,12 +1064,14 @@ def conferir_custo_fixo_sumido(achados, fin, nome):
         return out
     chaves = sorted(k for k, m in meses.items()
                     if isinstance(m, dict) and (m.get("receita_bruta") or 0) > 0)
+    # corte decidido pelo Rodrigo, com data na planilha: zerar naquele mes e o esperado
+    cortes = (fin.get("premissas") or {}).get("cortes") or {}
     for ant, atu in zip(chaves, chaves[1:]):
         la, lb = linhas(meses[ant]), linhas(meses[atu])
         for cat in CUSTO_FIXO_QUE_NAO_SOME:
             va, vb = la.get(cat), lb.get(cat)
             if isinstance(va, (int, float)) and isinstance(vb, (int, float)) \
-                    and abs(va) > 100 and abs(vb) < 1:
+                    and abs(va) > 100 and abs(vb) < 1 and cortes.get(cat) != atu:
                 achados.append(("aviso",
                     f"{nome}: `{cat}` era {brl(abs(va))} em {ant} e zerou em {atu}. "
                     "Custo fixo não some de um mês para o outro — confira a linha no "
