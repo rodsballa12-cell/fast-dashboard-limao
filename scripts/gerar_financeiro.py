@@ -63,35 +63,13 @@ def _load_cfg():
     except Exception:
         return {}
 CFG = _load_cfg()
-# Gerente eh PJ (CNPJ) · R$ 6.000/mes total rateado 50/50 entre Escova e SPA.
-# Sem encargos CLT. salario_gerente_com_encargos = fatia por unidade (R$ 3.000).
-# Nome 'com_encargos' preservado por compat (apesar de ser PJ sem encargos).
-SALARIO_GERENTE = float(((CFG.get("pessoal_clt") or {}).get("salario_gerente_com_encargos")) or 3000)
-FATOR_ENCARGOS_CLT = float(((CFG.get("pessoal_clt") or {}).get("fator_encargos_clt")) or 1.75)
+# Fator de encargos CLT: regra do Rodrigo de 02/12/2026 (aba Premissas).
+FATOR_ENCARGOS_CLT = float((CFG.get("pessoal_clt") or {}).get("fator_encargos_clt") or 1.30)
 # Parte da gerente de cada loja: lida da planilha (Premissas B118 x rateio m2 B82/B83)
-# em main(); sem planilha cai para metade do valor do config.
+# em main().
 GERENTE_UNIDADE = {}
-
-
-def _recepcao_fallback_custo(unidade_key):
-    """Custo mensal da equipe (recepcao + metade da faxineira) segundo o config.
-    Rodrigo (15/10): SPA 1 CLT R$ 2.700 + 1 PJ R$ 3.000; Escova 2 CLT (R$ 2.200 e
-    R$ 2.300); faxineira CLT R$ 2.300 dividida pelos 2 negocios. CLT x 1,75."""
-    try:
-        u = (CFG.get("unidades") or {}).get(unidade_key) or {}
-        r = u.get("recepcao_custo_mensal")
-        base = 0.0
-        if isinstance(r, dict):
-            base = float(r.get("total") or 0)
-        elif isinstance(r, (int, float)):
-            base = float(r)
-        if base <= 0:
-            return 0.0
-        fx = (CFG.get("pessoal_clt") or {}).get("faxineira") or {}
-        return base + float(fx.get("custo_por_unidade") or 0)
-    except Exception:
-        pass
-    return 0.0
+# Royalty (Premissas B79/B80), lido em main(): % da receita com minimo por loja.
+ROYALTY = {}
 
 
 def _load_comissoes(dashboard_path):
@@ -273,38 +251,17 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
         if extra: d.update(extra)
         return d
 
-    # Equipe de recepção + faxineira: a planilha digita abaixo do real nos meses
-    # projetados (SPA out/26: Excel R$ 3.422 vs equipe informada R$ 9.738). A
-    # equipe do config vale só de out/26 em diante; mês anterior é o realizado
-    # do Excel (o ajuste de 15/10 chegou a inflar o Spa de ago e set).
+    # Pessoal = o que está na planilha, sem piso do painel. O piso antigo (encargos
+    # 1,75, regra de 15/10) somava custo que não existe por cima da
+    # regra de 02/12/2026 (encargos 1,30), que já está no Excel.
     unid_key = "spa" if "SPA" in loja_label.upper() else "escova"
-    gerente_un = GERENTE_UNIDADE.get(unid_key, SALARIO_GERENTE)
-    equipe_excel = max(pessoal - gerente_un, 0)
-    equipe_config = _recepcao_fallback_custo(unid_key)
-    # Mês fechado com o PAGO real (status "REAL (pago...)" na linha 3 da DRE,
-    # decisão do Rodrigo em 02/12/2026): o pessoal é o que saiu das contas, e o
-    # piso de equipe do config não vale. Antes o piso somava ~R$ 5 mil ao Spa de
-    # outubro, que já tinha a folha real.
     status_mes = str(ws.cell(3, col).value or "")
     pago = status_mes.upper().startswith("REAL (PAGO")
     estimado = "ESTIMATIVA" in status_mes.upper()
-    if pago:
-        gerente_painel = min(gerente_un, pessoal)
-        equipe_painel = max(pessoal - gerente_painel, 0)
-        nota_equipe = "pago no mês (razão XP + Stone do Spa)" + (" · parte estimada" if estimado else "")
-    elif (ano, mes) >= (2026, 10) and equipe_config > 0:
-        gerente_painel = gerente_un
-        equipe_painel = max(equipe_excel, equipe_config)
-        if equipe_excel < equipe_config * 0.9:
-            nota_equipe = (f"Excel R$ {equipe_excel:,.0f} · abaixo da equipe informada por Rodrigo "
-                           f"(R$ {equipe_config:,.0f}, com encargos 1,75 e metade da faxineira). Painel usa o maior.")
-        else:
-            nota_equipe = "total pessoal do Excel menos gerente"
-    else:
-        gerente_painel = min(gerente_un, pessoal)
-        equipe_painel = max(pessoal - gerente_painel, 0)
-        nota_equipe = "total pessoal do Excel menos gerente"
-    delta_fallback_recepcao = max(gerente_painel + equipe_painel - pessoal, 0)
+    gerente_painel = min(GERENTE_UNIDADE[unid_key], pessoal)
+    equipe_painel = pessoal - gerente_painel
+    nota_equipe = ("pago no mês (razão XP + Stone do Spa)" + (" · parte estimada" if estimado else "")
+                   if pago else "total pessoal do Excel menos gerente")
 
     rec = receita_bruta
     grupos = [
@@ -319,14 +276,21 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
                   {"esp_pct": round(cmv/max(rec,1), 4), "real_delta_pct": cmv/max(rec,1)}),
              _row("Impostos sobre venda — Simples", impostos, impostos,
                   ("guia do DAS paga" if pago and not estimado and (ano, mes) <= (2026, 9)
-                   else "7% da receita · provisionado por competência"),
+                   else f"{impostos/max(rec,1)*100:.2f}% da receita · provisionado por competência".replace(".", ",", 1)),
                   not (pago and (ano, mes) <= (2026, 9)),
-                  {"esp_pct": 0.07, "real_pct": 0.07}),
+                  {"esp_pct": impostos/max(rec,1), "real_pct": impostos/max(rec,1)}),
+             # Royalty acompanha a venda (7%), igual à margem do Excel. Até 22/12/2026
+             # estava nos custos fixos e inflava o ponto de equilíbrio.
+             _row("Royalty", royalty, royalty,
+                  ("pago à franqueadora" if pago and not estimado
+                   else "7% da receita, mínimo de R$ 2.500 por loja · provisionado"),
+                  not (pago and not estimado),
+                  {"esp_pct": royalty/max(rec,1), "real_delta_pct": royalty/max(rec,1)}),
          ]},
         {"id": "PESSOAL", "titulo": "Pessoal fixo — CLT + PJ",
          "linhas": [
              _row("Gerente (PJ · CNPJ)", gerente_painel, gerente_painel,
-                  f"R$ {gerente_painel:,.0f}/mês · parte da gerente única PJ (R$ 6.000 no total, rateio por m² da planilha) · sem encargos"),
+                  f"R$ {gerente_painel:,.0f}/mês · parte da gerente única PJ (rateio por m² da planilha) · sem encargos"),
              _row("Recepção + limpeza + encargos", equipe_painel, equipe_painel, nota_equipe),
          ]},
         {"id": "OCUPACAO", "titulo": "Ocupação — rateio do imóvel",
@@ -344,10 +308,6 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
                   f"100% {loja_label}"),
              _row("Marketing local mínimo", mkt_local, mkt_local,
                   "mínimo contratual"),
-             _row("Royalty", royalty, royalty,
-                  ("pago à franqueadora" if pago and not estimado
-                   else "máx entre R$ 2.500 e 7% da receita · provisionado"),
-                  not (pago and not estimado)),
          ]},
     ]
 
@@ -364,26 +324,20 @@ def monta_mes(ws, col, ano, mes, linha_titulo, meta_mes, comissao_pct, loja_labe
     real_total = var_real + fixo_real
     prov = sum(l["real"] for g in grupos for l in g["linhas"] if l["prov"])
 
-    # Quando a equipe do config sobe o pessoal acima do Excel, o EBITDA do Excel
-    # fica velho; desce junto o mesmo valor (delta calculado acima).
-    ebitda_ajustado = ebitda - delta_fallback_recepcao
-
     return {
         "ano": ano, "mes": mes, "chave": f"{ano}-{mes:02d}",
         "receita_bruta": receita_bruta,
         "receita_liquida": receita_liquida,
         "receita_real": receita_bruta,
         "receita_meta": meta_mes,
-        "ebitda": ebitda_ajustado,
-        "ebitda_excel_bruto": ebitda,
-        "delta_fallback_recepcao": delta_fallback_recepcao,
+        "ebitda": ebitda,
         "margem_contribuicao": v["margem_contribuicao"],
         "grupos": grupos,
         "var_real": var_real, "var_esp": var_real,
         "fixo_real": fixo_real, "fixo_esp": fixo_real,
         "custo_real": real_total, "custo_esp": real_total,
-        "res_real": ebitda_ajustado,
-        "res_caixa": ebitda_ajustado + prov,
+        "res_real": ebitda,
+        "res_caixa": ebitda + prov,
         "provisoes_nao_debitadas": prov,
     }
 
@@ -392,6 +346,11 @@ def _consolidar_mes(m_esc, m_spa):
     """Soma dois meses. Se um dos lados for None (bloco vazio no Excel), usa o outro."""
     def val(a, b, key): return (a[key] if a else 0) + (b[key] if b else 0)
     ref = m_esc or m_spa
+    # % da receita de cada loja [Escova, Spa]: no ritmo do mês o peso das lojas não é o
+    # da meta, e aplicar o % médio fazia o consolidado não fechar com a soma das duas.
+    def pct_lojas(v_esc, v_spa):
+        return [v / m["receita_bruta"] if m and m["receita_bruta"] > 0 else 0.0
+                for v, m in ((v_esc, m_esc), (v_spa, m_spa))]
     grupos_c = []
     for i, g_ref in enumerate(ref["grupos"]):
         g_esc = m_esc["grupos"][i] if m_esc else None
@@ -409,6 +368,8 @@ def _consolidar_mes(m_esc, m_spa):
             }
             for k in ("esp_pct","real_pct","real_delta_pct"):
                 if k in l_ref: l[k] = l_ref[k]
+            if g_ref["id"] == "VARIAVEL":
+                l["pct_lojas"] = pct_lojas(l_esc["real"] if l_esc else 0, l_spa["real"] if l_spa else 0)
             linhas_c.append(l)
         grupos_c.append({
             "id": g_ref["id"], "titulo": g_ref["titulo"], "linhas": linhas_c,
@@ -427,6 +388,7 @@ def _consolidar_mes(m_esc, m_spa):
         "margem_contribuicao": val(m_esc, m_spa, "margem_contribuicao"),
         "grupos": grupos_c,
         "var_real":  val(m_esc, m_spa, "var_real"),
+        "var_pct_lojas": pct_lojas(m_esc["var_real"] if m_esc else 0, m_spa["var_real"] if m_spa else 0),
         "var_esp":   val(m_esc, m_spa, "var_esp"),
         "fixo_real": val(m_esc, m_spa, "fixo_real"),
         "fixo_esp":  val(m_esc, m_spa, "fixo_esp"),
@@ -439,7 +401,7 @@ def _consolidar_mes(m_esc, m_spa):
 
 
 def _empacotar(meses, loja_label, meta_mes, caixa_conta=0.0, a_receber_stone=0.0,
-               caixa_conta_obs=None, a_receber_ate=None):
+               caixa_conta_obs=None, a_receber_ate=None, caixa_ate=None):
     hoje = datetime.date.today()
     chave_hoje = f"{hoje.year}-{hoje.month:02d}"
     principal = meses.get(chave_hoje)
@@ -474,6 +436,8 @@ def _empacotar(meses, loja_label, meta_mes, caixa_conta=0.0, a_receber_stone=0.0
             # None = nao separavel por loja (ha UMA conta corrente da holding).
             # Zero aqui mentia: dizia que o Spa nao tem dinheiro.
             "caixa_conta_obs": caixa_conta_obs,
+            # Data do extrato, não a da geração: o caixa só anda quando o extrato entra.
+            "caixa_ate": caixa_ate,
             "a_receber_stone": a_receber_stone,
             "a_receber_ate": a_receber_ate,
             "resultado_mes": principal["res_real"],
@@ -494,7 +458,10 @@ def _empacotar(meses, loja_label, meta_mes, caixa_conta=0.0, a_receber_stone=0.0
             # lidas do mês principal da DRE (premissas revisadas em 16/09 · aba Premissas, bloco 10)
             "comissao": round(principal["grupos"][0]["linhas"][0]["real"] / rec_p, 4) if rec_p else None,
             "insumos": round(principal["grupos"][0]["linhas"][1]["real"] / rec_p, 4) if rec_p else None,
-            "simples": 0.07, "inadimplencia": 0.0,
+            "simples": round(principal["grupos"][0]["linhas"][2]["real"] / rec_p, 4) if rec_p else None,
+            "royalty": round(principal["grupos"][0]["linhas"][3]["real"] / rec_p, 4) if rec_p else None,
+            "royalty_regra": ROYALTY or None,
+            "inadimplencia": 0.0,
         },
         "equilibrio": {
             "fatura_hoje": rec_p,
@@ -502,16 +469,23 @@ def _empacotar(meses, loja_label, meta_mes, caixa_conta=0.0, a_receber_stone=0.0
             "cenarios": [
                 {"nome": "Projetado do Excel", "comissao": None, "mc": mc_pct_p},
                 {"nome": "Se comissão subir para 40%", "comissao": 0.40,
-                 "mc": 1 - 0.40 - 0.12 - 0.07},
+                 "mc": mc_pct_p - (0.40 - principal["grupos"][0]["linhas"][0]["real"] / max(rec_p, 1))},
             ],
         },
     }
+
+
+def _data_br(txt):
+    """'... (14/12/2026 20:48) ...' -> '2026-12-14'; None sem data."""
+    m = re.search(r"(\d{2})/(\d{2})/(\d{4})", str(txt or ""))
+    return f"{m[3]}-{m[2]}-{m[1]}" if m else None
 
 
 def _ler_caixa(wb):
     """Conta corrente e Reserva Stone do rodapé da Conta_XP, pelo rótulo (o rodapé anda quando o razão cresce)."""
     ws = wb["Conta_XP"]
     cc = reserva = 0.0
+    ate = None
     for r in range(ws.max_row, 1, -1):
         rot = _norm_txt(ws.cell(r, 2).value)
         v = ws.cell(r, 5).value
@@ -519,9 +493,10 @@ def _ler_caixa(wb):
             continue
         if not cc and rot.startswith("conta corrente xp"):
             cc = float(v)
+            ate = _data_br(ws.cell(r, 8).value)
         if not reserva and rot.startswith("stone — reserva"):
             reserva = float(v)
-    return round(cc, 2), round(reserva, 2)
+    return round(cc, 2), round(reserva, 2), ate
 
 
 def _ler_caixa_spa(wb):
@@ -617,15 +592,13 @@ def main():
         print(f"❌ Aba 'DRE' não existe. Disponíveis: {wb.sheetnames}"); sys.exit(1)
     ws = wb["DRE"]
 
-    try:
-        pr = wb["Premissas"]
-        g_total, r_esc, r_spa = (num(pr["B118"].value), num(pr["B82"].value), num(pr["B83"].value))
-        if g_total > 0 and r_esc > 0 and r_spa > 0:
-            GERENTE_UNIDADE["escova"] = round(g_total * r_esc, 2)
-            GERENTE_UNIDADE["spa"] = round(g_total * r_spa, 2)
-            print(f"[dre] gerente R$ {g_total:,.0f} · Escova {GERENTE_UNIDADE['escova']:,.2f} · SPA {GERENTE_UNIDADE['spa']:,.2f}")
-    except KeyError:
-        pass
+    pr = wb["Premissas"]
+    g_total, r_esc, r_spa, roy, roy_min = (num(pr[c].value) for c in ("B118", "B82", "B83", "B79", "B80"))
+    if min(g_total, r_esc, r_spa, roy, roy_min) <= 0:
+        print("❌ Premissas B79/B80/B82/B83/B118 vazias ou ilegíveis: não gravo DRE pela metade."); sys.exit(1)
+    GERENTE_UNIDADE["escova"] = round(g_total * r_esc, 2)
+    GERENTE_UNIDADE["spa"] = round(g_total * r_spa, 2)
+    ROYALTY.update(pct=roy, minimo_por_loja=roy_min)
 
     cols_meses = detectar_meses(ws)
     if not cols_meses:
@@ -697,7 +670,7 @@ def main():
     # Empacotar e salvar
     # Caixa lido do rodapé da Conta_XP pelo rótulo (antes: fixo no código com os valores de 28/08).
     # A comissão NÃO é mais sobrescrita pela taxa ponderada: a DRE já traz a real/revisada.
-    caixa_cc, reserva_stone = _ler_caixa(wb)
+    caixa_cc, reserva_stone, caixa_ate = _ler_caixa(wb)
 
     # "a receber" é o que a Stone ainda vai liquidar (vem do extrato processado),
     # não a Reserva aplicada. Cada loja tem o SEU extrato: até 20/10/2026 só o da
@@ -717,7 +690,7 @@ def main():
 
     d_escova = _empacotar(meses_escova, "FAST ESCOVA LIMÃO", META_MES_ESCOVA,
                           caixa_conta=caixa_cc, a_receber_stone=a_receber,
-                          a_receber_ate=a_receber_ate)
+                          a_receber_ate=a_receber_ate, caixa_ate=caixa_ate)
 
     # Caixa do Spa é None, não zero: existe UMA conta corrente da holding, e o
     # saldo dela aparece inteiro na Escova. Separar por loja não é possível com
@@ -729,14 +702,16 @@ def main():
     spa_cx = _ler_caixa_spa(wb)
     if spa_cx:
         caixa_spa = spa_cx[0]
+        caixa_spa_ate = _data_br(spa_cx[2])
         obs_spa = (f"conta Stone do Spa · extrato até {spa_cx[2]} · "
                    f"Reserva Stone R$ {spa_cx[1]:,.2f} à parte").replace(",", "X").replace(".", ",").replace("X", ".")
     else:
+        caixa_spa_ate = None
         caixa_spa, obs_spa = None, "bloco STONE SPA ainda não gravado na Conta_XP"
     d_spa = _empacotar(meses_spa, "FAST SPA LIMÃO", META_MES_SPA,
                        caixa_conta=caixa_spa, a_receber_stone=a_receber_spa,
                        caixa_conta_obs=obs_spa,
-                       a_receber_ate=a_receber_spa_ate)
+                       a_receber_ate=a_receber_spa_ate, caixa_ate=caixa_spa_ate)
     # Pré-abertura é uma data, não um estado fixo: o Spa abriu em 25/09/2026 e a
     # marca continuava ligada, com número real no payload — a auditoria de
     # coerência acusava a contradição (30/09).
@@ -754,6 +729,7 @@ def main():
     d_cons = _empacotar(meses_cons, "FAST LIMÃO CONSOLIDADO", META_MES_ESCOVA + META_MES_SPA,
                         caixa_conta=round(caixa_cc + (caixa_spa or 0.0), 2),
                         caixa_conta_obs=(f"conta XP + conta Stone do Spa" if caixa_spa is not None else None),
+                        caixa_ate=min((d for d in (caixa_ate, caixa_spa_ate) if d), default=None),
                         a_receber_stone=round(a_receber + a_receber_spa, 2),
                         a_receber_ate=min([d for d in (a_receber_ate, a_receber_spa_ate) if d] or [None])
                                       if (a_receber_ate or a_receber_spa_ate) else None)
@@ -791,8 +767,15 @@ def main():
         (OUT_CONS,   d_cons,   "consolidado"),
     ]:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False, indent=1)
+        # Só a hora mudou: não regrava, senão cada rodada da noite viraria um commit.
+        try:
+            with open(path, encoding="utf-8") as f:
+                igual = {**json.load(f), "gerado_em": None} == {**json.loads(json.dumps(payload)), "gerado_em": None}
+        except (OSError, ValueError):
+            igual = False
+        if not igual:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False, indent=1)
         p = payload["resultado"]
         print(f"\n✓ [{tag}] gerado: {path}")
         print(f"    {len(payload['meses'])} meses · principal: {p['chave']} (R$ {p['receita_bruta']:,.2f})")

@@ -217,6 +217,10 @@ function DRE-Para-JSON {
         $resumo = ($saidaPy -split "`r?`n" | Where-Object { $_ -match "gerado|principal" } | Select-Object -First 6) -join " | "
         if (-not $resumo) { $resumo = "ok" }
         Registrar "DRE para JSON: $resumo"
+        # Sem fechar o cofre a DRE nova morria aqui: o proximo "abrir" trazia de volta
+        # a do git. De 15 a 22/12/2026 o painel publicou a DRE de 15/12 por isso.
+        $saidaCofre = (& $py (Join-Path $Projeto "scripts\cofre.py") fechar "data/financeiro.json" "data/spa/financeiro.json" "data/consolidado/financeiro.json" 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0) { Registrar "FALHOU: cofre da DRE (codigo $LASTEXITCODE). $saidaCofre" }
       }
     } finally { $env:PYTHONUTF8 = $envAntes }
   } catch {
@@ -618,7 +622,10 @@ if (-not $nuvemVenceu) { Copy-Item -Path $arquivo -Destination $ata -Force }
 $addArgs = if ($nuvemVenceu) { @("add","--","data/saude.json") } else { @("add","--",$rel,"data/saude.json") }
 # O Pix da XP sobe junto com a ata (Xp-Pix-Para-Painel, acima). Sem mudanca, o
 # cofre mantem o .enc antigo e o add nao muda nada.
-if (Test-Path (Join-Path $Projeto "data\xp_pix_entradas.json.enc")) { $addArgs += "data/xp_pix_entradas.json.enc" }
+# A DRE (DRE-Para-JSON) sobe do mesmo jeito, nas tres unidades.
+foreach ($enc in @("data/xp_pix_entradas.json.enc","data/financeiro.json.enc","data/spa/financeiro.json.enc","data/consolidado/financeiro.json.enc")) {
+  if (Test-Path (Join-Path $Projeto $enc)) { $addArgs += $enc }
+}
 if ($puxou -and (Git-Passo "add da ata" $addArgs)) {
 
   $ErrorActionPreference = "Continue"

@@ -97,16 +97,14 @@ def auditar_unidade(rep, rel, nome):
     # A margem de contribuicao vem da linha 9 do Excel, e a conta dela nao e
     # "receita bruta menos o grupo variavel do painel". O Excel desconta o
     # Simples ANTES (para chegar na receita liquida) e conta o royalty e o
-    # marketing local DENTRO da margem -- no painel esses dois moram no grupo
-    # Comercial. Entao a identidade e:
-    #   MC = receita liquida - (variavel do painel - Simples) - royalty - mkt local
+    # marketing local DENTRO da margem. No painel o royalty esta no grupo variavel
+    # (desde 22/12/2026) e o marketing local no Comercial. Entao a identidade e:
+    #   MC = receita liquida - (variavel do painel - Simples) - mkt local
     simples = acha_linha(gr, "simples")
-    royalty = acha_linha(gr, "royalty")
     mkt_loc = acha_linha(gr, "marketing local")
     v_simples = float(simples["real"]) if simples else 0.0
-    v_royalty = float(royalty["real"]) if royalty else 0.0
     v_mkt = float(mkt_loc["real"]) if mkt_loc else 0.0
-    mc_excel = float(r["receita_liquida"]) - (var_calc - v_simples) - v_royalty - v_mkt
+    mc_excel = float(r["receita_liquida"]) - (var_calc - v_simples) - v_mkt
     if abs(mc_excel - float(r["margem_contribuicao"])) > TOL:
         rep.erro(onde, f"margem de contribuicao diz {brl(r['margem_contribuicao'])}, "
                        f"mas receita liquida menos comissao, CMV, royalty e "
@@ -136,25 +134,25 @@ def auditar_unidade(rep, rel, nome):
                        f"{brl(float(r['res_real']) + prov_calc)}.")
 
     # ---- B. a margem sai das proprias premissas? --------------------------
-    mc_pct_prem = 1 - float(p["comissao"]) - float(p["insumos"]) - float(p["simples"])
+    mc_pct_prem = 1 - float(p["comissao"]) - float(p["insumos"]) - float(p["simples"]) - float(p["royalty"])
     mc_decl = float((d["equilibrio"]["cenarios"] or [{}])[0].get("mc") or 0)
     if abs(mc_pct_prem - mc_decl) > TOL_PCT:
         rep.erro(onde, f"margem declarada {mc_decl*100:.2f}% nao sai das premissas "
                        f"(1 - {p['comissao']*100:.2f}% comissao - {p['insumos']*100:.0f}% "
-                       f"insumos - {p['simples']*100:.0f}% Simples = {mc_pct_prem*100:.2f}%).")
-    # aqui a comparacao certa e contra as tres premissas (comissao, insumos,
-    # Simples) -- que sao exatamente o grupo variavel do painel.
+                       f"insumos - {p['simples']*100:.2f}% Simples - {p['royalty']*100:.2f}% royalty = {mc_pct_prem*100:.2f}%).")
+    # aqui a comparacao certa e contra as quatro premissas (comissao, insumos,
+    # Simples, royalty) -- que sao exatamente o grupo variavel do painel.
     mc_pct_real = (rec - var_calc) / rec if rec else 0
     if abs(mc_pct_real - mc_decl) > TOL_PCT:
         rep.aviso(onde, f"a margem declarada e {mc_decl*100:.2f}% mas as linhas da DRE "
-                        f"dao {mc_pct_real*100:.2f}% — ha custo variavel fora das tres premissas.")
+                        f"dao {mc_pct_real*100:.2f}% — ha custo variavel fora das premissas.")
     be_calc = fixo_calc / mc_decl if mc_decl else 0
     if abs(be_calc - float(r["be_modelo_1loja"])) > TOL:
         rep.erro(onde, f"ponto de equilibrio diz {brl(r['be_modelo_1loja'])}, "
                        f"fixo dividido pela margem da {brl(be_calc)}.")
 
     # Cada linha variavel confere com a sua premissa?
-    for trecho, chave in (("comiss", "comissao"), ("insumo", "insumos"), ("simples", "simples")):
+    for trecho, chave in (("comiss", "comissao"), ("insumo", "insumos"), ("simples", "simples"), ("royalty", "royalty")):
         l = acha_linha(gr, trecho)
         if not l or not rec:
             continue
@@ -170,8 +168,11 @@ def comissao_executada(rel_dash):
     d = ler(rel_dash)
     if not d:
         return None
-    ex = ((d.get("abas") or {}).get("mensal") or {}).get("ranking_prof_executor") or []
-    base = sum(float(x.get("v") or 0) for x in ex)
+    # Sobre a RECEITA do mes, a mesma base da premissa do Excel. Dividir pelo valor dos
+    # servicos comparava 25% (tabela) com 22,18% (receita com pacote) no Spa.
+    mes = (d.get("abas") or {}).get("mensal") or {}
+    ex = mes.get("ranking_prof_executor") or []
+    base = float((mes.get("kpis") or {}).get("caixa") or 0) if ex else 0
     com = sum(float(x.get("comissao") or 0) for x in ex)
     return (com / base) if base else None
 
@@ -230,6 +231,23 @@ def main() -> int:
         d, dash = ler(rel_fin), ler(rel_dash)
         if not d or not dash:
             continue
+        # O "faturado ate hoje" da DRE e o do Trinks tem que ser o mesmo numero. De
+        # 15 a 22/12/2026 o painel ficou com a DRE parada em 15/12, um terco abaixo do Trinks na
+        # Escova) e so o aviso de frescor falava disso.
+        dm = d.get("dre_mes_corrente") or {}
+        trinks = (((dash.get("abas") or {}).get("mensal") or {}).get("kpis") or {}).get("caixa")
+        ate_dre = next((l["real"] for l in dm.get("linhas") or [] if l["id"] == "receita"), None)
+        # Venda do proprio dia entra na DRE so na rodada da noite.
+        hoje_v = float((((dash.get("abas") or {}).get("diario") or {}).get("kpis") or {}).get("caixa") or 0)
+        if ate_dre is None or trinks is None:
+            rep.erro(f"{nome} · DRE x Trinks", "bloco do mes em curso ausente: nao da para comparar o faturado.")
+        elif dm.get("chave") != str(dash.get("hoje"))[:7]:
+            rep.erro(f"{nome} · DRE x Trinks", f"a DRE em curso e de {dm.get('chave')} e o painel ja esta em {str(dash.get('hoje'))[:7]}.")
+        elif abs(ate_dre - float(trinks)) <= TOL or abs(ate_dre + hoje_v - float(trinks)) <= TOL:
+            rep.ok(f"{nome} · DRE x Trinks", f"faturado do mes confere: {brl(ate_dre)}")
+        else:
+            rep.erro(f"{nome} · DRE x Trinks",
+                     f"faturado do mes: DRE {brl(ate_dre)} x Trinks {brl(float(trinks))} ({brl(hoje_v)} de hoje).")
         rec_dre = float(d["resultado"]["receita_bruta"])
         meta = float(d["resultado"].get("receita_meta") or 0)
         m = ((dash.get("abas") or {}).get("mensal") or {}).get("meta") or {}
@@ -249,7 +267,7 @@ def main() -> int:
             if abs(gap) < TOL:
                 continue
             onde_f = f"{nome} · alvo x ritmo"
-            msg = (f"a coluna de outubro no Excel e a META ({brl(meta)}) e o ritmo "
+            msg = (f"a coluna do mes corrente no Excel e a META ({brl(meta)}) e o ritmo "
                    f"projeta {brl(proj)} (realizado {brl(real)}). O EBITDA da planilha "
                    f"e {brl(eb_excel)}; no ritmo da {brl(eb_ritmo)} — "
                    f"{brl(abs(gap))} de diferenca. O painel ja mostra o segundo "

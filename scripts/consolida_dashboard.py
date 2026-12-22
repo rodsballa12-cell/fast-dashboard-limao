@@ -37,6 +37,9 @@ NAO_SOMAR = {
     # So aparecem no consolidado quando as duas unidades tem extrato proprio.
     "taxa_pix_pct", "pix_tarifa_pct", "taxa_antecipacao_mensal_pct",
     "rendimento_estimado_pct",
+    # Prazo do cartao: D+30 nas duas lojas e D+30 no total. Somado, o consolidado
+    # mostrava D+60 e o dobro de dinheiro "em transito" (22/12/2026).
+    "mdr_pct", "prazo_dias", "dias_medio_recebimento", "dias_medio_restante", "custo_pct",
     # Audit 29/10/2026: medias/pcts dentro de arrays agregados.
     # - ranking_prof_executor.taxa_efetiva: % comissao sobre faturamento, somar
     #   duas unidades daria 2%, nao 1%. Recalculada em recalcular_derivados.
@@ -1037,6 +1040,17 @@ def anexar_lado_a_lado(c, esc, spa):
         "aviso": ("Escova aberta há %d dias, Spa há %d. Comparar mês cheio de uma loja com mês parcial da outra "
                   "inventa queda — e a meta do Spa no mês da abertura é a cheia, sem ratear." % (dias(ini_e), dias(ini_s))),
     }
+    # Prazo restante e custo da antecipacao: media ponderada pelo valor das duas lojas.
+    an = (c.get("stone") or {}).get("antecipacao_analise") or {}
+    for tipo in ("debito", "credito"):
+        ls = [(((x.get("stone") or {}).get("antecipacao_analise") or {}).get(tipo) or {}) for x in (esc, spa)]
+        bruto = sum(l.get("bruto") or 0 for l in ls)
+        if an.get(tipo) and bruto:
+            an[tipo]["dias_medio_restante"] = round(
+                sum((l.get("bruto") or 0) * (l.get("dias_medio_restante") or 0) for l in ls) / bruto, 1)
+    tot = an.get("total") or {}
+    if tot.get("liq_espera"):
+        tot["custo_pct"] = round((tot.get("custo_antecipacao") or 0) / tot["liq_espera"] * 100, 2)
     # Conexao de cartao so numa loja: o total das duas seria o numero de uma so.
     gap = (c.get("stone") or {}).get("gap_trinks_stone")
     lados = [(((x.get("stone") or {}).get("gap_trinks_stone") or {}).get("cartao_conexao") or {}) for x in (esc, spa)]

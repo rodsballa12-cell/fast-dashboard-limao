@@ -96,7 +96,7 @@ Antes de citar o total de Pix sem venda, **separe o que não é cliente**: movim
 **Monitor de encargos (pedido do Rodrigo em 15/10/2026).** Em todo parecer de
 fechamento de mês, a partir de out/26, cite `monitor_encargos` no
 `data/consolidado/financeiro.json`: `fator_observado` do mês fechado contra
-`fator_em_uso` (1,75). O objetivo é achar a alíquota de encargos real da
+`fator_em_uso` (1,30 desde a regra do Rodrigo de 02/12/2026; antes 1,75). O objetivo é achar a alíquota de encargos real da
 equipe CLT; só vale em mês fechado e com a equipe estável, e o caixa de um mês
 traz parte do anterior. Depois de 3 meses fechados, proponha ao Rodrigo o fator
 a usar. Não troque o fator sozinho.

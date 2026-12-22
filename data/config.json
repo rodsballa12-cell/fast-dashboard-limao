@@ -91,12 +91,11 @@
         }
       },
       "recepcao_custo_mensal": {
-        "_desc": "Recepcao Escova · equipe informada por Rodrigo em 15/10/2026: 2 recepcionistas CLT (R$ 2.200 e R$ 2.300 brutos) × 1,75 de encargos = R$ 7.875/mes. A faxineira (CLT R$ 2.300, custo dividido pelos 2 negocios) entra a parte, em pessoal_clt.faxineira. Gerente tambem a parte (pessoal_clt).",
-        "clt_salarios_brutos": [2200.0, 2300.0],
-        "clt_fator_encargos": 1.75,
-        "clt_com_encargos": 7875.0,
-        "pj_mensal": 0.0,
-        "total": 7875.0
+        "_desc": "Pessoal da DRE vem da planilha (aba Premissas, regra do Rodrigo de 02/12/2026). Aqui ficam só os brutos usados no monitor de encargos.",
+        "clt_salarios_brutos": [
+          2200.0,
+          2300.0
+        ]
       }
     },
     "spa": {
@@ -316,13 +315,8 @@
         }
       },
       "recepcao_custo_mensal": {
-        "_desc": "Recepcao SPA · composicao confirmada por Rodrigo em 15/10/2026: 1 CLT R$ 2.700 bruto (× 1.75 encargos = R$ 4.725) + 1 PJ R$ 3.000 (sem encargos) = R$ 7.725/mes. A metade da gerente que opera no SPA (R$ 3.000 PJ) tambem passa pelo balcao mas e CONTABILIZADA EM LINHA SEPARADA do DRE (pessoal_clt.salario_gerente_com_encargos) — nao somar aqui para nao duplicar. Total do pessoal de recepcao+gerente do SPA = 7.725 + 3.000 = R$ 10.725/mes (como duas linhas distintas).",
-        "clt_salario_bruto": 2700.0,
-        "clt_fator_encargos": 1.75,
-        "clt_com_encargos": 4725.0,
-        "pj_mensal": 3000.0,
-        "total": 7725.0,
-        "_regra_dre": "Quando o Excel do mes trouxer um valor menor que `total` nesta linha de recepcao (ex. out/26 Excel digitou R$ 3.421,77 vs config 7.725), o scripts/gerar_financeiro.py usa max(Excel, config) e sinaliza no DRE que o Excel esta sub. Protege o painel do pessoal subcontado sem alterar a planilha original."
+        "_desc": "Pessoal da DRE vem da planilha (aba Premissas, regra do Rodrigo de 02/12/2026). Aqui ficam só os brutos usados no monitor de encargos.",
+        "clt_salario_bruto": 2700.0
       }
     }
   },
@@ -379,16 +373,11 @@
     ]
   },
   "pessoal_clt": {
-    "_desc": "Pessoal consolidado do Excel. GERENTE E PJ (CNPJ) · R$ 6.000/mes total sem encargos · rateio 50/50 Escova/SPA. Fator encargos CLT (1.75×) aplicado só nas pessoas CLT reais.",
-    "fator_encargos_clt": 1.75,
-    "gerente_pj_total": 6000.0,
-    "salario_gerente_com_encargos": 3000.0,
-    "_nota_gerente": "Gerente eh PJ · R$ 6.000/mes (confirmado por Rodrigo em 15/10/2026), custo dividido pelos 2 negocios. Planilha ajustada de 6.500 para 6.000 (Premissas B118) em 15/10/2026 e o painel le a parte de cada loja de la (rateio por m2). O razao registra parcelas de R$ 3.250 — pagamento real acima do contrato.",
+    "_desc": "Pessoal da DRE vem da planilha (aba Premissas, regra do Rodrigo de 02/12/2026). Aqui ficam só os brutos usados no monitor de encargos.",
+    "fator_encargos_clt": 1.3,
     "faxineira": {
-      "_desc": "Faxineira CLT R$ 2.300 bruto, custo dividido 50/50 pelos 2 negocios (informado por Rodrigo em 15/10/2026). Com encargos 1,75 = R$ 4.025/mes, R$ 2.012,50 por unidade.",
-      "salario_bruto": 2300.0,
-      "com_encargos": 4025.0,
-      "custo_por_unidade": 2012.5
+      "_desc": "Valor de 15/10/2026; o atual está na planilha (Premissas B92).",
+      "salario_bruto": 2300.0
     }
   },
   "metas_marketing": {
