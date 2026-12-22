@@ -7,8 +7,8 @@
 3. acrescenta lugares novos perto das lojas;
 4. resume tudo para o Rodrigo.
 
-**Responsável pela meta de 5 contatos por semana: Carollina** (gerente das duas
-lojas), que confere o placar toda sexta. A rotina não cobra ninguém; ela só
+**Responsável pela meta de 5 contatos por semana: Rodrigo** (a Carollina saiu em
+19/12/2026; volta para a gerente nova quando houver), que confere o placar toda sexta. A rotina não cobra ninguém; ela só
 mede e mostra.
 
 **Só lê e grava a base.** Nunca manda mensagem, nunca liga, nunca preenche
@@ -116,7 +116,7 @@ No máximo 10 linhas:
 - as frases de aprendizado;
 - quantos lugares foram pesquisados e o que mudou (fechados, contatos novos);
 - os lugares novos;
-- **uma** coisa para a Carollina cobrar na sexta.
+- **uma** coisa para o Rodrigo cobrar na sexta.
 
 Escreva em lugares e pessoas, sem nome de arquivo.
 

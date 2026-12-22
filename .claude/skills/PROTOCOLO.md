@@ -83,6 +83,9 @@ Quase sempre significa que ele não estava olhando.
 
 ## Regras que valem para todos
 
+0. **A Carollina saiu (último dia: sábado, 19/12/2026).** Nenhuma tarefa, recado ou
+   "Trata:" vai para ela. Até haver gerente nova, o que é da loja vai para **a
+   recepção daquela loja**; o que pede decisão, para o **Rodrigo** (Rodrigo, 22/12/2026).
 1. **Frescor antes de número.** Todo parecer abre dizendo de quando é o dado.
    Dado velho apresentado como atual é o pior defeito possível.
 2. **Data e dia da semana vêm do dado, nunca de memória.** Leia o campo `hoje`
