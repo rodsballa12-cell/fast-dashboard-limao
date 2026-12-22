@@ -91,6 +91,7 @@
       document.dispatchEvent(new CustomEvent('recepcao-dados', { detail: obj }));
       carregarPacotes();
       carregarConversas();
+      carregarVagas();
     });
     return cache;
   }
@@ -126,6 +127,21 @@
         document.dispatchEvent(new CustomEvent('recepcao-conversas', { detail: obj }));
       })
       .catch(function (e) { console.warn('[recepcao] conversas indisponiveis:', e); });
+  }
+
+  // Candidatos as vagas (mesma senha). Arquivo proprio: scripts/recepcao_vagas.py. Se faltar, a aba avisa.
+  var vagasIniciado = false;
+  function carregarVagas() {
+    if (vagasIniciado) return;
+    vagasIniciado = true;
+    origFetch('data/recepcao_vagas.json.enc?_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (env) { return env ? decifrar(env, lerSenha()) : null; })
+      .then(function (obj) {
+        window.fastRecepcaoVagas = obj;
+        document.dispatchEvent(new CustomEvent('recepcao-vagas', { detail: obj }));
+      })
+      .catch(function (e) { console.warn('[recepcao] vagas indisponiveis:', e); });
   }
 
   // A pagina pede data/dashboard_data.json (Escova) e data/spa/dashboard_data.json.

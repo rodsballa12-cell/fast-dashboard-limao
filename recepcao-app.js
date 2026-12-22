@@ -142,7 +142,7 @@
   }
   function envMarcar(k, rec) { var o = envLer(); o[k] = rec; envGravar(o); syncPost([{ key: k, rec: rec }]); }
   function quando(iso) { var d = new Date(iso); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  var TIPOS = { renovar: 'Renovação', aniv: 'Aniversário', resg: 'Resgate', pos: 'Pós-venda (1ª)', pos2: 'Pós-venda (Google)', conv: 'Conversa resolvida', ret15: 'Lembrete de retoque', retatr: 'Retoque atrasado', retpkg: 'Pacote de retoque', consulta: 'Contato' };
+  var TIPOS = { renovar: 'Renovação', aniv: 'Aniversário', resg: 'Resgate', pos: 'Pós-venda (1ª)', pos2: 'Pós-venda (Google)', conv: 'Conversa resolvida', ret15: 'Lembrete de retoque', retatr: 'Retoque atrasado', retpkg: 'Pacote de retoque', consulta: 'Contato', vaga: 'Candidato à vaga' };
   var MSGS = []; // textos por índice (evita jogar texto longo em atributo)
   function botoes(chave, tipo, cliente, telefone, texto, rotulo) {
     var i = MSGS.push(texto) - 1, t = tel(telefone), u = unidade();
@@ -214,7 +214,8 @@
   var PUBLICO = { A: 'Atletas · Spa', B: 'Mulheres que treinam · Escova e Spa', C: 'Equipes grandes · programa de bem-estar', D: 'Eventos e clubes' };
   function vistas() {
     return '<div class="rp-vistas"><button type="button" class="rp-vista' + (VISTA === 'cli' ? ' on' : '') + '" data-v="cli">📋 Hoje na recepção</button>' +
-      '<button type="button" class="rp-vista' + (VISTA === 'parc' ? ' on' : '') + '" data-v="parc">🤝 Parcerias</button></div>';
+      '<button type="button" class="rp-vista' + (VISTA === 'parc' ? ' on' : '') + '" data-v="parc">🤝 Parcerias</button>' +
+      '<button type="button" class="rp-vista' + (VISTA === 'vagas' ? ' on' : '') + '" data-v="vagas">👥 Vagas</button></div>';
   }
   function parcLer() { try { return JSON.parse(ls('rp_parc') || '{}'); } catch (e) { return {}; } }
   function parcMesclar() {
@@ -477,12 +478,48 @@
       .replace(/<span class="rp-n">\d+<\/span>/, '<span class="rp-n">' + abertos.length + '</span>').replace(/<\/section>$/, pl + '</section>');
   }
 
+  // ---------- candidatos as vagas (scripts/recepcao_vagas.py, lista privada do OneDrive) ----------
+  // O botao so abre o WhatsApp com o texto pronto; quem manda e a recepcao. "Enviada" usa o registro compartilhado.
+  function msgVaga(u, x) {
+    var nm = /^N[ÃA]O VEJO/i.test(x.nome || '') ? '' : primeiro(x.nome);
+    var vaga = (!x.vaga || /^N[ÃA]O VEJO/i.test(x.vaga)) ? 'trabalhar com a gente' : 'a vaga de ' + x.vaga.toLowerCase();
+    return 'Oi' + (nm ? ', ' + nm : '') + ', tudo bem? Aqui é da ' + LOJAS[u].nome + '. Você falou com a gente sobre ' + vaga +
+      '. Ainda tem interesse? Podemos marcar uma conversa aqui na loja?';
+  }
+  function desenharVagas(alvo) {
+    var C = window.fastRecepcaoVagas, u = unidade();
+    var topo = vistas() + '<div class="rp-top"><h2>👥 Candidatos às vagas · ' + LOJAS[u].nome + '</h2></div>';
+    if (!C) { alvo.innerHTML = topo + '<div class="rp-s"><div class="rp-vazio">A lista de candidatos ainda não carregou (ou não existe). Atualize a página.</div></div>'; return; }
+    var grupos = {}, ordem = [], fim = [];
+    (C[u] || []).forEach(function (x) {
+      var semNome = /^N[ÃA]O VEJO/i.test(x.nome || '');
+      var nome = semNome ? 'Sem nome salvo' : x.nome;
+      var det = esc(x.canal || '') + ' · 1º contato ' + (x.primeiro ? esc(dataBR(x.primeiro)) : 'NÃO VEJO') + ' · <strong>' + esc(x.status) + '</strong>' +
+        (x.tel ? '' : ' · telefone NÃO VEJO');
+      var extra = x.exp ? '<div class="rp-d"><em>' + esc(x.exp) + '</em></div>' : '';
+      var html = linha(u, 'vaga', nome, det, botoes(x.id || x.tel || x.nome, 'vaga', nome, x.tel, msgVaga(u, x), 'Chamar no WhatsApp'), extra);
+      if (x.status === 'contratada' || x.status === 'desistiu') { fim.push(html); return; }
+      var v = x.vaga || 'NÃO VEJO';
+      if (!grupos[v]) { grupos[v] = []; ordem.push(v); }
+      grupos[v].push(html);
+    });
+    ordem.sort(function (a, b) { return (/^N[ÃA]O VEJO/.test(a) - /^N[ÃA]O VEJO/.test(b)) || grupos[b].length - grupos[a].length; });
+    var velho = Date.now() - new Date(C.lido_ate).getTime() > 7 * 86400000;
+    var sub = (velho ? '⚠️ <strong>Lista com mais de 7 dias.</strong> ' : '') + 'Conversas lidas até ' + quando(C.lido_ate) +
+      '. Mais qualificados e mais recentes primeiro. Confira a conversa antes de chamar: pode já ter sido resolvida. Nada é enviado sozinho.' + (SYNC ? '' : ' O "enviada" fica só neste aparelho.');
+    var secoes = ordem.map(function (v, i) {
+      return bloco('vaga' + i, /^N[ÃA]O VEJO/.test(v) ? 'Vaga não informada' : esc(v), i ? '' : sub, grupos[v], '');
+    }).join('') + (fim.length ? bloco('vagafim', 'Contratadas e desistências', 'Só para consulta.', fim, '', 0) : '');
+    alvo.innerHTML = topo + (secoes || '<div class="rp-s"><div class="rp-vazio">Nenhum candidato nesta loja.</div></div>');
+  }
+
   function desenhar() {
     var raiz = document.getElementById('tab-clientes');
     if (!raiz || !DADOS) return;
     var alvo = document.getElementById('recepcao-app');
     if (!alvo) { alvo = document.createElement('div'); alvo.id = 'recepcao-app'; raiz.insertBefore(alvo, raiz.firstChild); }
     if (VISTA === 'parc') { desenharParc(alvo); return; }
+    if (VISTA === 'vagas') { desenharVagas(alvo); return; }
     var u = unidade(), L = LOJAS[u], c = cfg(u), D = DADOS[u] || {}, a = (D.abas || {}).anual || {};
     var qEl = document.getElementById('rp-busca'), q = qEl ? qEl.value : '', qn = q.trim().toLowerCase();
     function pass(n) { return !qn || String(n).toLowerCase().indexOf(qn) >= 0; }
@@ -718,9 +755,10 @@
   document.addEventListener('recepcao-dados', function (ev) { DADOS = ev.detail; syncIniciar(DADOS && DADOS.sync); desenhar(); });
   document.addEventListener('recepcao-pacotes', function (ev) { PACOTES = ev.detail; desenhar(); });
   document.addEventListener('recepcao-conversas', function () { desenhar(); });
+  document.addEventListener('recepcao-vagas', function () { if (VISTA === 'vagas') desenhar(); });
   document.addEventListener('click', function (ev) {
     if (ev.target.closest && ev.target.closest('.unid-btn')) setTimeout(desenhar, 80);
     var vb = ev.target.closest && ev.target.closest('.rp-vista');
-    if (vb) { VISTA = vb.getAttribute('data-v') === 'parc' ? 'parc' : 'cli'; desenhar(); window.scrollTo(0, 0); }
+    if (vb) { VISTA = { parc: 'parc', vagas: 'vagas' }[vb.getAttribute('data-v')] || 'cli'; desenhar(); window.scrollTo(0, 0); }
   });
 })();
