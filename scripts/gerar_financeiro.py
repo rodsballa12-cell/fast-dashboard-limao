@@ -139,7 +139,33 @@ DRE_MES_LINHAS = [  # (id, rótulo, offset no P&L, offset na grade)
 ]
 
 
-def _dre_mes_corrente(ws, cols_meses, tit_grade, marca_pl):
+def _dash(caminho):
+    if not os.path.exists(caminho):
+        return {}
+    with open(caminho, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _dre_ate_hoje(proj, dash, chave):
+    """DRE até hoje de um mês sem coluna no P&L (jan/27 em diante), ou None.
+
+    Mesma regra do P&L: variável acompanha o faturado do Trinks, fixo entra pelos
+    dias corridos. `proj` é {id: valor} da grade do Excel."""
+    m = (((dash.get("abas") or {}).get("mensal") or {}).get("meta")) or {}
+    # último dia fechado no histórico, o mesmo relógio do atualiza_painel.py (feriado fechado conta como dia corrido)
+    dias = [d for d in ((dash.get("historico") or {}).get("dias") or {}) if d[:7] == chave]
+    if not dias or str(dash.get("hoje"))[:7] != chave or m.get("realizado") is None or not m.get("dias_total") or not proj["receita"]:
+        return None
+    pv = m["realizado"] / proj["receita"]
+    pf = int(max(dias)[8:10]) / m["dias_total"]
+    var, fixo = ("simples", "comissoes", "royalty", "cmv"), ("aluguel", "sistemas", "pessoal", "beleza_boost", "midia")
+    real = {"receita": m["realizado"], **{i: proj[i] * pv for i in var}, **{i: proj[i] * pf for i in fixo}}
+    real["margem"] = sum(real[i] for i in ("receita",) + var)
+    real["ebitda"] = real["margem"] + sum(real[i] for i in fixo)
+    return real
+
+
+def _dre_mes_corrente(ws, cols_meses, tit_grade, marca_pl, dash):
     """{chave, status_pl, linhas:[{id,cat,real,proj}]} do mês corrente, ou None."""
     hoje = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3)))
     col = next((c for c, am in cols_meses.items() if am == (hoje.year, hoje.month)), None)
@@ -149,23 +175,34 @@ def _dre_mes_corrente(ws, cols_meses, tit_grade, marca_pl):
                    if str(ws.cell(r, 1).value or "").strip().startswith(marca_pl)), None)
     if not tit_pl:
         return None
+    chave = f"{hoje.year}-{hoje.month:02d}"
+    # O P&L só tem 2026: em jan/27 a mesma coluna é o "Total 2026".
+    rotulo = f"{'jan fev mar abr mai jun jul ago set out nov dez'.split()[hoje.month - 1]}/{hoje.year % 100}"
+    tem_pl = any(str(ws.cell(r, col).value or "").strip().lower() == rotulo for r in range(110, tit_pl))
+    calc = None
+    if not tem_pl:
+        calc = _dre_ate_hoje({i: num(ws.cell(tit_grade + o_gr, col).value) for i, _, _, o_gr in DRE_MES_LINHAS}, dash, chave)
+        if calc is None:
+            print(f"[dre mês] {chave}: sem coluna no P&L e sem faturado do Trinks deste mês - DRE até hoje fica de fora")
+            return None
+        print(f"[dre mês] {chave}: sem coluna no P&L - DRE até hoje calculada pela grade e pelo Trinks")
     linhas = [{"id": i, "cat": rot,
-               "real": round(num(ws.cell(tit_pl + o_pl, col).value), 2),
+               "real": round(calc[i] if calc else num(ws.cell(tit_pl + o_pl, col).value), 2),
                "proj": round(num(ws.cell(tit_grade + o_gr, col).value), 2)}
               for i, rot, o_pl, o_gr in DRE_MES_LINHAS]
-    status = ""
-    for r in range(110, tit_pl):
+    status = "" if tem_pl else "EM CURSO (real + competência estimada)"
+    for r in range(110, tit_pl) if tem_pl else ():
         v = str(ws.cell(r, col).value or "").strip()
         if v.upper().startswith(("REAL", "EM CURSO", "PROJ")):
             status = v
-    return {"chave": f"{hoje.year}-{hoje.month:02d}",
+    return {"chave": chave,
             "status_pl": status,
             "linhas": linhas}
 
 
 def _dre_mes_somar(a, b):
-    if not a or not b:
-        return a or b
+    if not a or not b:  # uma loja só não é o consolidado
+        return None
     pb = {l["id"]: l for l in b["linhas"]}
     return {"chave": a["chave"], "status_pl": a["status_pl"],
             "linhas": [{"id": l["id"], "cat": l["cat"],
@@ -738,8 +775,8 @@ def main():
 
     d_cons["monitor_encargos"] = _monitor_encargos(wb)
 
-    dm_e = _dre_mes_corrente(ws, cols_meses, linha_titulo_escova, "🟦 FAST ESCOVA")
-    dm_s = _dre_mes_corrente(ws, cols_meses, linha_titulo_spa, "🟥 FAST SPA")
+    dm_e = _dre_mes_corrente(ws, cols_meses, linha_titulo_escova, "🟦 FAST ESCOVA", _dash(dash_escova))
+    dm_s = _dre_mes_corrente(ws, cols_meses, linha_titulo_spa, "🟥 FAST SPA", _dash(dash_spa))
     d_escova["dre_mes_corrente"], d_spa["dre_mes_corrente"] = dm_e, dm_s
     d_cons["dre_mes_corrente"] = _dre_mes_somar(dm_e, dm_s)
     if d_cons["dre_mes_corrente"]:
