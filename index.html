@@ -5627,10 +5627,11 @@ function renderStone(data){
         <div style="padding:16px;background:var(--surface-2);border-radius:10px;border-left:3px solid var(--good)">
           <div style="font-size:11px;color:var(--good);font-weight:800;text-transform:uppercase;letter-spacing:.06em">⏳ Se esperar (padrão)</div>
           <div style="font-size:32px;font-weight:800;color:var(--ink);margin:8px 0 2px">${brl0(liqEspera)}</div>
-          <div style="font-size:12px;color:var(--ink-2)">cai automático nos próximos ~30 dias</div>
+          <div style="font-size:12px;color:var(--ink-2)">cai sozinho, em ${antec.total.liq_espera && antec.credito.dias_medio_restante != null ? `média daqui a ${Math.round(antec.credito.dias_medio_restante)} dias` : 'até 30 dias'}</div>
+          ${agendaPorMes(antec)}
           <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:11.5px;color:var(--ink-2)">
             💰 Custo: <strong style="color:var(--good)">R$ 0</strong> (esperar é grátis)<br>
-            📅 Prazo: até 30 dias<br>
+            📅 Prazo: conforme a agenda da Stone<br>
             ✅ Recomendado se você tem folga de caixa
           </div>
         </div>
@@ -5664,19 +5665,19 @@ function renderStone(data){
 
       <!-- DETALHE POR MODALIDADE (retrátil) -->
       <details style="margin-top:12px">
-        <summary style="cursor:pointer;font-size:12px;color:var(--ink-2);padding:8px 12px;background:var(--surface-2);border-radius:6px;font-weight:600">🔬 Ver breakdown por modalidade (débito D+1 · crédito D+30)</summary>
+        <summary style="cursor:pointer;font-size:12px;color:var(--ink-2);padding:8px 12px;background:var(--surface-2);border-radius:6px;font-weight:600">🔬 Ver breakdown por modalidade (débito e crédito)</summary>
         <div style="overflow-x:auto;margin-top:10px">
           <table class="simple">
-            <thead><tr><th>Modalidade</th><th>Nº vendas</th><th>Bruto</th><th>MDR</th><th>Dias faltam</th><th>Se esperar</th><th>Se antecipar</th><th>Custo antec.</th></tr></thead>
+            <thead><tr><th>Modalidade</th><th>Nº parcelas</th><th>Bruto</th><th>MDR</th><th>Dias faltam</th><th>Se esperar</th><th>Se antecipar</th><th>Custo antec.</th></tr></thead>
             <tbody>
-              <tr><td>Débito (D+1)</td><td>${antec.debito.n}</td><td>${brl0(antec.debito.bruto)}</td><td>${antec.debito.mdr_pct.toFixed(2)}%</td><td>${antec.debito.dias_medio_restante != null ? antec.debito.dias_medio_restante + ' d' : '—'}</td><td>${brl0(antec.debito.liq_espera)}</td><td>${brl0(antec.debito.liq_antecipar)}</td><td class="neu">${brl0(antec.debito.custo_antecipacao)} <em>(irrisório)</em></td></tr>
-              <tr><td>Crédito 1x (D+30)</td><td>${antec.credito.n}</td><td>${brl0(antec.credito.bruto)}</td><td>${antec.credito.mdr_pct.toFixed(2)}%</td><td>${antec.credito.dias_medio_restante != null ? antec.credito.dias_medio_restante + ' d' : '—'}</td><td>${brl0(antec.credito.liq_espera)}</td><td>${brl0(antec.credito.liq_antecipar)}</td><td class="dn">${brl0(antec.credito.custo_antecipacao)}</td></tr>
+              <tr><td>Débito</td><td>${antec.debito.n}</td><td>${brl0(antec.debito.bruto)}</td><td>${antec.debito.mdr_pct.toFixed(2)}%</td><td>${antec.debito.dias_medio_restante != null ? antec.debito.dias_medio_restante + ' d' : '—'}</td><td>${brl0(antec.debito.liq_espera)}</td><td>${brl0(antec.debito.liq_antecipar)}</td><td class="neu">${brl0(antec.debito.custo_antecipacao)} <em>(irrisório)</em></td></tr>
+              <tr><td>Crédito (1x e parcelado)</td><td>${antec.credito.n}</td><td>${brl0(antec.credito.bruto)}</td><td>${antec.credito.mdr_pct.toFixed(2)}%</td><td>${antec.credito.dias_medio_restante != null ? antec.credito.dias_medio_restante + ' d' : '—'}</td><td>${brl0(antec.credito.liq_espera)}</td><td>${brl0(antec.credito.liq_antecipar)}</td><td class="dn">${brl0(antec.credito.custo_antecipacao)}</td></tr>
               <tr style="background:var(--surface-2);color:var(--accent-ink);font-weight:700"><td>TOTAL cartão</td><td>${antec.debito.n + antec.credito.n}</td><td>${brl0(antec.total.bruto)}</td><td>—</td><td>—</td><td>${brl0(antec.total.liq_espera)}</td><td>${brl0(antec.total.liq_antecipar)}</td><td>${brl0(antec.total.custo_antecipacao)} (${antec.total.custo_pct.toFixed(2)}%)</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="cap" style="margin-top:8px">Taxa Stone antecipação: <strong>${taxaAM.toFixed(2)}%/mês</strong> · MDR: 1,46% débito · 2,08% crédito 1×. Custo é pro-rata (taxa mensal × dias que ainda faltam). Débito não vale antecipar (cai em 1 dia, custo desprezível).</div>
-        ${antec.confronto_a_receber ? `<div class="cap" style="margin-top:6px;font-size:11px"><strong>Confere:</strong> extrato Stone ${brl0(antec.confronto_a_receber.a_receber_extrato)} × fila vendas Trinks ${brl0(antec.confronto_a_receber.pendente_vendas)} · diferença <span class="${Math.abs(antec.confronto_a_receber.diferenca) > 1500 ? 'warn' : 'neu'}">${brl0(antec.confronto_a_receber.diferenca)}</span>.</div>` : ''}
+        <div class="cap" style="margin-top:8px">Taxa Stone antecipação: <strong>${taxaAM.toFixed(2)}%/mês</strong> · Taxa da maquininha: ${antec.debito.mdr_pct.toFixed(2).replace('.',',')}% débito · ${antec.credito.mdr_pct.toFixed(2).replace('.',',')}% crédito${antec.agenda_real ? ' (medida nas vendas dos últimos 60 dias)' : ' (tabela)'}. Custo é pro-rata (taxa mensal × dias que ainda faltam). Débito não vale antecipar (cai em 1 dia, custo desprezível).</div>
+        ${antec.confronto_a_receber && !antec.agenda_real ? `<div class="cap" style="margin-top:6px;font-size:11px"><strong>Confere:</strong> extrato Stone ${brl0(antec.confronto_a_receber.a_receber_extrato)} × fila vendas Trinks ${brl0(antec.confronto_a_receber.pendente_vendas)} · diferença <span class="${Math.abs(antec.confronto_a_receber.diferenca) > 1500 ? 'warn' : 'neu'}">${brl0(antec.confronto_a_receber.diferenca)}</span>.</div>` : ''}
       </details>
     </div>`;
   }
@@ -6049,9 +6050,9 @@ function renderStone(data){
           <div style="font-size:11px;color:var(--ink-2)">PIX matcheados automaticamente</div>
         </div>
         <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${aReceber>0?'var(--good)':'var(--border)'}">
-          <div style="font-size:11px;color:var(--good);font-weight:800;text-transform:uppercase">🟢 Aguardando D+30</div>
+          <div style="font-size:11px;color:var(--good);font-weight:800;text-transform:uppercase">🟢 Cartão a cair</div>
           <div style="font-size:22px;font-weight:800;color:var(--ink);margin:2px 0">${brl0(aReceber)}</div>
-          <div style="font-size:11px;color:var(--ink-2)">recebível normal · cartão cai em ~30d</div>
+          <div style="font-size:11px;color:var(--ink-2)">recebível normal, no prazo da Stone</div>
         </div>
         <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${(nc.orfaos_stone_n||0)>0?'var(--warn)':'var(--good)'}">
           <div style="font-size:11px;color:${(nc.orfaos_stone_n||0)>0?'var(--warn)':'var(--good)'};font-weight:800;text-transform:uppercase">🟡 Órfãos Stone</div>
@@ -6100,6 +6101,7 @@ function renderStone(data){
           Vendido no cartão, ainda retido na operadora.<br>
           Cai sozinho${ultima_lib_br ? `, o último lote em <strong>${ultima_lib_br}</strong>` : ''}${custo_antec_evitado > 0 ? ` — antecipar custaria <strong>${brl0(custo_antec_evitado)}</strong>` : ''}.
         </div>
+        ${agendaPorMes(antec)}
       </div>
 
       <div style="padding:14px 16px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--accent)">
@@ -6849,6 +6851,15 @@ function comReceita(R, rec){
 // Dias corridos do mês já contados: mesma régua do rateio de custo fixo da DRE do
 // Excel (dia da última venda). Dias COM venda davam outro resultado para o mesmo mês.
 // shortcut: dia fechado conta só no dia seguinte; trocar se a DRE passar a ratear por hora.
+// Quanto do cartão cai em cada mês, líquido, pela agenda da Stone.
+function agendaPorMes(antec){
+  if(!antec || !antec.agenda_real) return '';
+  const m = {};
+  (antec.cronograma_liberacao||[]).forEach(i => { const k = i.data.slice(0,7); m[k] = (m[k]||0) + i.liq; });
+  const nomes = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  return `<div style="margin-top:8px;font-size:12px;color:var(--ink-2);line-height:1.7"><strong>Quando cai:</strong> ` +
+    Object.keys(m).sort().map(k => `<span style="white-space:nowrap">${nomes[+k.slice(5)-1]}/${k.slice(2,4)} <strong>${brl0(m[k])}</strong></span>`).join(' · ') + '</div>';
+}
 function diasCorridosMes(){
   const ab = (TRINKS && TRINKS.abas) || {};
   const vendeuHoje = (((ab.diario||{}).kpis||{}).caixa || 0) > 0;
@@ -7056,8 +7067,8 @@ function renderFinanceiro(){
     const total = mp.reduce((a,m)=>a+(m.v||0), 0);
     if(!total) return null;
     const st = ((TRINKS.stone||{}).antecipacao_analise) || {};
-    const dDeb = (st.debito && st.debito.dias_medio_recebimento) != null ? st.debito.dias_medio_recebimento : 1;
-    const dCre = (st.credito && st.credito.dias_medio_recebimento) != null ? st.credito.dias_medio_recebimento : 30;
+    const dDeb = (st.debito && st.debito.dias_medio_recebimento) != null ? Math.round(st.debito.dias_medio_recebimento) : 1;
+    const dCre = (st.credito && st.credito.dias_medio_recebimento) != null ? Math.round(st.credito.dias_medio_recebimento) : 30;
     // Maestro, Electron e Redeshop são bandeiras de DÉBITO — caem junto com o PIX,
     // não em D+30. Tratá-las como crédito inflava o ciclo em vários dias.
     const classifica = nome => {
@@ -7067,8 +7078,8 @@ function renderFinanceiro(){
       return {dias:dCre, grupo:'crédito'};
     };
     const ev = {'à vista':'cai na conta no mesmo dia',
-                'débito':`liquidação medida no extrato da Stone: D+${dDeb}`,
-                'crédito':`liquidação medida no extrato da Stone: D+${dCre}, sem antecipação`};
+                'débito':`prazo médio medido na Stone: ${dDeb} dias`,
+                'crédito':`prazo médio medido na Stone: ${dCre} dias, sem antecipação`};
     const linhas = mp.map(m=>{ const c = classifica(m.nome);
         return {forma:m.nome, valor:m.v, pct:(m.v||0)/total, dias:c.dias, grupo:c.grupo,
                 prazo: c.dias === 0 ? 'mesmo dia' : `D+${c.dias}`, evidencia: ev[c.grupo]}; })
@@ -7076,7 +7087,7 @@ function renderFinanceiro(){
     const cred = linhas.filter(l=>l.grupo==='crédito').reduce((a,l)=>a+l.pct,0);
     return {linhas, total_formas: total,
       medido_ate: (TRINKS.stone||{}).periodo_fim || null,
-      prova: `Mix do mês no Trinks cruzado com o extrato da Stone. ${finPct(cred)} da receita é crédito e demora D+${dCre}; o resto cai em até ${dDeb} dia. Todas as vendas são 1x — não há parcelamento diluindo caixa.`,
+      prova: `Mix do mês no Trinks cruzado com o extrato da Stone. ${finPct(cred)} da receita é crédito e demora em média ${dCre} dias, contando as vendas parceladas; o débito cai em ${dDeb} dias e o Pix no mesmo dia.`,
       ressalva: 'As formas vêm do Trinks (o que foi vendido) e os prazos do extrato da Stone (quando liquidou). Se aparecer venda fora do Trinks, ela não está neste mix.'};
   })();
   const rec = R.receita_real;  // receita do mês fechado
@@ -7574,7 +7585,8 @@ function renderFinanceiro(){
         <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--good)">
           <div style="font-size:11px;color:var(--good);font-weight:800;text-transform:uppercase">📥 A receber Stone</div>
           <div style="font-size:22px;font-weight:800;color:var(--ink);margin:2px 0">${brl0(k.a_receber_stone)}</div>
-          <div style="font-size:11px;color:var(--ink-2)">cartão de crédito, cai em ~30d · mesmo número da aba Stone${k.a_receber_ate?` · extrato até ${fmtDate(k.a_receber_ate)}`:''}</div>
+          <div style="font-size:11px;color:var(--ink-2)">cartão, já sem a taxa · mesmo número da aba Stone${(((TRINKS||{}).stone||{}).nao_conciliado||{}).a_receber_ate?` · vendas até ${fmtDate(TRINKS.stone.nao_conciliado.a_receber_ate)}`:''}</div>
+          ${agendaPorMes(((TRINKS||{}).stone||{}).antecipacao_analise)}
         </div>
         ${(() => {
           // Dois relogios de atraso: DRE (Excel digitado) e Stone (extrato CSV). Sem
@@ -12033,7 +12045,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var st=T.stone||{}, nc=st.nao_conciliado||{}, gap=st.gap_trinks_stone||{}, rs=st.aplicacao_reserva||{}, fl=st.fluxo_caixa||{};
     var h=topo('Stone · onde está o dinheiro','O extrato da Stone vai até <span class="mau">'+dBR(nc.extrato_cobre_ate)+'</span>: '+R$(gap.vendas_trinks_apos_v)+' em vendas ainda sem conferência.',
       N(gap.vendas_trinks_apos_n)+' vendas do Trinks depois do último extrato ainda sem conferência. Isso não é dinheiro sumido — é extrato atrasado. Suba o CSV novo para conciliar.'+linhaStoneCartao(gap));
-    h+='<div class="ab-nums">'+num('A receber no cartão',R$(nc.a_receber_d30),'cai em até 30 dias')+num('Reserva Stone',R$(rs.saldo_aplicado),'aplicado')+
+    h+='<div class="ab-nums">'+num('A receber no cartão',R$(nc.a_receber_d30),'já sem a taxa')+num('Reserva Stone',R$(rs.saldo_aplicado),'aplicado')+
       (nc.riscos ? num('Risco · pode não ter entrado',R$(nc.riscos.risco_v),N(nc.riscos.risco_n)+' venda(s) Pix sem dinheiro',nc.riscos.risco_n?'mau':'')+num('Lançar no Trinks',R$(nc.riscos.controle_v),N(nc.riscos.controle_n)+' Pix sem venda · '+N(nc.riscos.confirmar_n)+' a confirmar','') : num('Pix na Stone sem venda',R$(nc.orfaos_stone_v),N(nc.orfaos_stone_n)+' pagamentos',nc.orfaos_stone_n?'mau':'')+num('Pix no Trinks sem entrada',R$(nc.orfaos_trinks_v),N(nc.orfaos_trinks_n)+' pagamentos',nc.orfaos_trinks_n?'mau':''))+'</div>';
     var it=[['Entradas Pix',fl.entradas_pix_liq],['Entradas cartão',fl.entradas_cartao_liq],['Transferências',fl.transf_stone],['Saídas (varredura)',fl.saidas_transacao],['Pix enviados',fl.pix_enviados_v]].filter(function(x){return x[1]!=null;});
     var mx=Math.max.apply(null,it.map(function(x){return x[1];}).concat([1]));

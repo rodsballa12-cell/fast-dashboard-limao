@@ -681,7 +681,7 @@ def main():
         try:
             with open(caminho, encoding="utf-8") as fh:
                 nc = ((json.load(fh).get("stone") or {}).get("nao_conciliado") or {})
-            return round(float(nc.get("a_receber_d30") or 0.0), 2), nc.get("extrato_cobre_ate")
+            return round(float(nc.get("a_receber_d30") or 0.0), 2), nc.get("a_receber_ate") or nc.get("extrato_cobre_ate")
         except (OSError, ValueError):
             return 0.0, None
 

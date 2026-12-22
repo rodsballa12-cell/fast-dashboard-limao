@@ -657,6 +657,33 @@ def conferir_cartao(trinks_tx: list, dados: dict) -> tuple[set, dict]:
     }
 
 
+def _ler_agenda(arq: Path, hoje: date) -> tuple:
+    """(parcelas que ainda vao cair, condicoes medidas, ate quando a conexao foi lida) ou (None, {}, None)."""
+    import json as _ja
+    try:
+        d = _ja.loads(arq.read_text(encoding="utf-8"))
+        if (hoje - date.fromisoformat(d["ate"])).days > 4:
+            raise ValueError(f"agenda parada em {d['ate']}")
+        # entre `ate` e hoje ja caiu; vencida ate `ate` e sem pagamento e atraso da Stone: continua a receber
+        return ([a for a in d["agenda"] if a["data"] >= hoje.isoformat() or a["data"] <= d["ate"]],
+                d["condicoes"], d["ate"])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"[stone] AVISO: sem a agenda da Stone em {arq.parent.name}/, o a receber volta a ser estimativa: {e!r}")
+        return None, {}, None
+
+
+def _bloco_agenda(itens: list, cond: dict, hoje: date, taxa: float, prazo: int) -> dict:
+    # taxa e prazo de tabela so valem se nao houve venda dessa modalidade em 60 dias
+    prazo = cond.get("prazo_medio", prazo)
+    bruto, liq = sum(a["bruto"] for a in itens), sum(a["liq"] for a in itens)
+    falta = [(a["liq"], max((date.fromisoformat(a["data"]) - hoje).days, 0)) for a in itens]
+    custo = sum(v * TAXA_ANTECIPACAO_MENSAL / 30 * n for v, n in falta)
+    return {"bruto": round(bruto, 2), "n": sum(a["n"] for a in itens), "mdr_pct": cond.get("taxa_pct", taxa * 100),
+            "liq_espera": round(liq, 2), "liq_antecipar": round(liq - custo, 2), "custo_antecipacao": round(custo, 2),
+            "dias_medio_recebimento": prazo, "prazo_dias": prazo,
+            "dias_medio_restante": round(sum(v * n for v, n in falta) / liq, 1) if liq else 0}
+
+
 def ler_em_aberto(arq: Path) -> dict:
     """Lista "Em aberto" da aba Stone, conferida a mao em 15/12/2026 (stone_em_aberto.json, cofre).
 
@@ -832,6 +859,10 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
     total_vendido_cart = sum(x["valor"] for x in cartao_trinks_periodo)
     total_recebido_cart = sum(x["valor"] for x in cart_stone_periodo)
     a_receber_total = max(0, total_vendido_cart * 0.965 - total_recebido_cart)
+    # A conexao com a Stone diz o liquido e o dia de cada parcela: com ela, nada de estimar.
+    agenda, condicoes, agenda_ate = _ler_agenda(csv_path.with_name("stone_cartao.json"), hoje)
+    if agenda is not None:
+        a_receber_total = sum(a["liq"] for a in agenda)
 
     # === RECONCILIAÇÕES MANUAIS: filtra órfãos Trinks confirmados fora do Stone ===
     # (ex: PIX que foi feito direto pra conta XP, não passou pelo Stone).
@@ -974,6 +1005,7 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
         "compostos_resolvidos_n": len(orfaos_compostos_resolvidos),
         "compostos_resolvidos": orfaos_compostos_resolvidos,
         "a_receber_d30": _r(a_receber_total),
+        "a_receber_ate": agenda_ate or fim_cobertura,
         "matches_consolidados": len(matches_all),
     }
     _xp = None
@@ -1223,6 +1255,16 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
     _scale_cron = (a_receber_total / sum(fila.values())) if (a_receber_total > 0 and sum(fila.values()) > 0) else 1
     cronograma = [{"data": d, "bruto": _r(v * _scale_cron)} for d, v in sorted(fila.items())]
 
+    if agenda is not None:
+        b_deb, b_cre = (_bloco_agenda([a for a in agenda if a["tipo"] == t], condicoes.get(t) or {}, hoje, TAXA_MDR[m], PRAZO_DIAS[m])
+                        for t, m in (("debito", "debito"), ("credito", "credito1x")))
+        tot_custo = b_deb["custo_antecipacao"] + b_cre["custo_antecipacao"]
+        tot_liq_espera = a_receber_total
+        por_dia = defaultdict(float)
+        for a in agenda:
+            por_dia[a["data"]] += a["liq"]
+        cronograma = [{"data": d, "liq": _r(v)} for d, v in sorted(por_dia.items())]
+
     tot_bruto = _r(b_deb["bruto"] + b_cre["bruto"])
     tot_custo_r = _r(tot_custo)
     antecipacao = {
@@ -1246,9 +1288,11 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
             "pendente_vendas": _r(tot_liq_espera),
             "diferenca": _r(tot_liq_espera - a_receber_total),
         },
-        "cronograma_liberacao": cronograma[:30],
+        "agenda_real": agenda is not None,
+        "cronograma_liberacao": cronograma,
         "taxa_antecipacao_mensal_pct": TAXA_ANTECIPACAO_MENSAL * 100,
-        "obs": ("Só vendas ainda não liberadas (débito D+1 · crédito 1x D+30). Taxas Stone "
+        "obs": ("Valor líquido e data de cada parcela, lidos da conexão com a Stone." if agenda is not None else
+                "ESTIMATIVA, sem a conexão com a Stone. Só vendas ainda não liberadas (débito D+1 · crédito 1x D+30). Taxas Stone "
                 "oficiais SIIBELLO (Débito 1,46% · Crédito 1x 2,08% · Antecipação Automática "
                 "1,66% a.m., cobrada pro-rata pelos dias que faltam). Todas as vendas são 1x."),
     }

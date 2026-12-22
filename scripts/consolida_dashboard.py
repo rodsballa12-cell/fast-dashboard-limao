@@ -60,7 +60,7 @@ NAO_SOMAR = {
 # cada loja tinha 124,8 h. Horas -> maior valor; data do ultimo extrato ->
 # a mais antiga (e ela que define ate onde a conciliacao enxerga).
 PIOR_CASO_MAX = {"horas_desatualizado"}
-PIOR_CASO_MIN = {"ultima_data_stone", "conexao_ate"}
+PIOR_CASO_MIN = {"ultima_data_stone", "conexao_ate", "a_receber_ate"}
 
 # Chaves de identidade — pega da Escova (baseline)
 IDENTIDADE = {
@@ -1048,6 +1048,21 @@ def anexar_lado_a_lado(c, esc, spa):
         if an.get(tipo) and bruto:
             an[tipo]["dias_medio_restante"] = round(
                 sum((l.get("bruto") or 0) * (l.get("dias_medio_restante") or 0) for l in ls) / bruto, 1)
+    # Agenda de recebimento: soma dia a dia (a lista generica ficava so com a da Escova).
+    lados_an = [((x.get("stone") or {}).get("antecipacao_analise") or {}) for x in (esc, spa)]
+    if an:
+        cai = {}
+        for l in lados_an:
+            for i in l.get("cronograma_liberacao") or []:
+                cai[i["data"]] = cai.get(i["data"], 0) + (i.get("liq", i.get("bruto")) or 0)
+        an["cronograma_liberacao"] = [{"data": d, "liq": round(v, 2)} for d, v in sorted(cai.items())]
+        an["agenda_real"] = all(l.get("agenda_real") for l in lados_an)
+        for tipo in ("debito", "credito"):  # taxa e prazo medidos: media pelo valor em aberto
+            ls = [l.get(tipo) or {} for l in lados_an]
+            peso = sum(l.get("bruto") or 0 for l in ls)
+            if an.get(tipo) and peso:
+                for k in ("mdr_pct", "dias_medio_recebimento", "prazo_dias"):
+                    an[tipo][k] = round(sum((l.get("bruto") or 0) * (l.get(k) or 0) for l in ls) / peso, 2)
     tot = an.get("total") or {}
     if tot.get("liq_espera"):
         tot["custo_pct"] = round((tot.get("custo_antecipacao") or 0) / tot["liq_espera"] * 100, 2)

@@ -3,7 +3,8 @@
 Uso (so no PC, onde esta a chave):  python scripts/stone_api.py  [--teste]
 
 Grava data/stone_cartao.json e data/spa/stone_cartao.json (arquivos de cofre),
-sempre o periodo inteiro de 02/12 ate ontem. Se um dia falhar, nada e gravado.
+as vendas de 02/12 ate ontem e a agenda do que falta cair (valor liquido e data de cada
+parcela, das vendas desde a abertura). Se um dia falhar, nada e gravado.
 So leitura na Stone. A conexao nao traz Pix nem saldo: isso segue no extrato.
 """
 from __future__ import annotations
@@ -17,11 +18,14 @@ import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 DESDE = date(2026, 12, 2)  # o extrato carregado termina em 01/12
+# shortcut: le tudo desde a abertura (1 pedido por dia e loja); encurtar quando passar de ~2 anos.
+ABERTURA = date(2026, 7, 20)
 LOJAS = {  # pasta: (StoneCode, nome da chave em .cofre/chaves.env)
     "": ("162989011", "STONE_CONCILIACAO_CHAVE"),
     "spa/": ("101094549", "STONE_CONCILIACAO_CHAVE_SPA"),
@@ -55,6 +59,46 @@ def ler_dia(xml: bytes) -> tuple[list[dict], set[str]]:
     return vendas, canceladas
 
 
+def ler_parcelas(xml: bytes) -> tuple[list[dict], set[tuple]]:
+    """(parcelas das vendas do dia, chaves (venda, parcela) que a Stone pagou no dia)."""
+    raiz = ET.fromstring(xml)
+    parcelas, pagas = [], set()
+    for t in raiz.findall("FinancialTransactions/Transaction"):
+        venda = datetime.strptime(t.findtext("CaptureLocalDateTime")[:8], "%Y%m%d").date()
+        for p in t.findall("Installments/Installment"):
+            cai = datetime.strptime(p.findtext("PrevisionPaymentDate"), "%Y%m%d").date()
+            parcelas.append({"id": t.findtext("AcquirerTransactionKey"), "n": p.findtext("InstallmentNumber"),
+                             "tipo": "credito" if t.findtext("AccountType") == "2" else "debito",  # 1 debito, 3 e 4 pre-pago
+                             "venda": venda, "cai": cai,
+                             "bruto": float(p.findtext("GrossAmount")), "liq": float(p.findtext("NetAmount"))})
+    for t in raiz.findall("FinancialTransactionsAccounts/Transaction"):
+        for p in t.findall("Installments/Installment"):
+            if p.findtext("PaymentDate"):
+                pagas.add((t.findtext("AcquirerTransactionKey"), p.findtext("InstallmentNumber")))
+    return parcelas, pagas
+
+
+def montar_agenda(parcelas: list[dict], pagas: set, canceladas: set, ate: date) -> dict:
+    """O que falta cair, por dia e modalidade, e a condicao medida (taxa e prazo) dos ultimos 60 dias."""
+    vivas = [p for p in parcelas if p["id"] not in canceladas]
+    dias: dict = {}
+    for p in vivas:
+        if (p["id"], p["n"]) not in pagas:
+            d = dias.setdefault((p["cai"].isoformat(), p["tipo"]), [0, 0.0, 0.0])
+            d[0] += 1; d[1] += p["bruto"]; d[2] += p["liq"]
+    condicoes = {}
+    for tipo in ("debito", "credito"):
+        r = [p for p in vivas if p["tipo"] == tipo and p["venda"] > ate - timedelta(days=60)]
+        bruto = sum(p["bruto"] for p in r)
+        if bruto:
+            condicoes[tipo] = {
+                "taxa_pct": round((1 - sum(p["liq"] for p in r) / bruto) * 100, 2),
+                "prazo_medio": round(sum(p["bruto"] * (p["cai"] - p["venda"]).days for p in r) / bruto, 1)}
+    return {"agenda": [{"data": d, "tipo": t, "n": n, "bruto": round(b, 2), "liq": round(q, 2)}
+                       for (d, t), (n, b, q) in sorted(dias.items())],
+            "condicoes": condicoes}
+
+
 def baixar(stonecode: str, chave: str, dia: date) -> bytes:
     url = (f"https://conciliation.stone.com.br/v2/merchant/{stonecode}"
            f"/conciliation-file/{dia:%Y%m%d}?layout=2.2")
@@ -68,9 +112,10 @@ def baixar(stonecode: str, chave: str, dia: date) -> bytes:
                 corpo = r.read()
             return gzip.decompress(corpo) if corpo[:2] == b"\x1f\x8b" else corpo
         except (urllib.error.URLError, TimeoutError) as e:
-            if tentativa == 3 or getattr(e, "code", 500) < 500:
+            codigo = getattr(e, "code", 500)
+            if tentativa == 3 or (codigo < 500 and codigo != 429):
                 raise
-            time.sleep(5)
+            time.sleep(20 if codigo == 429 else 5)
 
 
 def main() -> None:
@@ -80,15 +125,21 @@ def main() -> None:
     ate = hoje - timedelta(days=1)  # a Stone so gera arquivo de dia encerrado
     saidas = {}
     for pasta, (stonecode, nome) in LOJAS.items():
-        vendas, canceladas = [], set()
-        for i in range((ate - DESDE).days + 1):
-            v, c = ler_dia(baixar(stonecode, env[nome], DESDE + timedelta(days=i)))
-            vendas += v
-            canceladas |= c
+        vendas, canceladas, parcelas, pagas = [], set(), [], set()
+        dias = [ABERTURA + timedelta(days=i) for i in range((ate - ABERTURA).days + 1)]
+        with ThreadPoolExecutor(4) as ex:
+            for dia, xml in zip(dias, ex.map(lambda d: baixar(stonecode, env[nome], d), dias)):
+                v, c = ler_dia(xml)
+                vendas += v if dia >= DESDE else []
+                canceladas |= c
+                p, g = ler_parcelas(xml)
+                parcelas += p
+                pagas |= g
         saidas[pasta] = {
             "desde": DESDE.isoformat(), "ate": ate.isoformat(),
             "vendas": [{"dh": x["dh"], "v": x["v"]} for x in vendas if x["id"] not in canceladas],
             "aguardando": [{"data": d, "v": v} for d, v in AGUARDANDO[pasta]],
+            **montar_agenda(parcelas, pagas, canceladas, ate),
         }
     for pasta, dados in saidas.items():
         (RAIZ / f"data/{pasta}stone_cartao.json").write_text(json.dumps(dados, indent=1), encoding="utf-8")
@@ -117,6 +168,11 @@ def _teste() -> None:
            b"<Events><Cancellations>1</Cancellations></Events></Transaction></FinancialTransactions>"
            b"<Trailer><CapturedTransactionsQuantity>1</CapturedTransactionsQuantity></Trailer></Conciliation>")
     assert ler_dia(xml) == ([{"id": "1", "dh": "2026-12-02T10:15", "v": 89.0}], {"1"})
+    p = lambda i, n, cai, b, q: {"id": i, "n": n, "tipo": "credito", "venda": d, "cai": cai, "bruto": b, "liq": q}
+    a = montar_agenda([p("1", "1", date(2027, 1, 1), 50, 49), p("1", "2", date(2027, 1, 31), 50, 49), p("2", "1", d, 9, 9)],
+                      {("1", "1")}, {"2"}, d)
+    assert a == {"agenda": [{"data": "2027-01-31", "tipo": "credito", "n": 1, "bruto": 50, "liq": 49}],
+                 "condicoes": {"credito": {"taxa_pct": 2.0, "prazo_medio": 45.0}}}, a  # paga e cancelada ficam fora
     print("ok")
 
 
