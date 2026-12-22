@@ -395,6 +395,46 @@ def conferir_calendario_e_metas(achados, esc, spa, cons):
             achados.append(("erro", f"Meta {aba}: saldo e percentual até hoje apontam para lados opostos"))
 
 
+def conferir_cards_do_consolidado(achados, esc, spa, cons, midias):
+    """Cards que divergiam entre si em 22/12/2026: ocupacao, ritmo, dias, meta do dia e midia."""
+    if not (esc and spa and cons):
+        achados.append(("erro", "Cards do consolidado: falta o arquivo de uma das unidades"))
+        return
+
+    def meta(d, aba):
+        return ((d.get("abas") or {}).get(aba) or {}).get("meta") or {}
+
+    for aba in ("semanal", "mensal", "anual"):
+        ue, us, uc = (kpis(d, aba).get("utilizacao_agregada_pct") for d in (esc, spa, cons))
+        if None not in (ue, us):
+            if uc is None:
+                achados.append(("erro", f"Ocupação {aba}: sumiu do consolidado"))
+            elif not min(ue, us) - 0.11 <= uc <= max(ue, us) + 0.11:
+                achados.append(("erro", f"Ocupação {aba}: consolidado {uc}% fora da faixa das lojas ({ue}% e {us}%)"))
+        elif aba != "semanal" and (ue is None) != (us is None):
+            achados.append(("aviso", f"Ocupação {aba}: só uma das lojas tem o dado (Escova {ue}, Spa {us})"))
+        me, ms, mc = meta(esc, aba), meta(spa, aba), meta(cons, aba)
+        dias = max(me.get("dias_realizados") or 0, ms.get("dias_realizados") or 0)
+        if mc and mc.get("dias_realizados") != dias:
+            achados.append(("erro", f"Dias {aba}: consolidado {mc.get('dias_realizados')}, esperado {dias} (o maior das lojas)"))
+        if mc and dias and abs((mc.get("ritmo_dia") or 0) - (kpis(cons, aba).get("caixa") or 0) / dias) > 0.02:
+            achados.append(("erro", f"Ritmo {aba}: {mc.get('ritmo_dia')} não é o faturado ÷ {dias} dias"))
+    mes = str(cons.get("hoje") or "")[:7]
+    soma = {}
+    for nome, d in (("lojas", esc), ("lojas", spa), ("consolidado", cons)):
+        mpd = (d.get("sazonalidade") or {}).get("meta_por_data") or {}
+        soma[nome] = soma.get(nome, 0) + sum(v for k, v in mpd.items() if k[:7] == mes)
+    if mes and abs(soma["lojas"] - soma["consolidado"]) > 1:
+        achados.append(("erro", f"Meta por dia de {mes}: consolidado soma {soma['consolidado']:.2f}, as lojas somam {soma['lojas']:.2f}"))
+    pe, ps, pc = ((((m or {}).get("meta_ads") or {}).get("por_periodo") or {}) for m in midias)
+    for jan in ("mtd", "30d", "total"):
+        ge, gs, gc = ((p.get(jan) or {}).get("gasto") for p in (pe, ps, pc))
+        if None not in (ge, gs) and (gc is None or abs(ge + gs - gc) > 0.05):
+            achados.append(("erro", f"Mídia {jan}: consolidado {gc}, as lojas somam {ge + gs:.2f}"))
+        elif (ge is None) != (gs is None):
+            achados.append(("aviso", f"Mídia {jan}: só uma das lojas tem o período, o consolidado fica sem ele"))
+
+
 def conferir_conselho_sincronizado(achados):
     """A ata foi escrita — mas o painel aprendeu?
 
@@ -1210,6 +1250,8 @@ def main() -> int:
                       "Financeiro", lambda d: (d or {}).get("kpis") or {})
 
     conferir_calendario_e_metas(achados, dash["escova"], dash["spa"], dash["consolidado"])
+    conferir_cards_do_consolidado(achados, dash["escova"], dash["spa"], dash["consolidado"],
+                                  [carregar(f"data/{p}midias_sociais.json") for p in ("", "spa/", "consolidado/")])
     conferir_cards_topo_consolidado(achados, dash["consolidado"])
     conferir_atraso_extrato_consolidado(achados, dash["escova"], dash["spa"], dash["consolidado"])
     conferir_historico_dias_consolidado(achados, dash["escova"], dash["spa"], dash["consolidado"])

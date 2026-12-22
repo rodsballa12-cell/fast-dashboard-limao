@@ -26,8 +26,8 @@ ESC = REPO / "data" / "midias_sociais.json"
 SPA = REPO / "data" / "spa" / "midias_sociais.json"
 DST = REPO / "data" / "consolidado" / "midias_sociais.json"
 
-JANELAS = ["hoje", "7d", "mtd", "30d", "90d"]
-LABELS = {"hoje": None, "7d": "Ultimos 7 dias", "mtd": "Mes corrente", "30d": "Últimos 30 dias", "90d": "Ultimos 90 dias"}
+JANELAS = ["hoje", "7d", "mtd", "30d", "90d", "total"]
+LABELS = {"hoje": None, "7d": "Ultimos 7 dias", "mtd": "Mes corrente", "30d": "Últimos 30 dias", "90d": "Ultimos 90 dias", "total": "Desde a abertura"}
 SOMAR = ["gasto", "impressoes", "cliques", "link_clicks", "post_engagement", "conversas_msg", "reach"]
 
 
@@ -170,8 +170,9 @@ def main():
         if mudou:
             caminho.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    pp = {k: somar_periodo(k, em["por_periodo"][k], sm["por_periodo"][k]) for k in JANELAS}
-    for k in JANELAS:
+    pp = {k: somar_periodo(k, em["por_periodo"][k], sm["por_periodo"][k]) for k in JANELAS
+          if k != "total" or ("total" in em["por_periodo"] and "total" in sm["por_periodo"])}
+    for k in pp:
         pp[k]["atualizado_em"] = max(em["por_periodo"][k].get("atualizado_em") or "", sm["por_periodo"][k].get("atualizado_em") or "") or None
     cm = C.setdefault("meta_ads", {})
     cm.update(ad_account_id="consolidado", ad_account_nome="Escova + SPA", por_periodo=pp)
@@ -282,6 +283,10 @@ def main():
         cb["ctr_link_atual_30d"] = r2((le + ls) / (ie + is_) * 100) if ie + is_ else None
         cb["ctr_link_todas_30d"] = pp["30d"].get("link_ctr_pct")
         cb["frequency_limite"] = eb.get("frequency_limite")
+        f_, lim_ = pp["30d"].get("frequency"), cb["frequency_limite"]
+        if f_ and lim_:
+            cb["frequency_atual_30d"] = f_
+            cb["frequency_alerta"] = "critico" if f_ >= lim_ + 1 else "atencao" if f_ >= lim_ else "ok"
         cb["_metas_origem"] = "config.json > metas_marketing, combinado pelas duas lojas em scripts/consolida_midias.py"
     C["gerado_em"] = max(E.get("gerado_em") or "", S.get("gerado_em") or "")
     C["fonte"] = "consolidado (escova + spa) · scripts/consolida_midias.py"

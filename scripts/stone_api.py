@@ -94,7 +94,23 @@ def montar_agenda(parcelas: list[dict], pagas: set, canceladas: set, ate: date) 
             condicoes[tipo] = {
                 "taxa_pct": round((1 - sum(p["liq"] for p in r) / bruto) * 100, 2),
                 "prazo_medio": round(sum(p["bruto"] * (p["cai"] - p["venda"]).days for p in r) / bruto, 1)}
-    return {"agenda": [{"data": d, "tipo": t, "n": n, "bruto": round(b, 2), "liq": round(q, 2)}
+    # Para o Fluxo de Caixa do Excel: credito por mes em que cai (pago ou nao) e, de cada
+    # real vendido no credito, quanto entra (sem a taxa) 0, 1, 2... meses depois da venda.
+    cred = [p for p in vivas if p["tipo"] == "credito"]
+    por_mes: dict = {}
+    for p in cred:
+        por_mes[f"{p['cai']:%Y-%m}"] = por_mes.get(f"{p['cai']:%Y-%m}", 0) + p["liq"]
+    curva = {"bruto": 0.0, "liq": [0.0] * 13}
+    for p in cred:
+        if p["venda"] > ate - timedelta(days=60):
+            i = (p["cai"].year - p["venda"].year) * 12 + p["cai"].month - p["venda"].month
+            if not 0 <= i < 13:
+                raise ValueError(f"parcela cai {i} meses depois da venda: fora da curva de 0 a 12")
+            curva["bruto"] += p["bruto"]
+            curva["liq"][i] += p["liq"]
+    return {"credito_por_mes": {m: round(v, 2) for m, v in sorted(por_mes.items())},
+            "curva_credito": {"bruto": round(curva["bruto"], 2), "liq": [round(v, 2) for v in curva["liq"]]},
+            "agenda": [{"data": d, "tipo": t, "n": n, "bruto": round(b, 2), "liq": round(q, 2)}
                        for (d, t), (n, b, q) in sorted(dias.items())],
             "condicoes": condicoes}
 
@@ -171,6 +187,8 @@ def _teste() -> None:
     p = lambda i, n, cai, b, q: {"id": i, "n": n, "tipo": "credito", "venda": d, "cai": cai, "bruto": b, "liq": q}
     a = montar_agenda([p("1", "1", date(2027, 1, 1), 50, 49), p("1", "2", date(2027, 1, 31), 50, 49), p("2", "1", d, 9, 9)],
                       {("1", "1")}, {"2"}, d)
+    assert a.pop("credito_por_mes") == {"2027-01": 98}
+    assert a.pop("curva_credito") == {"bruto": 100, "liq": [0.0, 98] + [0.0] * 11}
     assert a == {"agenda": [{"data": "2027-01-31", "tipo": "credito", "n": 1, "bruto": 50, "liq": 49}],
                  "condicoes": {"credito": {"taxa_pct": 2.0, "prazo_medio": 45.0}}}, a  # paga e cancelada ficam fora
     print("ok")

@@ -2175,6 +2175,8 @@ def main():
         "faturamento_apurado": a_sem_ant["kpis"].get("faturamento_apurado", a_sem_ant["kpis"]["caixa"]),
         "n_trans": a_sem_ant["kpis"]["n_trans"], "ticket_trans": a_sem_ant["kpis"]["ticket_trans"],
         "ticket_medio": a_sem_ant["kpis"]["ticket_medio"],
+        "total_recebido_trinks": a_sem_ant["kpis"]["total_recebido_trinks"],
+        "n_trans_com_pagto": a_sem_ant["kpis"]["n_trans_com_pagto"],
         "cliente_dia": a_sem_ant["kpis"]["cliente_dia"],
         "dias_op": a_sem_ant["kpis"]["dias_op"],
     }
@@ -2197,6 +2199,8 @@ def main():
         "caixa": a_mes_ant["kpis"]["caixa"], "atend_fin": a_mes_ant["kpis"]["atend_fin"],
         "faturamento_apurado": a_mes_ant["kpis"].get("faturamento_apurado", a_mes_ant["kpis"]["caixa"]),
         "cliente_dia": a_mes_ant["kpis"]["cliente_dia"], "ticket_medio": a_mes_ant["kpis"]["ticket_medio"],
+        "total_recebido_trinks": a_mes_ant["kpis"]["total_recebido_trinks"],
+        "n_trans_com_pagto": a_mes_ant["kpis"]["n_trans_com_pagto"],
         "dias_op": a_mes_ant["kpis"]["dias_op"],
     }
 
@@ -2224,6 +2228,8 @@ def main():
         "caixa": a_dia_ant["kpis"]["caixa"], "atend_fin": a_dia_ant["kpis"]["atend_fin"],
         "faturamento_apurado": a_dia_ant["kpis"].get("faturamento_apurado", a_dia_ant["kpis"]["caixa"]),
         "cliente_dia": a_dia_ant["kpis"]["cliente_dia"], "ticket_medio": a_dia_ant["kpis"]["ticket_medio"],
+        "total_recebido_trinks": a_dia_ant["kpis"]["total_recebido_trinks"],
+        "n_trans_com_pagto": a_dia_ant["kpis"]["n_trans_com_pagto"],
         "dias_op": a_dia_ant["kpis"]["dias_op"] or 1,  # se hora atual muito cedo, evita div/0
     }
 
@@ -3184,7 +3190,8 @@ def main():
     data_abertura = date(2026, 7, 23)
     fim_ano_dt = date(2026, 12, 31)
     dias_op_total = _dias_op(data_abertura, fim_ano_dt)
-    dias_op_realizados = _dias_op(data_abertura, min(hoje, fim_ano_dt))
+    # hoje so conta como corrido depois da primeira venda, igual ao mes
+    dias_op_realizados = dias_op_total - _dias_rest(fim_ano_dt)
     # Anual: pesa desde abertura (ou inicio do ano, o mais tarde) ate ontem,
     # vs hoje ate fim do ano.
     ini_anual_eff = max(data_abertura, date(hoje.year, 1, 1))

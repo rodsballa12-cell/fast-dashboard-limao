@@ -179,9 +179,12 @@ def receita_trinks(base: Path) -> dict:
                 dias[dia] = round(dias.get(dia, 0.0) + _num(t.get("totalPagar")), 2)
 
     dash = base / "dashboard_data.json"
-    do_dia = 0
+    do_dia, proj = 0, None
     if dash.exists():
         d = json.loads(dash.read_text(encoding="utf-8"))
+        # projecao do mes, a mesma que o painel mostra: {"2026-12": valor}
+        pr = (((d.get("abas") or {}).get("mensal") or {}).get("meta") or {}).get("projecao")
+        proj = {str(d.get("hoje"))[:7]: _num(pr)} if pr else None
         for dia, reg in (((d.get("historico") or {}).get("dias")) or {}).items():
             kp = reg.get("kpis") if isinstance(reg, dict) else None
             if isinstance(kp, dict):
@@ -194,6 +197,8 @@ def receita_trinks(base: Path) -> dict:
 
     return {
         "meses": {m: round(v, 2) for m, v in meses.items() if round(v, 2)},
+        "dias": dias,
+        "projecao": proj or {},
         "ate": max(dias) if dias else None,
         "dias_do_fechamento": do_dia,
         "cache_ate": cache_ate,
@@ -254,6 +259,35 @@ def stone() -> dict | None:
         "reserva": reserva,
         "saldo_total": round(saldo_conta + reserva, 2),
     }
+
+
+def agenda_cartao(hoje) -> dict | str:
+    """Credito no cartao das duas lojas pela conexao com a Stone (stone_api.py).
+
+    por_mes: quanto do credito ja vendido cai em cada mes, sem a taxa.
+    curva: de cada R$ 1 vendido no credito, quanto entra 0, 1, 2... meses depois.
+    Sem dado utilizavel, devolve o motivo em texto.
+    """
+    lojas = []
+    for nome, base in UNIDADES:
+        try:
+            d = json.loads((base / "stone_cartao.json").read_text(encoding="utf-8"))
+            lojas.append((datetime.date.fromisoformat(d["ate"]), d["credito_por_mes"], d["curva_credito"]))
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return f"{nome}: nao li a agenda ({type(e).__name__})"
+    ate = min(x[0] for x in lojas)
+    bruto = sum(x[2]["bruto"] for x in lojas)
+    if (hoje - ate).days > 4:
+        return f"agenda parada em {ate:%d/%m}"
+    if (ate.year, ate.month) != (hoje.year, hoje.month):
+        return f"agenda ainda vai ate {ate:%d/%m}, mes anterior"  # a venda dos dias entre os dois sumiria
+    if not bruto:
+        return "sem venda no credito nos ultimos 60 dias"
+    por_mes = collections.Counter()
+    for _, m, _c in lojas:
+        por_mes.update(m)
+    curva = [sum(v) / bruto for v in zip(*(x[2]["liq"] for x in lojas))]
+    return {"ate": ate, "por_mes": por_mes, "curva": curva}
 
 
 # ----------------------------------------------------------------- planilha
@@ -331,6 +365,11 @@ def mapa_painel() -> dict:
         "fr_saldo": _linha(fx, "Saldo da Stone", inicio=frescos),
     }
     flx["cols"] = _colunas(fx, st_fx + 1)
+    bloco = [r for r in range(frescos, fx.max_row + 1) if "CR\u00c9DITO NO CART\u00c3O" in str(fx.cell(r, 1).value or "")]
+    if bloco:
+        flx["cc_agenda"] = _linha(fx, "Cr\u00e9dito j\u00e1 vendido", inicio=bloco[0])
+        flx["cc_base"] = _linha(fx, "Receita do m\u00eas ainda a vender", inicio=bloco[0])
+        flx["cc_curva"] = _linha(fx, "Parte do cr\u00e9dito que cai", inicio=bloco[0])
 
     valores = {
         "curso": {k: d.cell(v, 2).value for k, v in dre.items() if k.startswith("curso")},
@@ -341,6 +380,7 @@ def mapa_painel() -> dict:
         "pl_spa": {ym: d.cell(dre["pl_spa"], c).value for ym, c in dre["pl_cols"].items()},
         "pl_status": {ym: d.cell(dre["pl_status"], c).value for ym, c in dre["pl_cols"].items()},
         "fluxo_recebida": {ym: fx.cell(flx["recebida"], c).value for ym, c in flx["cols"].items()},
+        "cc_formula": lambda k, c: fxf.cell(flx[k], c).value,
         "fluxo_status": {ym: fx.cell(flx["status"], c).value for ym, c in flx["cols"].items()},
         "frescos": {k: {ym: fx.cell(v, c).value for ym, c in flx["cols"].items()}
                     for k, v in flx.items() if k.startswith("fr_")},
@@ -480,7 +520,13 @@ def main():
     datas = [x["ate"] for x in rec.values() if x["ate"]]
     ate = max(datas) if datas else None
     corridos = min(int(ate[8:10]), dias_mes) if ate and ate[:7] == mes else 0
-    ritmo = round((r_esc + r_spa) / corridos * dias_mes, 2) if corridos else 0.0
+    # projecao do painel nas duas lojas; sem ela, dias corridos (uma projecao so, 22/12/2026)
+    projs = [x["projecao"].get(mes) for x in rec.values()]
+    if corridos and all(projs):
+        ritmo, pela = round(sum(projs), 2), "pela proje\u00e7\u00e3o do painel"
+    else:
+        ritmo = round((r_esc + r_spa) / corridos * dias_mes, 2) if corridos else 0.0
+        pela = f"no ritmo dos {corridos} dias corridos"
     ate_br = f"{ate[8:10]}/{ate[5:7]}" if ate else "\u2014"
 
     op("DRE", dre["curso_barra"], 1, "txt",
@@ -495,7 +541,7 @@ def main():
     op("DRE", dre["curso_spa"], 3, "txt", f"real at\u00e9 {ate_br}", "apurada no m",
        val["curso_nota"].get("curso_spa"))
     op("DRE", dre["curso_cons"], 3, "txt",
-       (f"no ritmo dos {corridos} dias corridos, o m\u00eas fecha em ~{_fmt(ritmo)}"
+       (f"{pela}, o m\u00eas fecha em ~{_fmt(ritmo)}"
         if ritmo else "\u2014"), "apurada no m", val["curso_nota"].get("curso_cons"))
 
     col = flx["cols"].get(mes)
@@ -520,6 +566,41 @@ def main():
     else:
         avisos.append(f"o Fluxo nao tem coluna para {_mes_pt(mes)} - "
                       f"bloco de dados frescos nao foi atualizado")
+
+    # ---------------- 1a. credito no cartao: agenda da Stone (22/12/2026) ----------------
+    # Antes o Fluxo supunha 50,6% da receita (meta cheia) caindo inteira no mes seguinte.
+    # Vale do mes 12/2026 em diante; mes que passou fica sem nada "a vender".
+    ag = agenda_cartao(hoje)
+    if "cc_agenda" not in flx:
+        avisos.append("o Fluxo nao tem o bloco CREDITO NO CARTAO - receita recebida sem a agenda da Stone")
+    elif isinstance(ag, str):
+        avisos.append(f"credito no cartao do Fluxo ficou como estava - {ag}")
+    else:
+        ja = sum(v for r in rec.values() for d, v in r["dias"].items() if d[:7] == mes and d <= ag["ate"].isoformat())
+        for ym, c in flx["cols"].items():
+            if ym < "2026-12":
+                continue
+            op("Fluxo_Caixa", flx["cc_agenda"], c, "num", ag["por_mes"].get(ym, 0.0), "dito j",
+               val["cc_formula"]("cc_agenda", c), f"Fluxo credito Stone {_mes_pt(ym)}")
+            c_gr = dre["grid_cols"].get(ym)
+            grade = "+".join(f"DRE!{get_column_letter(c_gr)}{r}" for r in dre["grid_receita"]) if c_gr else None
+            if ym < mes:
+                novo = ("num", 0.0)
+            elif grade is None and not (ym == mes and corridos >= 7):
+                avisos.append(f"a DRE nao tem projecao de {_mes_pt(ym)} - credito a vender desse mes ficou como estava")
+                continue
+            elif ym > mes:
+                novo = ("f", "=" + grade)
+            elif corridos >= 7:
+                novo = ("num", round(max(0.0, ritmo - ja), 2))
+            else:  # comeco de mes: o ritmo de poucos dias engana, vale a projecao da DRE
+                novo = ("f", f"=MAX(0,{grade}-{ja:.2f})")
+            op("Fluxo_Caixa", flx["cc_base"], c, *novo, "ainda a vender", val["cc_formula"]("cc_base", c))
+        for i, v in enumerate(ag["curva"][:7]):
+            atual = val["cc_formula"]("cc_curva", 2 + i)
+            if not isinstance(atual, (int, float)) or abs(atual - v) > 0.0005:
+                ops.append({"aba": "Fluxo_Caixa", "linha": flx["cc_curva"], "coluna": 2 + i, "tipo": "num",
+                            "valor": f"{v:.4f}", "guarda": "dito que cai"})
 
     # ---------------- 1b. mes corrente real na DRE ----------------
     cor = m["corrente"]

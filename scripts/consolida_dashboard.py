@@ -53,7 +53,27 @@ NAO_SOMAR = {
     # - rentabilidade_hora.min_medio: minutos medios por atendimento. Somar
     #   duas durações nao faz sentido fisico. Peso ponderado em recalc.
     "taxa_efetiva", "media", "ticket", "min_medio",
+    # Ocupacao: 12% + 5,2% virava 17% nas duas lojas (22/12/2026). Ver _ocupacao.
+    "utilizacao_agregada_pct",
 }
+
+
+def _ocupacao(esc_kpis, spa_kpis, cadeiras_esc, cadeiras_spa):
+    """Ocupacao das duas lojas = horas ocupadas / horas disponiveis (cadeiras x horas abertas)."""
+    cap = ocup = 0.0
+    for k, cad in ((esc_kpis, cadeiras_esc), (spa_kpis, cadeiras_spa)):
+        horas, pct = (k or {}).get("horas_operacao_periodo") or 0, (k or {}).get("utilizacao_agregada_pct")
+        if cad and horas and pct is None:
+            return None  # loja aberta sem ocupacao lida: nao mostrar a outra como se fosse as duas
+        if horas and pct is not None:
+            cap += cad * horas
+            ocup += cad * horas * pct / 100
+    return round(ocup / cap * 100, 1) if cap else None
+
+
+def _n_cadeiras(d):
+    cad = (((d.get("abas") or {}).get("mensal") or {}).get("cadeiras_utilizacao")) or {}
+    return sum(x.get("n_cadeiras") or 0 for x in cad.values())
 
 # Atraso de fonte: no total das duas lojas vale o PIOR caso, nunca a soma.
 # Conselho de 06/12/2026: o extrato aparecia com 249,6 h de atraso quando
@@ -631,9 +651,12 @@ def corrigir_historico_consolidado(c, esc, spa):
     A regra e identica a corrigir_consolidado() para abas.*.kpis — so
     aplicada tambem aqui, por entrada de dia/semana.
     """
+    cad_e, cad_s = _n_cadeiras(esc), _n_cadeiras(spa)
+
     def _recalc(k, kpis_esc, kpis_spa):
         if not isinstance(k, dict):
             return
+        k["utilizacao_agregada_pct"] = _ocupacao(kpis_esc, kpis_spa, cad_e, cad_s)
         # dias_op = calendario comum, nao soma dos dois calendarios.
         de = (kpis_esc or {}).get("dias_op") or 0
         ds = (kpis_spa or {}).get("dias_op") or 0
@@ -766,8 +789,10 @@ def corrigir_consolidado(c, esc, spa):
             f"SPA R$ {rec_spa:,.0f} ({rec_spa/tot_rec*100:.1f}%). Antes era copia da Escova."
         )
     mp = {}
-    for ds, v in (esc_saz.get("meta_por_data") or {}).items():
-        mp[ds] = round(v + (((spa_saz.get("meta_por_data") or {}).get(ds) or 0) if _d(ds) >= inicio else 0), 2)
+    mp_esc, mp_spa = esc_saz.get("meta_por_data") or {}, spa_saz.get("meta_por_data") or {}
+    # uniao dos dias: 08/12 a Escova fechou e a meta do Spa sumia do total
+    for ds in sorted(set(mp_esc) | {x for x in mp_spa if _d(x) >= inicio}):
+        mp[ds] = round((mp_esc.get(ds) or 0) + ((mp_spa.get(ds) or 0) if _d(ds) >= inicio else 0), 2)
     saz["meta_por_data"] = mp
     soma, cont = {}, {}
     nomes = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
@@ -804,7 +829,8 @@ def corrigir_consolidado(c, esc, spa):
         meta_ate = round((em.get("meta_ate_hoje") or 0) + (meta_ate_sm_pref or 0), 2)
         real = ck.get("caixa") or 0
         rest = em.get("dias_restantes") or 0
-        ritmo = (em.get("ritmo_dia") or 0) + (sm.get("ritmo_dia") or 0)
+        dias_real = max(em.get("dias_realizados") or 0, sm.get("dias_realizados") or 0)
+        ritmo = real / dias_real if dias_real else 0.0  # mesma conta de "por dia aberto"
         # Projecao consolidada = SOMA das projeções individuais. Rodrigo
         # (06/10): quando o consolidado recalculava com pesos da Escova em
         # cima do caixa somado, SPA abriu ha 12 dias e Escova ha 68 — divisao
@@ -841,7 +867,7 @@ def corrigir_consolidado(c, esc, spa):
         cm = ca.setdefault("meta", {})
         cm.update({
             "meta": meta_tot, "realizado": round(real, 2), "pct": round(real / max(meta_tot, 1) * 100, 1),
-            "falta": round(falta, 2), "dias_realizados": em.get("dias_realizados"), "dias_total": em.get("dias_total"),
+            "falta": round(falta, 2), "dias_realizados": dias_real, "dias_total": em.get("dias_total"),
             "dias_restantes": rest, "necessario_dia": round(falta / rest, 2) if rest else 0.0,
             "ritmo_dia": round(ritmo, 2), "projecao": round(proj, 2),
             "projecao_pct": round(proj / max(meta_tot, 1) * 100, 1),
@@ -857,6 +883,7 @@ def corrigir_consolidado(c, esc, spa):
         })
         # dias operados = calendário comum (não soma de dois calendários)
         ck["dias_op"] = max(ek.get("dias_op") or 0, sk.get("dias_op") or 0)
+        ck["utilizacao_agregada_pct"] = _ocupacao(ek, sk, _n_cadeiras(esc), _n_cadeiras(spa))
         horas = ck.get("horas_operacao_periodo") or 0
         if horas > 0:
             ck["rs_hora_salao"] = round(real / horas, 2)
@@ -1122,9 +1149,9 @@ def corrigir_comparacoes_consolidado(c, esc, spa):
     movimento). A variação ajustada pelos dias da semana combina o ajuste de
     cada loja: soma(caixa) ÷ soma(caixa_anterior ÷ razão_de_peso) − 1, que é
     exatamente o ajustado de cada loja quando a outra não existe.
-    O ticket do período anterior não é recomposto: faltaria o total recebido
-    e as comandas pagas do período anterior de cada loja. Fica None ("não vejo")
-    em vez de herdar o da Escova.
+    O ticket do período anterior é total recebido ÷ comandas pagas das duas
+    lojas; se faltar algum dos dois, fica None ("não vejo") em vez de herdar o
+    da Escova.
     """
     for aba in ("mensal", "semanal", "diario"):
         kc = (((c.get("abas") or {}).get(aba)) or {}).get("kpis")
@@ -1141,8 +1168,15 @@ def corrigir_comparacoes_consolidado(c, esc, spa):
             # tamanho da janela é de calendário, igual nas duas lojas: não soma (somado dava "01-20")
             if "janela_dias" in re_ or "janela_dias" in rs_:
                 ref["janela_dias"] = re_.get("janela_dias") or rs_.get("janela_dias")
-            ref["ticket_medio"] = None
-            ref["_ticket_obs"] = "não recomposto no consolidado: faltam total recebido e comandas pagas do período anterior"
+            rec = [r.get("total_recebido_trinks") for r in (re_, rs_)]
+            com = [r.get("n_trans_com_pagto") for r in (re_, rs_)]
+            if None not in rec + com and sum(com):
+                ref["total_recebido_trinks"], ref["n_trans_com_pagto"] = round(sum(rec), 2), sum(com)
+                ref["ticket_medio"] = round(sum(rec) / sum(com), 2)
+                ref.pop("_ticket_obs", None)
+            else:
+                ref["ticket_medio"] = None
+                ref["_ticket_obs"] = "não recomposto no consolidado: faltam total recebido e comandas pagas do período anterior"
         ant = ref if isinstance(ref, dict) else {}
         dias_atu, dias_ant = kc.get("dias_op") or 0, ant.get("dias_op") or 0
         perdia = lambda a, b: (_dpct(a / dias_atu, b / dias_ant) if dias_atu and dias_ant and b else None)
@@ -1153,7 +1187,8 @@ def corrigir_comparacoes_consolidado(c, esc, spa):
         kc["caixa_delta_perdia_pct"] = perdia(kc.get("caixa") or 0, ant.get("caixa") or 0)
         kc["atend_delta_perdia_pct"] = perdia(kc.get("atend_fin") or 0, ant.get("atend_fin") or 0)
         kc["cliente_dia_delta_perdia_pct"] = perdia(kc.get("cliente_dia") or 0, ant.get("cliente_dia") or 0)
-        kc["ticket_delta_pct"] = None
+        kc["ticket_delta_pct"] = (_dpct(kc.get("ticket_medio") or 0, ant["ticket_medio"])
+                                  if ant.get("ticket_medio") else None)
         if isinstance(kc.get("dias_com_movimento"), dict):
             kc["dias_com_movimento"] = {"atual": dias_atu, "anterior": dias_ant}
 
@@ -1257,6 +1292,8 @@ def corrigir_pessoas_unicas(c, esc, spa):
         "ltv_medio": round(ltv_total / n, 2),
         "freq_media_visitas": round(visitas / n, 2),
         "soma_das_lojas": soma, "pessoas_nas_duas_lojas": ambas,
+        # quem e cliente das duas lojas faz aniversario uma vez so
+        "n_aniv_14d": len(anual.get("aniversariantes") or []),
     })
     tl = anual.get("top_ltv")
     if isinstance(tl, dict):
