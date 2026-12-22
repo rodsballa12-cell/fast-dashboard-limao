@@ -146,6 +146,8 @@ para o Excel o que as fontes já sabem hoje, em três frentes:
   Os custos continuam vindo das premissas até o extrato da conta XP entrar no
   razão, que é passo manual — por isso o status não é `REAL` puro. A receita
   recebida do Fluxo só fecha quando o extrato da Stone cobre o mês inteiro.
+  De jan/27 em diante não há P&L: a venda real entra direto na grade da DRE, no
+  lugar da fórmula de projeção, quando o Trinks das duas lojas cobre o mês todo.
 - **Conferência** — em mês já marcado como real, não reescreve nada: compara e
   avisa a divergência no log. Competência fechada só muda por decisão do Rodrigo.
 

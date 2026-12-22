@@ -34,6 +34,8 @@ O que faz, todo dia, na rotina do agente:
      lojas), aponta a DRE do mes para o P&L e marca o status como
      "REAL (receita)" - os custos continuam vindo das premissas ate o extrato da
      conta XP ser carregado no razao, que e passo manual.
+   - de jan/27 em diante nao ha P&L: a venda real entra direto na grade, no lugar
+     da formula de projecao (Rodrigo, 22/12/2026). Custos seguem nas formulas.
    - grava a receita recebida do mes no Fluxo, mas so quando o extrato da Stone
      cobre o mes inteiro.
 
@@ -475,6 +477,48 @@ def _mes_pt(ym):
     return f"{MESES_PT[int(m) - 1]}/{a[2:]}"
 
 
+def _fechar_na_grade(ym, rec, dre, celula, op, avisos):
+    """Mes fechado sem coluna no P&L (jan/27 em diante): venda real direto na grade.
+
+    Autorizado pelo Rodrigo em 22/12/2026. So troca formula de projecao: numero
+    digitado por ele e mes ja REAL ficam como estao. As duas lojas ou nenhuma.
+    """
+    c = dre["grid_cols"].get(ym)
+    if not c or len(dre["grid_receita"]) != 2:
+        avisos.append(f"{_mes_pt(ym)} fechou e a DRE nao tem a coluna dele ou as 2 linhas de receita - "
+                      f"venda real nao foi gravada")
+        return
+    lojas = [(u.capitalize(), linha, rec[u]["meses"].get(ym, 0.0), celula(linha, c))
+             for (u, _), linha in zip(UNIDADES, dre["grid_receita"])]
+    if str(celula(dre["grid_status"], c) or "").upper().startswith("REAL"):
+        for nome, _, novo, atual in lojas:
+            if isinstance(atual, (int, float)) and abs(atual - novo) > TOL_FECHADO:
+                avisos.append(f"DIVERGENCIA em {_mes_pt(ym)} {nome}: painel {_fmt(atual)} x "
+                              f"fontes hoje {_fmt(novo)} - mes ja fechado, nao mexi")
+        return
+    # Dado ja no mes seguinte = o ultimo dia entrou inteiro. Dia sem registro so passa quando a
+    # lista de transacoes do ano cobre o mes: ai e loja sem venda, nao dado faltando.
+    # shortcut: em dezembro a lista ja virou o ano, entao dia sem venda segura o fechamento com aviso.
+    ult = calendar.monthrange(int(ym[:4]), int(ym[5:7]))[1]
+    for nome, _, novo, atual in lojas:
+        r = rec[nome.lower()]
+        dias, lista = r["dias"], r["cache_ate"] or ""
+        faltam = [] if lista[:4] == ym[:4] and lista > f"{ym}-31" else [
+            f"{d:02d}" for d in range(1, ult + 1) if f"{ym}-{d:02d}" not in dias]
+        if not novo or max(dias) <= f"{ym}-31" or faltam:
+            avisos.append(f"{_mes_pt(ym)} fechou mas o Trinks da {nome} nao cobre o mes inteiro"
+                          f"{' (sem os dias ' + ', '.join(faltam) + ')' if faltam else ''} - "
+                          f"DRE segue na projecao")
+            return
+        if not (str(atual).startswith("=") and "Premissas" in str(atual)):
+            avisos.append(f"{_mes_pt(ym)} {nome}: receita da grade nao e projecao "
+                          f"({str(atual)[:40]}) - nao mexi")
+            return
+    for nome, linha, novo, atual in lojas:
+        op("DRE", linha, c, "num", novo, "Receita bruta", atual, f"DRE {_mes_pt(ym)} {nome} (venda real)")
+    op("DRE", dre["grid_status"], c, "txt", "REAL (receita)", "Status do m")
+
+
 def main():
     simular = "--simular" in sys.argv
     forcar = "--forcar" in sys.argv
@@ -640,9 +684,8 @@ def main():
         if len(ops) > n_antes:
             mudou.append(f"DRE {_mes_pt(mes)}: P&L do mes corrente com real + competencia; "
                          f"grade segue na projecao ({len(ops) - n_antes} celulas)")
-    elif not c_pl:
-        avisos.append(f"o P&L 2026 nao tem coluna para {_mes_pt(mes)} - a DRE do mes corrente "
-                      f"continua na projecao (precisa de bloco novo no P&L)")
+    elif not c_pl and not c_gr:
+        avisos.append(f"a DRE nao tem coluna para {_mes_pt(mes)}")
 
     # ---------------- 2. fechamento de mes ----------------
     for ym in sorted(set(rec["escova"]["meses"]) | set(rec["spa"]["meses"])):
@@ -652,8 +695,7 @@ def main():
         v_spa = rec["spa"]["meses"].get(ym, 0.0)
         c_pl = dre["pl_cols"].get(ym)
         if not c_pl:
-            avisos.append(f"{_mes_pt(ym)} fechou e o P&L 2026 nao tem coluna para ele - "
-                          f"receita real {_fmt(v_esc + v_spa)} precisa de bloco novo no P&L")
+            _fechar_na_grade(ym, rec, dre, cor["formula"], op, avisos)
             continue
         if str(val["pl_status"].get(ym) or "").upper().startswith("REAL"):
             for rot, atual, novo in (("Escova", val["pl_escova"].get(ym), v_esc),
