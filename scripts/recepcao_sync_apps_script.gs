@@ -38,7 +38,7 @@ function doGet(e) {
   var corte = Date.now() - 60 * 86400000, reg = {};
   for (var i = 1; i < vals.length; i++) {
     var r = vals[i];
-    if (!r[0] || (String(r[0]).indexOf('parc|') !== 0 && new Date(r[1]).getTime() < corte)) continue;  // parceria nao vence
+    if (!r[0] || (String(r[0]).indexOf('parc|') !== 0 && String(r[0]).indexOf('est|') !== 0 && new Date(r[1]).getTime() < corte)) continue;  // parceria e estoque nao vencem
     reg[r[0]] = { t: r[1], n: r[2], tp: r[3], por: r[4], x: r[5] ? 1 : 0, rs: r[6] || undefined };
   }
   return saida_({ ok: true, registros: reg });

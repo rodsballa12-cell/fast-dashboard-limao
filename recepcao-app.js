@@ -105,7 +105,7 @@
   function envLer() { if (_envc) return _envc; try { _envc = JSON.parse(ls('rp_env') || '{}'); } catch (e) { _envc = {}; } return _envc; }
   function envGravar(o) {
     var corte = Date.now() - 60 * 86400000;
-    Object.keys(o).forEach(function (k) { if (k.indexOf('parc|') !== 0 && new Date(o[k].t).getTime() < corte) delete o[k]; });  // parceria nao vence
+    Object.keys(o).forEach(function (k) { if (k.indexOf('parc|') !== 0 && k.indexOf('est|') !== 0 && new Date(o[k].t).getTime() < corte) delete o[k]; });  // parceria nao vence
     ls('rp_env', JSON.stringify(o));
     _envc = null;
   }
@@ -215,7 +215,8 @@
   function vistas() {
     return '<div class="rp-vistas"><button type="button" class="rp-vista' + (VISTA === 'cli' ? ' on' : '') + '" data-v="cli">📋 Hoje na recepção</button>' +
       '<button type="button" class="rp-vista' + (VISTA === 'parc' ? ' on' : '') + '" data-v="parc">🤝 Parcerias</button>' +
-      '<button type="button" class="rp-vista' + (VISTA === 'vagas' ? ' on' : '') + '" data-v="vagas">👥 Vagas</button></div>';
+      '<button type="button" class="rp-vista' + (VISTA === 'vagas' ? ' on' : '') + '" data-v="vagas">👥 Vagas</button>' +
+      '<button type="button" class="rp-vista' + (VISTA === 'est' ? ' on' : '') + '" data-v="est">📦 Estoque</button></div>';
   }
   function parcLer() { try { return JSON.parse(ls('rp_parc') || '{}'); } catch (e) { return {}; } }
   function parcMesclar() {
@@ -513,6 +514,116 @@
     alvo.innerHTML = topo + (secoes || '<div class="rp-s"><div class="rp-vazio">Nenhum candidato nesta loja.</div></div>');
   }
 
+  // ---------- estoque: contagem quinzenal (pedido do Rodrigo, 22/12/2026) ----------
+  // Quantidades iniciais = lista mandada pelo Rodrigo em 22/12. "min" é o mínimo sugerido na criação
+  // (não veio da loja): o item entra em "Comprar" quando a contagem fica nele ou abaixo. Ajuste aqui.
+  function esm(g, id, nome, q) { return { g: g, id: id, nome: nome, un: 'vidro', ini: q, min: 1 }; }
+  var ESTOQUE = {
+    escova: [],
+    spa: [
+      esm('Esmaltes Impala', 'imp-lerose', 'Le Rose', 3), esm('Esmaltes Impala', 'imp-cauda', 'Cauda de Sereia', 1),
+      esm('Esmaltes Impala', 'imp-sublime', 'Sublime', 1), esm('Esmaltes Impala', 'imp-vinho', 'Vinho', 2),
+      esm('Esmaltes Risqué', 'ris-duna', 'Duna', 1), esm('Esmaltes Risqué', 'ris-melissa', 'Melissa', 1),
+      esm('Esmaltes Risqué', 'ris-cristal', 'Cristal', 1), esm('Esmaltes Risqué', 'ris-milpurp', 'As Mil Purpurinas', 2),
+      esm('Esmaltes Risqué', 'ris-rebu', 'Rebu', 4),
+      esm('Esmaltes Anita', 'ani-recomeco', 'Feliz Recomeço', 1), esm('Esmaltes Anita', 'ani-cpf', 'Registrar um CPF', 1),
+      esm('Esmaltes Anita', 'ani-despedida', 'Despedida de Solteira', 1), esm('Esmaltes Anita', 'ani-arrisco', 'Arrisco Mesmo', 1),
+      esm('Esmaltes Dailus', 'dai-tacas', 'Taças de Cristal', 2),
+      { g: 'Materiais e acessórios', id: 'mat-lixa', nome: 'Lixa (pacote com 100)', un: 'pacote', ini: 3, min: 1 },
+      { g: 'Materiais e acessórios', id: 'mat-palito', nome: 'Palito', un: 'unidade', ini: 500, min: 100 },
+      { g: 'Materiais e acessórios', id: 'mat-alicate', nome: 'Alicate (pacote com 200)', un: 'pacote', ini: 1, min: 1 },
+      { g: 'Materiais e acessórios', id: 'mat-polir', nome: 'Bloco de polir', un: 'unidade', ini: 12, min: 3 },
+      { g: 'Materiais e acessórios', id: 'mat-lixape', nome: 'Lixa refil para pé', un: 'unidade', ini: 50, min: 10 },
+      { g: 'Materiais e acessórios', id: 'mat-escovinha', nome: 'Escovinha para limpar alicate', un: 'unidade', ini: 1, min: 1 },
+      { g: 'Materiais e acessórios', id: 'mat-chinelo', nome: 'Chinelo descartável', un: 'par', ini: 24, min: 6 }
+    ]
+  };
+  var EST_INI = '2026-12-22';
+  function estContagens(u) {
+    var itens = ESTOQUE[u] || [], porData = {}, env = envLer();
+    if (itens.length) { var q0 = {}; itens.forEach(function (i) { q0[i.id] = i.ini; }); porData[EST_INI] = { d: EST_INI, por: 'lista inicial', q: q0, t: '' }; }
+    Object.keys(env).forEach(function (k) {
+      if (k.indexOf('est|' + u + '|') !== 0 || env[k].x) return;
+      var d = k.split('|')[2], o;
+      try { o = JSON.parse(env[k].n); } catch (e) { return; }
+      if (o && o.q) porData[d] = { d: d, por: env[k].por || '', q: o.q, t: env[k].t };
+    });
+    return Object.keys(porData).sort().map(function (d) { return porData[d]; });
+  }
+  function proxContagem(iso) {  // contagens nos dias 1 e 16
+    var p = iso.split('-').map(Number);
+    if (p[2] < 16) return p[0] + '-' + String(p[1]).padStart(2, '0') + '-16';
+    var m = p[1] === 12 ? 1 : p[1] + 1, a = p[1] === 12 ? p[0] + 1 : p[0];
+    return a + '-' + String(m).padStart(2, '0') + '-01';
+  }
+  function estAnalise(it, cs) {
+    var ult = null, gasto = 0, dias = 0, ant = null;
+    cs.forEach(function (c) {
+      if (!(it.id in c.q)) return;
+      if (ant) {
+        var dd = (new Date(c.d) - new Date(ant.d)) / 86400000;
+        // subida = compra no meio; sem saber quanto entrou, o intervalo não entra na média
+        if (dd > 0 && c.q[it.id] <= ant.q[it.id]) { gasto += ant.q[it.id] - c.q[it.id]; dias += dd; }
+      }
+      ant = c; ult = c;
+    });
+    var q = ult ? ult.q[it.id] : null, quinz = dias ? gasto / dias * 15 : 0, motivo = '';
+    if (q === null) motivo = '';
+    else if (q <= 0) motivo = 'acabou';
+    else if (q <= it.min) motivo = q === 1 && it.min === 1 ? 'última unidade' : 'no mínimo (' + it.min + ')';
+    else if (quinz > 0 && q - quinz <= it.min) motivo = 'acaba antes da próxima contagem (gasta ~' + Math.round(quinz) + ' por quinzena)';
+    return { q: q, quinz: quinz, motivo: motivo };
+  }
+  function desenharEstoque(alvo) {
+    var u = unidade(), L = LOJAS[u], c = cfg(u), itens = ESTOQUE[u] || [];
+    var topo = vistas() + '<div class="rp-top"><h2>📦 Estoque · ' + L.nome + '</h2><div class="rp-meta">Contagem nos dias 1 e 16. Cada contagem fica guardada' + (SYNC ? ' e aparece em todos os aparelhos.' : ' só neste aparelho até o registro compartilhado ser ligado.') + ' Nada é comprado daqui.</div></div>';
+    if (!itens.length) { alvo.innerHTML = topo + '<div class="rp-s"><div class="rp-vazio">Ainda não há itens cadastrados nesta loja. Mande a lista que ela entra aqui.</div></div>'; return; }
+    var cs = estContagens(u), ult = cs[cs.length - 1], prox = proxContagem(ult.d), hoje = hojeISO(), vence = hoje >= prox;
+    var an = {}; itens.forEach(function (it) { an[it.id] = estAnalise(it, cs); });
+    var compra = itens.filter(function (it) { return an[it.id].motivo; }).sort(function (a, b) { return (an[a.id].q > 0) - (an[b.id].q > 0); });
+    var secCompra = '<div class="rp-s"><div class="rp-sh"><h3>🛒 Comprar</h3><span class="rp-n">' + compra.length + '</span></div>' +
+      '<div class="rp-sub">Pela última contagem (' + esc(dataBR(ult.d)) + '). Acabou e última unidade primeiro. O gasto por quinzena só aparece a partir da 2ª contagem.</div>' +
+      '<div class="rp-lst">' + (compra.length ? compra.map(function (it) {
+        var qq = an[it.id].q, un = qq === 1 ? it.un : ({ par: 'pares' }[it.un] || it.un + 's');
+        return '<div class="rp-l"><div class="rp-t"><div class="rp-nm">' + esc(it.nome) + '</div><div class="rp-d">' + esc(it.g) + ' · tem ' + qq + ' ' + esc(un) + ': <strong>' + esc(an[it.id].motivo) + '</strong></div></div></div>';
+      }).join('') : '<div class="rp-vazio">Nada abaixo do mínimo.</div>') + '</div></div>';
+    var grupos = [];
+    itens.forEach(function (it) { if (grupos.indexOf(it.g) < 0) grupos.push(it.g); });
+    var form = grupos.map(function (g) {
+      return '<div class="rp-d" style="margin:10px 0 4px"><strong>' + esc(g) + '</strong></div>' + itens.filter(function (it) { return it.g === g; }).map(function (it) {
+        return '<label class="rp-f1"><span>' + esc(it.nome) + ' <small>(' + esc(it.un) + ', antes ' + (an[it.id].q === null ? '—' : an[it.id].q) + ')</small></span><input type="number" min="0" step="1" inputmode="numeric" data-est="' + esc(it.id) + '"></label>';
+      }).join('');
+    }).join('');
+    var secForm = '<details class="rp-s"' + (vence ? ' open' : '') + '><summary class="rp-sh"><h3>✍️ Nova contagem' + (vence ? ' · está na hora' : '') + '</h3><span class="rp-n">' + esc(dataBR(prox)) + '</span></summary>' +
+      '<div class="rp-sub">Próxima contagem: ' + esc(dataBR(prox)) + '. Conte o que está na prateleira e no armário. Item que não deu para contar, deixe em branco. Contar de novo no mesmo dia substitui a contagem do dia.</div>' +
+      '<div style="padding:0 16px 14px">' + form + '<button type="button" class="rp-vista on" id="est-salvar" style="margin-top:12px">Salvar contagem de ' + esc(dataBR(hoje)) + '</button></div></details>';
+    var cols = cs.slice(-6).reverse();
+    var th = '<th style="text-align:left;padding:4px 6px">Item</th>' + cols.map(function (c) { return '<th style="padding:4px 6px">' + esc(dataBR(c.d).slice(0, 5)) + '</th>'; }).join('');
+    var linhas = itens.map(function (it) {
+      return '<tr><td style="padding:4px 6px">' + esc(it.nome) + '</td>' + cols.map(function (c) { var v = c.q[it.id]; return '<td style="padding:4px 6px;text-align:center' + (v != null && v <= it.min ? ';color:#b42318;font-weight:600' : '') + '">' + (v == null ? '—' : v) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    var quem = cols.map(function (c) { return esc(dataBR(c.d)) + ': ' + esc(c.por || 'NÃO VEJO'); }).join(' · ');
+    var secHist = '<details class="rp-s"><summary class="rp-sh"><h3>📜 Histórico das contagens</h3><span class="rp-n">' + cs.length + '</span></summary>' +
+      '<div class="rp-sub">Últimas 6, da mais nova para a mais antiga. Vermelho: no mínimo ou abaixo. Quem contou: ' + quem + '.</div>' +
+      '<div style="overflow-x:auto;padding:0 16px 14px"><table style="border-collapse:collapse;font-size:13px;width:100%"><thead><tr>' + th + '</tr></thead><tbody>' + linhas + '</tbody></table></div></details>';
+    alvo.innerHTML = topo + secCompra + secForm + secHist;
+    var bt = alvo.querySelector('#est-salvar');
+    if (bt) bt.addEventListener('click', function () {
+      var q = {}, n = 0, ruim = false;
+      alvo.querySelectorAll('[data-est]').forEach(function (inp) {
+        var v = inp.value.trim(); if (v === '') return;
+        var x = Number(v); if (!(x >= 0) || Math.floor(x) !== x) { ruim = true; return; }
+        q[inp.getAttribute('data-est')] = x; n++;
+      });
+      if (ruim) { alert('Use só números inteiros, sem vírgula.'); return; }
+      if (!n) { alert('Preencha pelo menos um item.'); return; }
+      var por = c.nome || prompt('Seu nome, para o histórico:') || '';
+      if (!por.trim()) return;
+      envMarcar('est|' + u + '|' + hojeISO(), { t: new Date().toISOString(), n: JSON.stringify({ q: q }), tp: 'est', por: por.trim() });
+      desenhar(); window.scrollTo(0, 0);
+    });
+  }
+
   function desenhar() {
     var raiz = document.getElementById('tab-clientes');
     if (!raiz || !DADOS) return;
@@ -520,6 +631,7 @@
     if (!alvo) { alvo = document.createElement('div'); alvo.id = 'recepcao-app'; raiz.insertBefore(alvo, raiz.firstChild); }
     if (VISTA === 'parc') { desenharParc(alvo); return; }
     if (VISTA === 'vagas') { desenharVagas(alvo); return; }
+    if (VISTA === 'est') { desenharEstoque(alvo); return; }
     var u = unidade(), L = LOJAS[u], c = cfg(u), D = DADOS[u] || {}, a = (D.abas || {}).anual || {};
     var qEl = document.getElementById('rp-busca'), q = qEl ? qEl.value : '', qn = q.trim().toLowerCase();
     function pass(n) { return !qn || String(n).toLowerCase().indexOf(qn) >= 0; }
@@ -759,6 +871,6 @@
   document.addEventListener('click', function (ev) {
     if (ev.target.closest && ev.target.closest('.unid-btn')) setTimeout(desenhar, 80);
     var vb = ev.target.closest && ev.target.closest('.rp-vista');
-    if (vb) { VISTA = { parc: 'parc', vagas: 'vagas' }[vb.getAttribute('data-v')] || 'cli'; desenhar(); window.scrollTo(0, 0); }
+    if (vb) { VISTA = { parc: 'parc', vagas: 'vagas', est: 'est' }[vb.getAttribute('data-v')] || 'cli'; desenhar(); window.scrollTo(0, 0); }
   });
 })();
