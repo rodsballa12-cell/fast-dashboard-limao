@@ -12,7 +12,7 @@ pode ser conferido sem abrir o Excel, e declara em voz alta o que so o PC ve.
 A `auditoria_coerencia.py` confere se as unidades somam no consolidado e se os
 blocos derivados sobreviveram. Esta olha para dentro da DRE: se os grupos
 fecham, se a margem e o ponto de equilibrio saem das proprias premissas, se a
-comissao provisionada bate com a executada, e se o rateio do imovel e da
+comissao provisionada bate com a oficial do Trinks, e se o rateio do imovel e da
 gerente soma um inteiro entre as duas lojas.
 
 Uso:  python scripts/auditoria_dre.py
@@ -164,17 +164,30 @@ def auditar_unidade(rep, rel, nome):
     return d
 
 
-def comissao_executada(rel_dash):
-    d = ler(rel_dash)
-    if not d:
+def comissao_oficial(unidade, fin, n=3):
+    """Comissao oficial (Trinks, "Total a Pagar") sobre a receita, nos ultimos `n`
+    meses fechados. Devolve (taxa, meses) ou None.
+
+    Ate 22/12/2026 esta conferencia aplicava a tabela ao valor cheio dos servicos
+    do mes (inclusive sessoes de pacote ja pagas antes) e dividia pelo dinheiro
+    recebido: dava 42% na Escova, contra 35-39% do que o Trinks manda pagar."""
+    oficial = ((ler("data/trinks_comissoes.json") or {}).get(unidade)) or {}
+    meses = fin.get("meses") or {}
+    usados = []
+    # o mes de abertura da loja e parcial (Spa set/26 pagou 10%): fica fora
+    for m in sorted(oficial, reverse=True)[:-1]:
+        o = oficial[m]
+        rec = float((meses.get(m) or {}).get("receita_real") or 0)
+        fechado = fin.get("mes_fechado_chave") or ""
+        # mes ainda aberto tem receita projetada: comissao parcial sobre receita cheia
+        if not fechado or m > fechado or o.get("_parcial") or o.get("total_a_pagar") is None or rec <= 0:
+            continue
+        usados.append((m, float(o["total_a_pagar"]), rec))
+        if len(usados) == n:
+            break
+    if not usados:
         return None
-    # Sobre a RECEITA do mes, a mesma base da premissa do Excel. Dividir pelo valor dos
-    # servicos comparava 25% (tabela) com 22,18% (receita com pacote) no Spa.
-    mes = (d.get("abas") or {}).get("mensal") or {}
-    ex = mes.get("ranking_prof_executor") or []
-    base = float((mes.get("kpis") or {}).get("caixa") or 0) if ex else 0
-    com = sum(float(x.get("comissao") or 0) for x in ex)
-    return (com / base) if base else None
+    return sum(u[1] for u in usados) / sum(u[2] for u in usados), sorted(u[0] for u in usados)
 
 
 def main() -> int:
@@ -204,26 +217,39 @@ def main() -> int:
                 rep.ok("Rateio", f"{rot}: Escova {brl(la['real'])} + Spa {brl(lb['real'])} "
                                  f"= {brl(float(la['real']) + float(lb['real']))}/mes")
 
-    # ---- E. a comissao provisionada bate com a executada? ----------------
-    for rel_fin, rel_dash, nome in (("data/financeiro.json", "data/dashboard_data.json", "Escova"),
-                                    ("data/spa/financeiro.json", "data/spa/dashboard_data.json", "Spa")):
+    # ---- E. a comissao provisionada bate com a oficial do Trinks? ---------
+    for rel_fin, unidade, nome in (("data/financeiro.json", "escova", "Escova"),
+                                   ("data/spa/financeiro.json", "spa", "Spa")):
         d = ler(rel_fin)
-        taxa = comissao_executada(rel_dash)
-        if not d or taxa is None:
+        if not d:
+            rep.cego(f"{nome} · comissao", f"{rel_fin} ausente (cofre fechado?): comissao nao conferida.")
             continue
+        r = comissao_oficial(unidade, d)
+        if r is None:
+            rep.cego(f"{nome} · comissao", "nenhum mes fechado com comissao oficial do Trinks e receita "
+                                           "na DRE (data/trinks_comissoes.json ausente, cofre fechado ou "
+                                           "mes sem extracao): nao da para conferir a premissa.")
+            continue
+        taxa, meses = r
         prov = float(d["premissas"]["comissao"])
         delta = (taxa - prov) * 100
         rec = float(d["resultado"]["receita_bruta"])
+        janela = ", ".join(meses)
+        fechado = d.get("mes_fechado_chave")
+        if fechado and fechado > meses[-1]:
+            rep.aviso(f"{nome} · comissao", f"o relatorio de comissoes do Trinks vai so ate {meses[-1]}, "
+                                            f"e a DRE ja fechou {fechado}: extraia o mes que falta.")
         if abs(delta) >= 1.0:
             rep.erro(f"{nome} · comissao",
-                     f"provisionada {prov*100:.2f}% contra {taxa*100:.2f}% executada "
+                     f"provisionada {prov*100:.2f}% contra {taxa*100:.2f}% paga pelo Trinks em {janela} "
                      f"({delta:+.2f} pontos) — {brl(abs(taxa-prov)*rec)}/mes na meta de {brl(rec)}.")
         elif abs(delta) >= 0.25:
             rep.aviso(f"{nome} · comissao",
-                      f"provisionada {prov*100:.2f}% contra {taxa*100:.2f}% executada "
+                      f"provisionada {prov*100:.2f}% contra {taxa*100:.2f}% paga pelo Trinks em {janela} "
                       f"({delta:+.2f} pontos).")
         else:
-            rep.ok(f"{nome} · comissao", f"provisionada {prov*100:.2f}% = executada {taxa*100:.2f}%")
+            rep.ok(f"{nome} · comissao",
+                   f"provisionada {prov*100:.2f}% = paga pelo Trinks em {janela} {taxa*100:.2f}%")
 
     # ---- F. a DRE ve a receita que aconteceu? ----------------------------
     for rel_fin, rel_dash, nome in (("data/financeiro.json", "data/dashboard_data.json", "Escova"),
