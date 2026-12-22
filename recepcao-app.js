@@ -546,7 +546,8 @@
       if (k.indexOf('est|' + u + '|') !== 0 || env[k].x) return;
       var d = k.split('|')[2], o;
       try { o = JSON.parse(env[k].n); } catch (e) { return; }
-      if (o && o.q) porData[d] = { d: d, por: env[k].por || '', q: o.q, t: env[k].t };
+      // mesma data (ex.: contagem no dia da lista inicial): soma por cima, item em branco mantém o valor
+      if (o && o.q) porData[d] = { d: d, por: env[k].por || '', q: Object.assign({}, porData[d] ? porData[d].q : {}, o.q), t: env[k].t };
     });
     return Object.keys(porData).sort().map(function (d) { return porData[d]; });
   }
