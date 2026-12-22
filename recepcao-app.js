@@ -586,14 +586,14 @@
       '<div class="rp-sub">Pela última contagem (' + esc(dataBR(ult.d)) + '). Acabou e última unidade primeiro. O gasto por quinzena só aparece a partir da 2ª contagem.</div>' +
       '<div class="rp-lst">' + (compra.length ? compra.map(function (it) {
         var qq = an[it.id].q, un = qq === 1 ? it.un : ({ par: 'pares' }[it.un] || it.un + 's');
-        return '<div class="rp-l"><div class="rp-t"><div class="rp-nm">' + esc(it.nome) + '</div><div class="rp-d">' + esc(it.g) + ' · tem ' + qq + ' ' + esc(un) + ': <strong>' + esc(an[it.id].motivo) + '</strong></div></div></div>';
+        return '<div class="rp-l est-l"><div class="rp-t"><div class="rp-nm">' + esc(it.nome) + '</div><div class="rp-d">' + esc(it.g) + ' · <strong>' + esc(an[it.id].motivo) + '</strong></div></div><div class="est-q' + (qq <= 0 ? ' est-0' : '') + '">' + qq + ' ' + esc(un) + '</div></div>';
       }).join('') : '<div class="rp-vazio">Nada abaixo do mínimo.</div>') + '</div></div>';
     var grupos = [];
     itens.forEach(function (it) { if (grupos.indexOf(it.g) < 0) grupos.push(it.g); });
     var form = grupos.map(function (g) {
-      return '<div class="rp-d" style="margin:10px 0 4px"><strong>' + esc(g) + '</strong></div>' + itens.filter(function (it) { return it.g === g; }).map(function (it) {
+      return '<div class="rp-d" style="margin:14px 0 0"><strong>' + esc(g) + '</strong></div><div class="est-grid">' + itens.filter(function (it) { return it.g === g; }).map(function (it) {
         return '<label class="rp-f1"><span>' + esc(it.nome) + ' <small>(' + esc(it.un) + ', antes ' + (an[it.id].q === null ? '—' : an[it.id].q) + ')</small></span><input type="number" min="0" step="1" inputmode="numeric" data-est="' + esc(it.id) + '"></label>';
-      }).join('');
+      }).join('') + '</div>';
     }).join('');
     var secForm = '<details class="rp-s"' + (vence ? ' open' : '') + '><summary class="rp-sh"><h3>✍️ Nova contagem' + (vence ? ' · está na hora' : '') + '</h3><span class="rp-n">' + esc(dataBR(prox)) + '</span></summary>' +
       '<div class="rp-sub">Próxima contagem: ' + esc(dataBR(prox)) + '. Conte o que está na prateleira e no armário. Item que não deu para contar, deixe em branco. Contar de novo no mesmo dia substitui a contagem do dia.</div>' +
@@ -812,6 +812,10 @@
 .rp-lst{padding:0 6px 6px}
 .rp-vazio{color:var(--ink-3);padding:14px 12px 16px;font-size:14px}
 /* linha de cliente */
+.rp-l.est-l{grid-template-columns:1fr auto}
+.est-q{font-weight:700;font-size:13px;white-space:nowrap;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,#f5a524 18%,transparent);color:var(--ink)}
+.est-q.est-0{background:color-mix(in srgb,#e5484d 20%,transparent)}
+.est-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 14px}
 .rp-l{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:11px 10px;border-radius:12px;transition:background .12s}
 .rp-l+.rp-l{border-top:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
 .rp-l:hover{background:var(--surface-2)}
