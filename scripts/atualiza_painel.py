@@ -26,8 +26,8 @@ O que faz, todo dia, na rotina do agente:
      (Rodrigo 02/10/2026: com 2 dias de mes, o real puro zerava outubro e
      distorcia o ano 1 e o caixa). So a receita muda: passa a ser o maior entre
      a projecao (meta do mes x curva do Pack) e o real ja apurado no P&L.
-   - quando o mes fecha (bloco 2), a grade inteira do mes - receita e custos -
-     passa a ler o P&L, que tem o real e a competencia estimada.
+   - quando o mes fecha (bloco 2), a receita da grade passa a ler o P&L (real) e
+     os custos do P&L passam a ler a grade, com o mes cheio.
 
 2. FECHAMENTO DE MES (so depois que o mes termina)
    - grava a receita real do mes no P&L 2026 (linhas de Receita bruta das duas
@@ -36,8 +36,8 @@ O que faz, todo dia, na rotina do agente:
      conta XP ser carregado no razao, que e passo manual.
    - de jan/27 em diante nao ha P&L: a venda real entra direto na grade, no lugar
      da formula de projecao (Rodrigo, 22/12/2026). Custos seguem nas formulas.
-   - grava a receita recebida do mes no Fluxo, mas so quando o extrato da Stone
-     cobre o mes inteiro.
+   - de dez/26 em diante, grava no Fluxo o que a Stone das DUAS lojas recebeu no
+     mes, quando os dois extratos cobrem o mes inteiro sem furo no saldo.
 
 3. CONFERENCIA
    - nos meses ja marcados como reais, compara o que esta no painel com o que as
@@ -137,6 +137,10 @@ try {
   # "pronto" no Excel e xlDone (-4135), nao 0. Compara pelo nome e desiste em 2 min.
   $n = 0
   while ([string]$xl.CalculationState -ne 'xlDone' -and $n -lt 240) { Start-Sleep -Milliseconds 500; $n++ }
+  # formula circular sai com valor errado sem dar erro: melhor nao salvar
+  foreach ($w in $wb.Worksheets) {
+    if ($w.CircularReference) { throw ('referencia circular em ' + $w.Name + ' ' + $w.CircularReference.Address()) }
+  }
   $wb.Save(); $wb.Close($false)
   Write-Output 'GRAVADO'
 } catch {
@@ -261,6 +265,42 @@ def stone() -> dict | None:
         "reserva": reserva,
         "saldo_total": round(saldo_conta + reserva, 2),
     }
+
+
+def recebido_stone(ym, bases=None) -> float | str:
+    """Quanto as contas Stone das duas lojas receberam no mes, ou o motivo de nao dar para saber.
+
+    Fora: resgate da Reserva e dinheiro da propria empresa ou da Stone (nao e cliente pagando).
+    Mes completo = o saldo de cada linha emenda no da seguinte ate passar do fim do mes.
+    """
+    sys.path.insert(0, str(RAIZ / "scripts"))
+    from stone_processor import INTERNO, _sem_acento
+    total = 0.0
+    for nome, base in bases or UNIDADES:
+        try:
+            with (base / "stone_extrato.csv").open(encoding="utf-8") as fh:
+                linhas = [(datetime.datetime.strptime(r["Data"], "%d/%m/%Y %H:%M"),
+                           {**r, **{k: float(r[k].replace("R$", "").replace(".", "").replace(",", "."))
+                                    for k in ("Valor", "Saldo antes", "Saldo depois")},
+                            "Tipo": r["Tipo"].strip(), "Movimenta\u00e7\u00e3o": r["Movimenta\u00e7\u00e3o"].strip()})
+                          for r in csv.DictReader(fh)]
+        except (OSError, KeyError, ValueError, TypeError, AttributeError) as e:
+            return f"nao li o extrato da Stone da {nome} ({type(e).__name__})"
+        linhas = sorted(reversed(linhas), key=lambda x: (x[0], x[1].get("Hor\u00e1rio") or ""))
+        if not linhas or f"{linhas[-1][0]:%Y-%m}" <= ym:
+            return f"o extrato da Stone da {nome} vai ate {linhas[-1][0]:%d/%m}" if linhas else f"extrato da {nome} vazio"
+        if f"{linhas[0][0]:%Y-%m}" >= ym:
+            return f"o extrato da Stone da {nome} so comeca em {linhas[0][0]:%d/%m}"
+        for (d0, r0), (d1, r1) in zip(linhas, linhas[1:]):
+            if f"{d0:%Y-%m}" <= ym <= f"{d1:%Y-%m}" and abs(r0["Saldo depois"] - r1["Saldo antes"]) > TOL:
+                return f"faltam lancamentos no extrato da Stone da {nome} entre {d0:%d/%m} e {d1:%d/%m}"
+        for d, r in linhas:
+            origem = r.get("Origem") or "Desconhecido"
+            resgate = r["Tipo"] == "Transa\u00e7\u00e3o" and origem == "Desconhecido"
+            if (f"{d:%Y-%m}" == ym and r["Movimenta\u00e7\u00e3o"].startswith("Cr")
+                    and not resgate and not INTERNO.search(_sem_acento(origem))):
+                total += r["Valor"]
+    return round(total, 2)
 
 
 def agenda_cartao(hoje) -> dict | str:
@@ -519,6 +559,28 @@ def _fechar_na_grade(ym, rec, dre, celula, op, avisos):
     op("DRE", dre["grid_status"], c, "txt", "REAL (receita)", "Status do m")
 
 
+def _receber_no_fluxo(ym, flx, val, op, avisos):
+    """Mes fechado: o que a Stone das duas lojas recebeu entra na Receita recebida do Fluxo.
+
+    Autorizado pelo Rodrigo em 22/12/2026, de dez/26 em diante. Roda a cada noite ate gravar:
+    o extrato e carregado a mao e costuma chegar depois de a DRE do mes ja estar REAL.
+    """
+    c = flx["cols"].get(ym)
+    if ym < "2026-12" or not c or str(val["fluxo_status"].get(ym) or "").upper().startswith("REAL"):
+        return
+    atual = val["cc_formula"]("recebida", c)
+    if not str(atual).startswith("="):
+        avisos.append(f"{_mes_pt(ym)}: receita recebida do Fluxo foi digitada ({str(atual)[:40]}) - nao mexi")
+        return
+    v = recebido_stone(ym)
+    if isinstance(v, str) or not v:
+        avisos.append(f"{_mes_pt(ym)} fechou mas {v or 'a Stone nao mostra recebimento'} - "
+                      f"receita recebida do Fluxo continua projetada")
+        return
+    op("Fluxo_Caixa", flx["recebida"], c, "num", v, "Receita recebida", atual, f"Fluxo recebido {_mes_pt(ym)}")
+    op("Fluxo_Caixa", flx["status"], c, "txt", "REAL (receita)", "Status do m")
+
+
 def main():
     simular = "--simular" in sys.argv
     forcar = "--forcar" in sys.argv
@@ -691,6 +753,7 @@ def main():
     for ym in sorted(set(rec["escova"]["meses"]) | set(rec["spa"]["meses"])):
         if ym >= mes:
             continue
+        _receber_no_fluxo(ym, flx, val, op, avisos)
         v_esc = rec["escova"]["meses"].get(ym, 0.0)
         v_spa = rec["spa"]["meses"].get(ym, 0.0)
         c_pl = dre["pl_cols"].get(ym)
@@ -717,26 +780,14 @@ def main():
             letra = get_column_letter(c_pl)
             for linha_gr, linha_pl in zip(dre["grid_receita"], (dre["pl_escova"], dre["pl_spa"])):
                 op("DRE", linha_gr, c_gr, "f", f"=DRE!{letra}{linha_pl}", "Receita bruta")
-            # mes que passou pelo "EM CURSO": o P&L tem os custos por competencia
-            # estimada; a grade, que ficou na projecao durante o mes, passa a le-los.
+            # mes que passou pelo "EM CURSO": os custos do P&L eram a grade x dias corridos;
+            # fechado, valem a grade cheia. O inverso (grade lendo o P&L) dava referencia
+            # circular e zerava os custos do mes (ensaio de 22/12/2026).
             if str(val["pl_status"].get(ym) or "").upper().startswith("EM CURSO"):
                 for u in ("escova", "spa"):
                     for k, linha in cor["pl"][u].items():
-                        op("DRE", cor["grid"][u][k], c_gr, "f", f"=DRE!{letra}{linha}", k)
+                        op("DRE", linha, c_pl, "f", f"=DRE!{get_column_letter(c_gr)}{cor['grid'][u][k]}", k)
             op("DRE", dre["grid_status"], c_gr, "txt", "REAL (receita)", "Status do m")
-
-        # Fluxo: receita recebida real, so quando o extrato cobre o mes inteiro
-        c_fx = flx["cols"].get(ym)
-        fim_mes = datetime.date(int(ym[:4]), int(ym[5:7]),
-                                calendar.monthrange(int(ym[:4]), int(ym[5:7]))[1])
-        if c_fx and st and st["ate"] >= fim_mes:
-            op("Fluxo_Caixa", flx["recebida"], c_fx, "num", st["creditos"].get(ym, 0.0),
-               "Receita recebida", val["fluxo_recebida"].get(ym), f"Fluxo recebido {_mes_pt(ym)}")
-            op("Fluxo_Caixa", flx["status"], c_fx, "txt", "REAL (receita)", "Status do m",
-               val["fluxo_status"].get(ym))
-        elif c_fx and st:
-            avisos.append(f"{_mes_pt(ym)} fechou mas o extrato da Stone vai ate "
-                          f"{st['ate']:%d/%m} - receita recebida do Fluxo continua projetada")
 
     # ---------------- 3. grava ----------------
     print(f"receita apurada em {_mes_pt(mes)}: Escova {_fmt(r_esc)} · Spa {_fmt(r_spa)} · "
