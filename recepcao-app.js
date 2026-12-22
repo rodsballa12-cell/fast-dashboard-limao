@@ -519,7 +519,7 @@
   // (não veio da loja): o item entra em "Comprar" quando a contagem fica nele ou abaixo. Ajuste aqui.
   function esm(g, id, nome, q) { return { g: g, id: id, nome: nome, un: 'vidro', ini: q, min: 1 }; }
   var ESTOQUE = {
-    escova: [  // lista contada em 22/12/2026 (material de cabelo e maquiagem)
+    escova: [  // tudo contado em 22/12/2026 na Escova (cabelo, maquiagem e unha)
       { g: 'Acessórios para cabelo', id: 'cab-liga', nome: 'Liguinha preta', un: 'saco', ini: 3, min: 1 },
       { g: 'Acessórios para cabelo', id: 'cab-grampo', nome: 'Grampo (pacote com 50)', un: 'pacote', ini: 2, min: 1 },
       { g: 'Cílios e acessórios', id: 'mq-cilios', nome: 'Cílios postiços 6D', un: 'par', ini: 28, min: 6 },
@@ -529,9 +529,7 @@
       { g: 'Descartáveis', id: 'mq-mascara', nome: 'Máscara cirúrgica', un: 'unidade', ini: 100, min: 20 },
       { g: 'Descartáveis', id: 'mq-algodao', nome: 'Algodão (pacote de 100 g)', un: 'pacote', ini: 2, min: 1 },
       { g: 'Produtos de maquiagem', id: 'mq-rimel', nome: 'Rímel', un: 'unidade', ini: 1, min: 1 },
-      { g: 'Produtos de maquiagem', id: 'mq-johnson', nome: "Johnson's Baby (200 ml)", un: 'frasco', ini: 1, min: 1 }
-    ],
-    spa: [
+      { g: 'Produtos de maquiagem', id: 'mq-johnson', nome: "Johnson's Baby (200 ml)", un: 'frasco', ini: 1, min: 1 },
       esm('Esmaltes Impala', 'imp-lerose', 'Le Rose', 3), esm('Esmaltes Impala', 'imp-cauda', 'Cauda de Sereia', 1),
       esm('Esmaltes Impala', 'imp-sublime', 'Sublime', 1), esm('Esmaltes Impala', 'imp-vinho', 'Vinho', 2),
       esm('Esmaltes Risqué', 'ris-duna', 'Duna', 1), esm('Esmaltes Risqué', 'ris-melissa', 'Melissa', 1),
@@ -547,7 +545,8 @@
       { g: 'Materiais e acessórios', id: 'mat-lixape', nome: 'Lixa refil para pé', un: 'unidade', ini: 50, min: 10 },
       { g: 'Materiais e acessórios', id: 'mat-escovinha', nome: 'Escovinha para limpar alicate', un: 'unidade', ini: 1, min: 1 },
       { g: 'Materiais e acessórios', id: 'mat-chinelo', nome: 'Chinelo descartável', un: 'par', ini: 24, min: 6 }
-    ]
+    ],
+    spa: []
   };
   var EST_INI = '2026-12-22';
   function estContagens(u) {
