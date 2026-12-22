@@ -6887,6 +6887,10 @@ function pisoRoyalty(rec){
   if(!r || !(rec > 0) || FIN.premissas.royalty > r.pct + 0.0002) return 0;
   return recLojas(rec, 'projecao').reduce((a,v) => a + Math.max(0, r.minimo_por_loja - r.pct*v), 0);
 }
+// Resultado do mês `m` da DRE se ele fechar com a receita `rec`: variável acompanha a venda, fixo fica cheio.
+function resultadoProjetado(m, rec){
+  return rec - variavelEm(rec, 'projecao', m.var_pct_lojas, (m.var_real || 0) / Math.max(m.receita_bruta || 0, 1)) - pisoRoyalty(rec) - (m.fixo_real || 0);
+}
 const projMetodoTxt = m => ({meta_por_data:'pela meta de cada dia', ritmo_do_mes_corrente:'ritmo do mês', ponderado:'dia da semana', misto:'soma das duas lojas'})[m] || 'linear';
 function finPct(v){ return ((v||0)*100).toFixed(1).replace('.',',')+'%'; }
 
@@ -7380,12 +7384,7 @@ function renderFinanceiro(){
   const anoResMetaFranquia = resRealExcelAno;
   // CENARIO PAINEL (otimista se painel > meta): rateio pelo painel nos meses
   // futuros, incluindo o corrente
-  const resPainelMes = m => {
-    const rec_mes = (m.receita_bruta || 0) * ratioProjVsMetaMes;
-    const var_mes = variavelEm(rec_mes, 'projecao', m.var_pct_lojas, (m.var_real || 0) / Math.max(m.receita_bruta || 0, 1));
-    const fixo_mes = m.fixo_real || 0;
-    return rec_mes - var_mes - pisoRoyalty(rec_mes) - fixo_mes;
-  };
+  const resPainelMes = m => resultadoProjetado(m, (m.receita_bruta || 0) * ratioProjVsMetaMes);
   const resFutPainel = _mesesFutFin.reduce((s, [, m]) => s + resPainelMes(m), 0);
   const anoResProj = resRealPassados + resFutPainel;
   // Receita total do cenario painel
@@ -7445,8 +7444,8 @@ function renderFinanceiro(){
           <div style="font-size:10.5px;color:var(--ink-3)">${opts.projetadoNota || ''}</div>
         </div>
         <div style="grid-column:1/-1;padding-top:4px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;font-size:11px;color:var(--ink-2)">
-          <span>Atingimento: <strong style="color:${corProj}">${atingPct.toFixed(0)}%</strong></span>
-          <span>${delta>=0 ? 'Falta' : 'Supera'}: <strong style="color:${delta>=0?'var(--warn)':'var(--good)'}">${brl0(Math.abs(delta))}</strong></span>
+          <span>Já feito da projeção: <strong style="color:${corProj}">${atingPct.toFixed(0)}%</strong></span>
+          <span>${delta>=0 ? 'Falta para a projeção' : 'Supera a projeção em'}: <strong style="color:${delta>=0?'var(--warn)':'var(--good)'}">${brl0(Math.abs(delta))}</strong></span>
         </div>
       </div>`;
     }
@@ -8281,21 +8280,22 @@ const CR_METRICAS = {
   ticket: {rot:'Ticket médio', soma:false, total:false, fmt:v=>brl(v,0),
     f:m=>m.ticket_trinks!=null?m.ticket_trinks:(m.ticket_medio!=null?m.ticket_medio:null),
     nota:'Faturamento ÷ atendimentos com pagamento. Sobe quando cada cliente gasta mais.'},
-  meta: {rot:'% da meta', soma:false, total:false, pp:true, fmt:v=>Math.round(v)+'%',
+  meta: {rot:'% da meta', soma:false, total:false, pp:true, projeta:true, fmt:v=>Math.round(v)+'%',
     f:m=>{ const f=_crFat(m); return (f==null||!m.meta) ? null : f/m.meta*100; },
     nota:'Faturamento ÷ meta do mês. No mês corrente vale a projeção do painel.'},
-  // DRE (Excel). So mes fechado: o mes corrente ainda nao tem custo completo.
+  // DRE (Excel). Mes fechado = Excel; mes corrente = projecao do painel, a mesma da aba Financeiro.
   // Pode ser negativo, entao a comparacao e em reais, nao em % (dif:true). Regua que ja e % compara em pontos (pp:true).
-  res: {rot:'Resultado do mês (DRE)', soma:false, total:true, dif:true, unico:true, fmt:v=>(v<0?'−':'')+brl0(Math.abs(v)),
+  res: {rot:'Resultado do mês (DRE)', soma:false, total:false, dif:true, projeta:true, unico:true, fmt:v=>(v<0?'−':'')+brl0(Math.abs(v)),
     f:(m,ym)=>{
       if(typeof FIN==='undefined' || !FIN || !FIN.meses) return null;
       const x = FIN.meses[ym], ch = FIN.mes_corrente_chave;
       if(!x || !(x.receita_bruta>0) || (ch && ym>=ch) || x.res_real==null) return null;
       return x.res_real;
     },
-    nota:'Quanto sobrou (ou faltou) no mês depois de todos os custos, pela DRE do Excel. Só entra mês fechado. A seta compara em reais, não em %, porque o resultado pode ser negativo.'},
+    nota:'Quanto sobrou (ou faltou) no mês depois de todos os custos, pela DRE do Excel. O mês em andamento entra pela projeção do painel, a mesma da aba Financeiro. A seta compara em reais, não em %, porque o resultado pode ser negativo.'},
 };
 function _crMeses(D){ return (D && D.abas && D.abas.anual && D.abas.anual.meses) || {}; }
+const _crParc = def => def.projeta ? ' (projeção)' : ' (até hoje)';
 function _crHoje(){ const d=new Date(Date.now()-3*3600e3); return d.toISOString().slice(0,7); }
 function _crSerie(D, met){
   // [{ym, v, parcial, abertura, proj}] por mes com venda, em ordem.
@@ -8306,6 +8306,10 @@ function _crSerie(D, met){
     const m = M[ym]; let v = def.f(m, ym); let proj = null;
     const parcial = ym === cur;
     if(parcial && met==='meta' && mensal.projecao_pct!=null) v = mensal.projecao_pct;
+    if(parcial && met==='res'){
+      const x = typeof FIN!=='undefined' && FIN && FIN.meses && FIN.meses[ym];
+      v = x && x.fixo_real && mensal.projecao ? resultadoProjetado(x, mensal.projecao) : null;
+    }
     if(parcial && met==='fat' && mensal.projecao) proj = mensal.projecao;
     return {ym, v, parcial, abertura: i===0, proj, dias:m.dias_op||0};
   });
@@ -8352,7 +8356,7 @@ function _crVeredito(serie, def){
   const a = ref[ref.length-1], b = ref[ref.length-2];
   const usaAberto = a.parcial && def.total;
   const x = usaAberto ? ref[ref.length-2] : a, y = usaAberto ? ref[ref.length-3] : b;
-  const det = (x && y) ? `${_rkMes(x.ym)}${x.parcial?' (até hoje)':''} ${def.fmt(x.v)} contra ${def.fmt(y.v)} em ${_rkMes(y.ym)}, ${def.dif || def.pp ? _crChip(ult, def) : (ult>=0?'+':'')+ult.toFixed(0)+'%'}` : '';
+  const det = (x && y) ? `${_rkMes(x.ym)}${x.parcial?_crParc(def):''} ${def.fmt(x.v)} contra ${def.fmt(y.v)} em ${_rkMes(y.ym)}, ${def.dif || def.pp ? _crChip(ult, def) : (ult>=0?'+':'')+ult.toFixed(0)+'%'}` : '';
   const s = seq >= 2 ? ` · ${seq}º mês seguido de alta` : '';
   return {txt:`${tom}: ${det}${s}.`, d:ult};
 }
@@ -8399,13 +8403,13 @@ function _crGrafico(series, def, larg){
     series.forEach((s,k)=>{
       const p = val(s,ym); if(!p || p.v==null) return;
       if(p.v < 0){
-        const tipN = `${CR_NOME[s.u]} · ${_rkMes(ym)}: ${def.fmt(p.v)}`;
-        out += `<rect x="${x0}" y="${y0.toFixed(1)}" width="${bw}" height="${(sy(p.v)-y0).toFixed(1)}" fill="${CR_COR[s.u]}"><title>${tipN}</title></rect>`;
+        const tipN = `${CR_NOME[s.u]} · ${_rkMes(ym)}${p.parcial?_crParc(def):''}: ${def.fmt(p.v)}`;
+        out += `<rect x="${x0}" y="${y0.toFixed(1)}" width="${bw}" height="${(sy(p.v)-y0).toFixed(1)}" fill="${CR_COR[s.u]}"${parcial?' fill-opacity="0.55"':''}><title>${tipN}</title></rect>`;
         return;
       }
       const h = y0 - sy(p.v); const y = base - h;
       const topo = k === series.length-1 || !series.slice(k+1).some(o=>{const q=val(o,ym); return q&&q.v;});
-      const tip = `${CR_NOME[s.u]} · ${_rkMes(ym)}${p.parcial?' (até hoje)':''}: ${def.fmt(p.v)}${p.dias?` · ${p.dias} dias com venda`:''}`;
+      const tip = `${CR_NOME[s.u]} · ${_rkMes(ym)}${p.parcial?_crParc(def):''}: ${def.fmt(p.v)}${p.dias?` · ${p.dias} dias com venda`:''}`;
       const op = parcial ? ' fill-opacity="0.55"' : '';
       // 2px de folga entre os segmentos: o de cima termina 2px antes do de baixo
       const hh = k ? h-2 : h;
@@ -8455,7 +8459,7 @@ function _crTabela(series, def){
   const lin = yms.map((ym,i)=>{
     const cel = series.length>1 ? series.map(s=>{const p=s.serie.find(q=>q.ym===ym); return `<td>${p&&p.v!=null?def.fmt(p.v):'—'}</td>`;}).join('') : '';
     const d = _crDelta(soma,i,def), dA = d==null ? _crDeltaAbertura(soma,i,def) : null;
-    return `<tr><td>${_rkMes(ym)}${soma[i].parcial?' (até hoje)':''}</td>${cel}<td>${soma[i].v?def.fmt(soma[i].v):'—'}</td><td>${soma[i].abertura?'abertura':(d!=null?_crChip(d, def):(dA!=null?_crChip(dA, def)+' (contra a abertura, só informação)':'—'))}</td></tr>`;
+    return `<tr><td>${_rkMes(ym)}${soma[i].parcial?_crParc(def):''}</td>${cel}<td>${soma[i].v?def.fmt(soma[i].v):'—'}</td><td>${soma[i].abertura?'abertura':(d!=null?_crChip(d, def):(dA!=null?_crChip(dA, def)+' (contra a abertura, só informação)':'—'))}</td></tr>`;
   }).join('');
   return `<details style="margin-top:6px"><summary class="rk-n" style="cursor:pointer">Ver em tabela</summary>
     <table class="cr-tab"><thead><tr><th>Mês</th>${cab}<th>vs mês anterior</th></tr></thead><tbody>${lin}</tbody></table></details>`;
@@ -8529,7 +8533,7 @@ function _crSpark(serie, def){
     const t = x.abertura ? 'nt' : _crTom(_crDelta(serie,i,def), def);
     const cor = t==='up' ? 'var(--good)' : t==='dn' ? 'var(--crit)' : 'var(--ink-3)';
     const op = x.parcial ? 0.4 : (t==='nt' ? 0.45 : 1);
-    const tip = `${_rkMes(x.ym)}${x.parcial?' (até hoje)':''}: ${x.v!=null?def.fmt(x.v):'—'}`;
+    const tip = `${_rkMes(x.ym)}${x.parcial?_crParc(def):''}: ${x.v!=null?def.fmt(x.v):'—'}`;
     return (x.v < 0 ? `<rect x="${xx}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" fill="${cor}" fill-opacity="${op}"><title>${tip}</title></rect>` : _crBarra(xx, y, bw, h, cor, ` fill-opacity="${op}"`, tip))
       + `<text x="${(xx+bw/2).toFixed(1)}" y="${H-1}" text-anchor="middle" font-size="9" fill="var(--ink-3)">${_rkMes(x.ym).slice(0,1)}</text>`;
   }).join('') + (min < 0 ? `<line x1="0" x2="${W}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="var(--ink-3)" stroke-width="0.8"/>` : '') + '</svg>';
@@ -8552,7 +8556,7 @@ function crescPainel(){
   const rows = linhas.map(({k,def,serie,m})=>{
     const t = _crTom(m.d, def);
     const chip = m.d!=null ? _crChip(m.d, def) : (m.dA!=null ? _crChip(m.dA, def) : '—');
-    const quando = `${_rkMes(m.p.ym).split('/')[0]}${m.p.parcial?(k==='meta'?' projeção':' até hoje'):''}`
+    const quando = `${_rkMes(m.p.ym).split('/')[0]}${m.p.parcial?(def.projeta?' projeção':' até hoje'):''}`
       + (m.d==null && m.dA!=null ? ' · contra a abertura' : ' · vs mês anterior');
     const alvo = def.rk || CR_DESTINO[k] || k;
     return `<a class="cr-lin" href="#" onclick="CR_MET='${alvo}';var b=document.querySelector('.tab-btn[data-tab=&quot;rankings&quot;]');if(b)b.click();return false;" title="Ver o gráfico em Rankings">
@@ -8567,7 +8571,7 @@ function crescPainel(){
         <div class="cr-leg"><span class="cr-ch up">▲ ${conta.up} subindo</span><span class="cr-ch nt">● ${conta.nt} parecido</span><span class="cr-ch dn">▼ ${conta.dn} caindo</span></div></div>
       <div class="cr-segs" aria-hidden="true">${segs}</div>
       <div class="cr-lins">${rows}</div>
-      <div class="rs-fonte" style="margin-top:8px">Faturamento e clientes estão <b>por dia aberto</b> (a mesma régua do Placar do negócio, aba Mídias): assim o mês em andamento já se compara com o anterior. O fechamento de cada mês em número absoluto fica na aba Rankings. Cada barrinha é um mês (j = julho, a = agosto…). Verde = subiu 3% ou mais (3 pontos, nas linhas em %) contra o mês anterior · vermelho = caiu 3% ou mais · cinza = ficou parecido, mês de abertura ou sem comparação · clarinha = mês em andamento. O número à direita é o mês atual até hoje (o resultado da DRE, o último mês fechado). Toque num indicador para ver o gráfico na aba Rankings. O resultado da DRE compara em reais (pode ser negativo) e só tem mês fechado.</div>
+      <div class="rs-fonte" style="margin-top:8px">Faturamento e clientes estão <b>por dia aberto</b> (a mesma régua do Placar do negócio, aba Mídias): assim o mês em andamento já se compara com o anterior. O fechamento de cada mês em número absoluto fica na aba Rankings. Cada barrinha é um mês (j = julho, a = agosto…). Verde = subiu 3% ou mais (3 pontos, nas linhas em %) contra o mês anterior · vermelho = caiu 3% ou mais · cinza = ficou parecido, mês de abertura ou sem comparação · clarinha = mês em andamento. O número à direita é o mês atual até hoje; % da meta e resultado da DRE entram pela projeção do mês. Toque num indicador para ver o gráfico na aba Rankings. O resultado da DRE compara em reais: prejuízo menor que o do mês anterior conta como subindo.</div>
     </div></div>`;
 }
 function renderRankings(){
