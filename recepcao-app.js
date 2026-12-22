@@ -548,6 +548,19 @@
     ],
     spa: []
   };
+  // Organiza por tipo de produto (pedido do Rodrigo, 22/12); esmalte leva a marca no nome.
+  var EST_TIPOS = ['Cabelo', 'Maquiagem', 'Unhas · esmaltes', 'Unhas · materiais', 'Descartáveis'];
+  Object.keys(ESTOQUE).forEach(function (u) {
+    ESTOQUE[u].forEach(function (it) {
+      var pre = it.id.split('-')[0];
+      if (/^Esmaltes /.test(it.g)) { it.nome = it.nome + ' (' + it.g.replace('Esmaltes ', '') + ')'; it.g = 'Unhas · esmaltes'; }
+      else if (pre === 'cab') it.g = 'Cabelo';
+      else if (/^mq-(cotonete|mascara|algodao)$/.test(it.id)) it.g = 'Descartáveis';
+      else if (pre === 'mq') it.g = 'Maquiagem';
+      else if (pre === 'mat') it.g = 'Unhas · materiais';
+    });
+    ESTOQUE[u].sort(function (a, b) { return EST_TIPOS.indexOf(a.g) - EST_TIPOS.indexOf(b.g); });  // sort estável: mantém a ordem da lista dentro do tipo
+  });
   var EST_INI = '2026-12-22';
   function estContagens(u) {
     var itens = ESTOQUE[u] || [], porData = {}, env = envLer();
@@ -591,17 +604,17 @@
     if (!itens.length) { alvo.innerHTML = topo + '<div class="rp-s"><div class="rp-vazio">Ainda não há itens cadastrados nesta loja. Mande a lista que ela entra aqui.</div></div>'; return; }
     var cs = estContagens(u), ult = cs[cs.length - 1], prox = proxContagem(ult.d), hoje = hojeISO(), vence = hoje >= prox;
     var an = {}; itens.forEach(function (it) { an[it.id] = estAnalise(it, cs); });
-    var compra = itens.filter(function (it) { return an[it.id].motivo; }).sort(function (a, b) { return (an[a.id].q > 0) - (an[b.id].q > 0); });
+    var compra = itens.filter(function (it) { return an[it.id].motivo; });
     var secCompra = '<div class="rp-s"><div class="rp-sh"><h3>🛒 Comprar</h3><span class="rp-n">' + compra.length + '</span></div>' +
-      '<div class="rp-sub">Pela última contagem (' + esc(dataBR(ult.d)) + '). Acabou e última unidade primeiro. O gasto por quinzena só aparece a partir da 2ª contagem.</div>' +
-      '<div class="rp-lst">' + (compra.length ? compra.map(function (it) {
+      '<div class="rp-sub">Pela última contagem (' + esc(dataBR(ult.d)) + '), separado por tipo de produto. O gasto por quinzena só aparece a partir da 2ª contagem.</div>' +
+      '<div class="rp-lst">' + (compra.length ? compra.map(function (it, i) {
         var qq = an[it.id].q, un = qq === 1 ? it.un : ({ par: 'pares' }[it.un] || it.un + 's');
-        return '<div class="rp-l est-l"><div class="rp-t"><div class="rp-nm">' + esc(it.nome) + '</div><div class="rp-d">' + esc(it.g) + ' · <strong>' + esc(an[it.id].motivo) + '</strong></div></div><div class="est-q' + (qq <= 0 ? ' est-0' : '') + '">' + qq + ' ' + esc(un) + '</div></div>';
+        return (i && compra[i - 1].g === it.g ? '' : '<div class="est-tipo">' + esc(it.g) + '</div>') + '<div class="rp-l est-l"><div class="rp-t"><div class="rp-nm">' + esc(it.nome) + '</div><div class="rp-d"><strong>' + esc(an[it.id].motivo) + '</strong></div></div><div class="est-q' + (qq <= 0 ? ' est-0' : '') + '">' + qq + ' ' + esc(un) + '</div></div>';
       }).join('') : '<div class="rp-vazio">Nada abaixo do mínimo.</div>') + '</div></div>';
     var grupos = [];
     itens.forEach(function (it) { if (grupos.indexOf(it.g) < 0) grupos.push(it.g); });
     var form = grupos.map(function (g) {
-      return '<div class="rp-d" style="margin:14px 0 0"><strong>' + esc(g) + '</strong></div><div class="est-grid">' + itens.filter(function (it) { return it.g === g; }).map(function (it) {
+      return '<div class="est-tipo">' + esc(g) + '</div><div class="est-grid">' + itens.filter(function (it) { return it.g === g; }).map(function (it) {
         return '<label class="rp-f1"><span>' + esc(it.nome) + ' <small>(' + esc(it.un) + ', antes ' + (an[it.id].q === null ? '—' : an[it.id].q) + ')</small></span><input type="number" min="0" step="1" inputmode="numeric" data-est="' + esc(it.id) + '"></label>';
       }).join('') + '</div>';
     }).join('');
@@ -610,8 +623,8 @@
       '<div style="padding:0 16px 14px">' + form + '<button type="button" class="rp-vista on" id="est-salvar" style="margin-top:12px">Salvar contagem de ' + esc(dataBR(hoje)) + '</button></div></details>';
     var cols = cs.slice(-6).reverse();
     var th = '<th style="text-align:left;padding:4px 6px">Item</th>' + cols.map(function (c) { return '<th style="padding:4px 6px">' + esc(dataBR(c.d).slice(0, 5)) + '</th>'; }).join('');
-    var linhas = itens.map(function (it) {
-      return '<tr><td style="padding:4px 6px">' + esc(it.nome) + '</td>' + cols.map(function (c) { var v = c.q[it.id]; return '<td style="padding:4px 6px;text-align:center' + (v != null && v <= it.min ? ';color:#b42318;font-weight:600' : '') + '">' + (v == null ? '—' : v) + '</td>'; }).join('') + '</tr>';
+    var linhas = itens.map(function (it, i) {
+      return (i && itens[i - 1].g === it.g ? '' : '<tr><td colspan="' + (cols.length + 1) + '" class="est-tipo" style="padding:10px 6px 4px">' + esc(it.g) + '</td></tr>') + '<tr><td style="padding:4px 6px">' + esc(it.nome) + '</td>' + cols.map(function (c) { var v = c.q[it.id]; return '<td style="padding:4px 6px;text-align:center' + (v != null && v <= it.min ? ';color:#b42318;font-weight:600' : '') + '">' + (v == null ? '—' : v) + '</td>'; }).join('') + '</tr>';
     }).join('');
     var quem = cols.map(function (c) { return esc(dataBR(c.d)) + ': ' + esc(c.por || 'NÃO VEJO'); }).join(' · ');
     var secHist = '<details class="rp-s"><summary class="rp-sh"><h3>📜 Histórico das contagens</h3><span class="rp-n">' + cs.length + '</span></summary>' +
@@ -825,6 +838,7 @@
 .rp-l.est-l{grid-template-columns:1fr auto}
 .est-q{font-weight:700;font-size:13px;white-space:nowrap;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,#f5a524 18%,transparent);color:var(--ink)}
 .est-q.est-0{background:color-mix(in srgb,#e5484d 20%,transparent)}
+.est-tipo{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:14px 0 2px;padding:0 10px}
 .est-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 14px}
 .rp-l{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:11px 10px;border-radius:12px;transition:background .12s}
 .rp-l+.rp-l{border-top:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
