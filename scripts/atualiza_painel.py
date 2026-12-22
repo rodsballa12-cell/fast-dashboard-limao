@@ -54,6 +54,7 @@ Regras herdadas do stone_reserva_excel.py (mesmo padrao de escrita):
 - Nao abre o Excel quando nao ha novidade.
 
 Fontes e o que cada uma vale:
+- Stone: data/stone_extrato.csv (Escova) + data/spa/stone_extrato.csv (Spa).
 - Receita: data[/spa]/transacoes_ano_cache.json (transacoes do ano, vale ate a
   data em que o cache foi gerado) + historico.dias do dashboard_data.json
   (fechamento de cada dia, para os dias depois do cache). A receita de um mes
@@ -229,6 +230,7 @@ def stone() -> dict | None:
     for x in lojas:
         creditos.update(x["creditos"])
     return {"ate": min(x["ate"] for x in lojas),
+            "por_loja": [(nome, x["ate"]) for (nome, _), x in zip(UNIDADES, lojas)],
             "creditos": {m: round(v, 2) for m, v in creditos.items()},
             **{k: round(sum(x[k] for x in lojas), 2) for k in ("saldo_conta", "reserva", "saldo_total")}}
 
@@ -620,6 +622,10 @@ def main():
     dre, flx, val = m["dre"], m["fluxo"], m["valores"]
 
     ops, mudou, avisos = [], [], []
+    if st and len({d for _, d in st["por_loja"]}) > 1:
+        avisos.append("extratos da Stone com datas diferentes ("
+                      + ", ".join(f"{n} ate {d:%d/%m}" for n, d in st["por_loja"])
+                      + ") - liquidado e saldo da loja atrasada estao parciais")
 
     def op(aba, linha, coluna, tipo, valor, guarda="", atual=None, rotulo=""):
         igual = (atual is not None
