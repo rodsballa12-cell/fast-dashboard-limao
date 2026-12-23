@@ -1249,15 +1249,16 @@ def conferir_benchmarks_ranking(achados):
             achados.append(("aviso", f"Rankings {marca}: o retrato de {quando} não achou "
                             f"{ref.get('nome', ref.get('busca', '?'))} na planilha — nome mudou? Ajuste "
                             f"ranking_benchmarks.{marca}.referencia.busca no config.json."))
-        lojas = len((cfg[marca].get("turma") or {}).get("lojas", []))
-        t = b.get("turma") or {}
-        if lojas and not t:
-            achados.append(("aviso", f"Rankings {marca}: o retrato de {quando} não tem a turma de lojas novas."))
-        elif t.get("nao_achadas"):
-            # loja some da planilha (fechou ou mudou de nome) e a mediana segue sem ela: dizer qual
-            achados.append(("aviso", f"Rankings {marca}: {len(t['nao_achadas'])} loja(s) da turma fora da planilha de "
-                            f"{quando}: {', '.join(t['nao_achadas'])} — fechou ou mudou de nome? Ajuste "
-                            f"ranking_benchmarks.{marca}.turma.lojas no config.json."))
+        for chave, rotulo in (("turma", "turma de lojas novas"), ("regiao", "região")):
+            lojas = len((cfg[marca].get(chave) or {}).get("lojas", []))
+            t = b.get(chave) or {}
+            if lojas and not t:
+                achados.append(("aviso", f"Rankings {marca}: o retrato de {quando} não tem a {rotulo}."))
+            elif t.get("nao_achadas"):
+                # loja some da planilha (fechou ou mudou de nome) e a mediana segue sem ela: dizer qual
+                achados.append(("aviso", f"Rankings {marca}: {len(t['nao_achadas'])} loja(s) da {rotulo} fora da planilha de "
+                                f"{quando}: {', '.join(t['nao_achadas'])} — fechou ou mudou de nome? Ajuste "
+                                f"ranking_benchmarks.{marca}.{chave}.lojas no config.json."))
 
 
 def main() -> int:

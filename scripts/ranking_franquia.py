@@ -135,12 +135,23 @@ def benchmarks(abas, rede, nosso, cfg):
         if any(v["posicao"] is not None for v in ind.values()):
             out["referencia"] = {"nome": ref.get("nome", ref["busca"]), "indicadores":
                                  {k: {"posicao": v["posicao"], "valor": v["valor"]} for k, v in ind.items()}}
-    turma = cfg.get("turma") or {}
-    membros, nao_achadas = [], []
+    # turma = lojas que abriram logo depois de nos; regiao = vizinhas (Zona Norte, 23/12/2026)
+    for chave in ("turma", "regiao"):
+        g = grupo(abas, rede, nosso, cfg.get(chave))
+        if g:
+            out[chave] = g
+    return out or None
+
+
+def grupo(abas, rede, nosso, cfg):
+    """Mediana de um grupo de lojas (nomes exatos da planilha) e a nossa colocação nele."""
+    turma = cfg or {}
+    membros, nao_achadas, nomes = [], [], []
     for t in dict.fromkeys(turma.get("lojas", [])):  # sem repetir loja listada duas vezes
         m = extrair(abas, rede, lambda n, t=norm(t): n == t)
         if any(v["posicao"] is not None for v in m.values()):
             membros.append(m)
+            nomes.append(t)
         else:
             nao_achadas.append(t)
     if membros:
@@ -155,8 +166,12 @@ def benchmarks(abas, rede, nosso, cfg):
                 # nossa colocacao dentro da turma (1 = melhor), contando o Limao junto
                 "nossa_posicao": sum(1 for p in pos if p < v["posicao"]) + 1 if v["posicao"] is not None and pos else None,
             }
-        out["turma"] = {"nome": turma.get("nome", "turma"), "n": len(membros), "nao_achadas": nao_achadas, "indicadores": ind}
-    return out or None
+        out = {"nome": turma.get("nome", "grupo"), "n": len(membros), "nao_achadas": nao_achadas, "indicadores": ind}
+        if len(membros) <= 10:  # grupo pequeno (vizinhas): guarda loja a loja para a tabela do painel
+            out["lojas"] = [{"nome": t, "indicadores": {k: {"posicao": v["posicao"], "valor": v["valor"]} for k, v in m.items()}}
+                            for t, m in zip(nomes, membros)]
+        return out
+    return None
 
 
 def main():
@@ -188,7 +203,7 @@ def main():
         print(f"   {k:16} {v['posicao'] or '-':>4} de {v['total']:<4} valor {v['valor']}  rede {v['valor_rede']}")
     if bench:
         r = bench.get("referencia")
-        print(f"   referencia: {r['nome'] if r else 'NAO ACHEI na planilha'} · turma: {bench['turma']['n'] if 'turma' in bench else 0} lojas")
+        print(f"   referencia: {r['nome'] if r else 'NAO ACHEI na planilha'} · turma: {bench['turma']['n'] if 'turma' in bench else 0} lojas · regiao: {bench['regiao']['n'] if 'regiao' in bench else 0} lojas")
     elif cfg.get(a.marca):
         print("   AVISO: nenhum benchmark achado na planilha (nomes mudaram?)")
 
