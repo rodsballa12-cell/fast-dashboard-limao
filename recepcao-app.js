@@ -105,7 +105,7 @@
   function envLer() { if (_envc) return _envc; try { _envc = JSON.parse(ls('rp_env') || '{}'); } catch (e) { _envc = {}; } return _envc; }
   function envGravar(o) {
     var corte = Date.now() - 60 * 86400000;
-    Object.keys(o).forEach(function (k) { if (k.indexOf('parc|') !== 0 && k.indexOf('est|') !== 0 && new Date(o[k].t).getTime() < corte) delete o[k]; });  // parceria nao vence
+    Object.keys(o).forEach(function (k) { if (k.indexOf('parc|') !== 0 && k.indexOf('est|') !== 0 && o[k].tp !== 'vaga' && new Date(o[k].t).getTime() < corte) delete o[k]; });  // parceria nao vence
     ls('rp_env', JSON.stringify(o));
     _envc = null;
   }
@@ -487,18 +487,28 @@
     return 'Oi' + (nm ? ', ' + nm : '') + ', tudo bem? Aqui é da ' + LOJAS[u].nome + '. Você falou com a gente sobre ' + vaga +
       '. Ainda tem interesse? Podemos marcar uma conversa aqui na loja?';
   }
+  // Registro do que a recepcao fez com cada candidato (mesmo registro compartilhado das conversas; chave loja|vaga|id).
+  var RES_VAGA = [['cham', '💬 Chamei'], ['entr', '📅 Entrevista marcada'], ['sem', '🔕 Sem retorno'], ['nao', '❌ Não seguir']];
   function desenharVagas(alvo) {
     var C = window.fastRecepcaoVagas, u = unidade();
+    MSGS = []; _envc = null;
     var topo = vistas() + '<div class="rp-top"><h2>👥 Candidatos às vagas · ' + LOJAS[u].nome + '</h2></div>';
     if (!C) { alvo.innerHTML = topo + '<div class="rp-s"><div class="rp-vazio">A lista de candidatos ainda não carregou (ou não existe). Atualize a página.</div></div>'; return; }
-    var grupos = {}, ordem = [], fim = [];
+    var grupos = {}, ordem = [], fim = [], tratados = [], env = envLer();
     (C[u] || []).forEach(function (x) {
       var semNome = /^N[ÃA]O VEJO/i.test(x.nome || '');
       var nome = semNome ? 'Sem nome salvo' : x.nome;
+      var k = u + '|vaga|' + (x.id || x.tel || x.nome), rec = env[k], ok = rec && !rec.x;
       var det = esc(x.canal || '') + ' · 1º contato ' + (x.primeiro ? esc(dataBR(x.primeiro)) : 'NÃO VEJO') + ' · <strong>' + esc(x.status) + '</strong>' +
         (x.tel ? '' : ' · telefone NÃO VEJO');
       var extra = x.exp ? '<div class="rp-d"><em>' + esc(x.exp) + '</em></div>' : '';
-      var html = linha(u, 'vaga', nome, det, botoes(x.id || x.tel || x.nome, 'vaga', nome, x.tel, msgVaga(u, x), 'Chamar no WhatsApp'), extra);
+      var t = tel(x.tel);
+      var wa = t ? '<a class="rp-b rp-wa" target="_blank" rel="noopener" href="https://wa.me/' + t + '?text=' + encodeURIComponent(msgVaga(u, x)) + '">💬 Chamar no WhatsApp</a>' : '<span class="rp-b rp-off">sem telefone</span>';
+      var acao = ok
+        ? '<div class="rp-env">✅ ' + esc((RES_VAGA.filter(function (r) { return r[0] === rec.rs; })[0] || [0, 'Feito'])[1]) + ' em ' + quando(rec.t) + (rec.por ? ' por ' + esc(rec.por) : '') + ' · <a href="#" class="rp-und" data-ek="' + esc(k) + '">desfazer</a></div>'
+        : wa + RES_VAGA.map(function (r) { return '<button type="button" class="rp-b rp-ok" data-ek="' + esc(k) + '" data-en="' + esc(nome) + '" data-tp="vaga" data-rs="' + r[0] + '">' + r[1] + '</button>'; }).join('');
+      var html = linha(u, 'vaga', nome, det, acao, extra);
+      if (ok) { tratados.push({ t: rec.t, h: html }); return; }
       if (x.status === 'contratada' || x.status === 'desistiu') { fim.push(html); return; }
       var v = x.vaga || 'NÃO VEJO';
       if (!grupos[v]) { grupos[v] = []; ordem.push(v); }
@@ -510,8 +520,12 @@
       '. Mais qualificados e mais recentes primeiro. Confira a conversa antes de chamar: pode já ter sido resolvida. Nada é enviado sozinho.' + (SYNC ? '' : ' O "enviada" fica só neste aparelho.');
     var secoes = ordem.map(function (v, i) {
       return bloco('vaga' + i, /^N[ÃA]O VEJO/.test(v) ? 'Vaga não informada' : esc(v), i ? '' : sub, grupos[v], '');
-    }).join('') + (fim.length ? bloco('vagafim', 'Contratadas e desistências', 'Só para consulta.', fim, '', 0) : '');
+    }).join('');
+    tratados.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
+    secoes += (tratados.length ? bloco('vagatrat', '✅ Já tratados', 'O que a recepção marcou, mais recente primeiro.' + (SYNC ? ' Compartilhado entre os aparelhos.' : ' Fica só neste aparelho.'), tratados.map(function (r) { return r.h; }), '') : '') +
+      (fim.length ? bloco('vagafim', 'Contratadas e desistências', 'Só para consulta.', fim, '', 0) : '');
     alvo.innerHTML = topo + (secoes || '<div class="rp-s"><div class="rp-vazio">Nenhum candidato nesta loja.</div></div>');
+    ligarAcoes(alvo, u);
   }
 
   // ---------- estoque: contagem quinzenal (pedido do Rodrigo, 22/12/2026) ----------
@@ -648,6 +662,26 @@
     });
   }
 
+  // Cliques de registro/desfazer/copiar/"Ver todas": usados pela aba principal e pela de Vagas.
+  function ligarAcoes(alvo, u) {
+    var c = cfg(u);
+    alvo.querySelectorAll('details.rp-mais').forEach(function (el) { el.addEventListener('toggle', function () { ABERTO[el.getAttribute('data-id')] = el.open; }); });
+    function registrar(el) {
+      if (!c.nome) {  // sem nome ninguem sabe quem fez; pede uma vez e guarda neste aparelho
+        var nm = (window.prompt('Seu nome (fica salvo neste aparelho e assina o que você marcar):') || '').trim();
+        if (!nm) return;
+        var sv = {}; try { sv = JSON.parse(ls('rp_cfg_' + u) || '{}'); } catch (e) {}
+        sv.nome = nm; ls('rp_cfg_' + u, JSON.stringify(sv)); c.nome = nm;
+      }
+      var rec = { t: new Date().toISOString(), n: el.getAttribute('data-en'), tp: el.getAttribute('data-tp'), por: c.nome };
+      if (el.getAttribute('data-rs')) rec.rs = el.getAttribute('data-rs');
+      envMarcar(el.getAttribute('data-ek'), rec); setTimeout(desenhar, 150);
+    }
+    alvo.querySelectorAll('.rp-ok').forEach(function (el) { el.addEventListener('click', function () { registrar(el); }); });
+    alvo.querySelectorAll('.rp-cp[data-i]').forEach(function (el) { el.addEventListener('click', function () { copiar(MSGS[+el.getAttribute('data-i')], el); }); });
+    alvo.querySelectorAll('.rp-und').forEach(function (el) { el.addEventListener('click', function (ev) { ev.preventDefault(); var k = el.getAttribute('data-ek'), r0 = envLer()[k] || {}; envMarcar(k, { t: new Date().toISOString(), n: r0.n || '', tp: r0.tp || '', x: 1 }); desenhar(); }); });
+  }
+
   function desenhar() {
     var raiz = document.getElementById('tab-clientes');
     if (!raiz || !DADOS) return;
@@ -732,7 +766,7 @@
     }
 
     // historico de envios (60 dias), mais recentes primeiro
-    var env = envLer(), hist = Object.keys(env).filter(function (k) { return k.indexOf(u + '|') === 0 && env[k].tp !== 'conv' && !env[k].x && pass(env[k].n); }).map(function (k) { return { k: k, r: env[k] }; });
+    var env = envLer(), hist = Object.keys(env).filter(function (k) { return k.indexOf(u + '|') === 0 && env[k].tp !== 'conv' && env[k].tp !== 'vaga' && !env[k].x && pass(env[k].n); }).map(function (k) { return { k: k, r: env[k] }; });
     hist.sort(function (x, y) { return new Date(y.r.t) - new Date(x.r.t); });
     var enviadas = hist.map(function (h) {
       return '<div class="rp-l"><div class="rp-t"><strong>' + esc(bonito(h.r.n)) + '</strong><div class="rp-d">' + esc(TIPOS[h.r.tp] || 'Mensagem') + ' · enviada em ' + quando(h.r.t) + '</div></div><div class="rp-a"><a href="#" class="rp-b rp-cp rp-und" data-ek="' + esc(h.k) + '">desfazer</a></div></div>';
@@ -775,21 +809,7 @@
     alvo.innerHTML = cab + secoes;
     var b = document.getElementById('rp-busca');
     b.addEventListener('input', function () { var pos = b.selectionStart; desenhar(); var n = document.getElementById('rp-busca'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
-    alvo.querySelectorAll('details.rp-mais').forEach(function (el) { el.addEventListener('toggle', function () { ABERTO[el.getAttribute('data-id')] = el.open; }); });
-    function registrar(el) {
-      if (!c.nome) {  // sem nome ninguem sabe quem fez; pede uma vez e guarda neste aparelho
-        var nm = (window.prompt('Seu nome (fica salvo neste aparelho e assina o que você marcar):') || '').trim();
-        if (!nm) return;
-        var sv = {}; try { sv = JSON.parse(ls('rp_cfg_' + u) || '{}'); } catch (e) {}
-        sv.nome = nm; ls('rp_cfg_' + u, JSON.stringify(sv)); c.nome = nm;
-      }
-      var rec = { t: new Date().toISOString(), n: el.getAttribute('data-en'), tp: el.getAttribute('data-tp'), por: c.nome };
-      if (el.getAttribute('data-rs')) rec.rs = el.getAttribute('data-rs');
-      envMarcar(el.getAttribute('data-ek'), rec); setTimeout(desenhar, 150);
-    }
-    alvo.querySelectorAll('.rp-ok').forEach(function (el) { el.addEventListener('click', function () { registrar(el); }); });
-    alvo.querySelectorAll('.rp-cp[data-i]').forEach(function (el) { el.addEventListener('click', function () { copiar(MSGS[+el.getAttribute('data-i')], el); }); });
-    alvo.querySelectorAll('.rp-und').forEach(function (el) { el.addEventListener('click', function (ev) { ev.preventDefault(); var k = el.getAttribute('data-ek'), r0 = envLer()[k] || {}; envMarcar(k, { t: new Date().toISOString(), n: r0.n || '', tp: r0.tp || '', x: 1 }); desenhar(); }); });
+    ligarAcoes(alvo, u);
     alvo.querySelectorAll('.rp-ck').forEach(function (el) { el.addEventListener('change', function () { ls('rp_feito_' + hojeISO() + '_' + el.getAttribute('data-k'), el.checked ? '1' : null); el.closest('.rp-l').classList.toggle('rp-f', el.checked); }); });
     alvo.querySelectorAll('[data-cfg]').forEach(function (el) { el.addEventListener('change', function () { var cc = cfg(u); cc[el.getAttribute('data-cfg')] = el.value.trim(); salvarCfg(u, cc); desenhar(); }); });
   }
