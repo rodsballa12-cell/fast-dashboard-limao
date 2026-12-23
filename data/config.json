@@ -714,5 +714,54 @@
   },
   "estoque": {
     "amortizacao": "12 meses (giro médio do estoque, Rodrigo 02/12/2026): cada compra da aba Contagem de estoque entra no CMV em 12 parcelas iguais, a partir do mês da compra ou da abertura da loja (Escova jul/26, Spa set/26); compras em Rateio meio a meio. Nada de % da receita."
+  },
+  "ranking_benchmarks": {
+    "_desc": "Benchmarks da aba Rankings (Rodrigo, 23/12/2026). referencia = loja vizinha que abriu junto; turma = lojas que entraram no ranking nos meses seguintes a nossa abertura (lista fechada: quem abriu depois nao entra). Nomes como aparecem na planilha da franquia; para acompanhar outra unidade, acrescente o nome em lojas.",
+    "escova": {
+      "referencia": {
+        "nome": "Freguesia do Ó",
+        "busca": "Freguesia Do O"
+      },
+      "turma": {
+        "nome": "lojas que entraram na rede de set a nov/2026",
+        "lojas": [
+          "Curitiba - Pr - Merces Fe",
+          "Maringa - Pr - Gleba Patrimonio Maringa Fe",
+          "Sao Paulo - Sp - Paraiso Fe",
+          "Sao Paulo - Sp - Vila Carrao Fe",
+          "Santo Andre - Sp - Vila Gilda Fe",
+          "Guarulhos - Sp - Vila Augusta Fe",
+          "Sao Paulo - Sp - Sacoma",
+          "Sao Paulo - Sp - Planalto Paulista Fe",
+          "Joao Pessoa - Pb - Bessa",
+          "Florianopolis - Sc - Trindade Fe",
+          "Teresina - Pi - Frei Serafim Fe",
+          "Gramado - Rs - Unidade 2 Fe",
+          "Joao Pessoa - Pb - Altiplano Cabo Branco Fe",
+          "Sete Lagoas - Mg - Un2 Fe",
+          "Marituba - Pa - Mirizal Fe",
+          "Vila Velha - Es - Itaparica Fe",
+          "Belo Horizonte - Mg - Coraçao Eucaristico Fe",
+          "Goiania - Go - Parque Amazonia Fe",
+          "Araraquara - Sp - Vila Harmonia Fe",
+          "Sao Paulo - Sp - Chacara Flora Fe"
+        ]
+      }
+    },
+    "spa": {
+      "referencia": {
+        "nome": "Higienópolis",
+        "busca": "Higienopolis"
+      },
+      "turma": {
+        "nome": "lojas que entraram na rede de out a dez/2026",
+        "lojas": [
+          "Brasilia · Jardim Botanico FS",
+          "Joao Pessoa · Manaira FS",
+          "Araguaina · Setor Anhanguera FS",
+          "Brasilia · Sudoeste FS"
+        ]
+      }
+    }
   }
 }

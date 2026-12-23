@@ -8205,10 +8205,82 @@ function _rkSpark(rs, ind){
   const ult = xy[n-1][2].x.posicao, pri = xy[0][2].x.posicao;
   const cor = ult < pri ? 'var(--good)' : ult > pri ? 'var(--crit)' : 'var(--ink-3)';
   const dots = xy.map(([x,y,o]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o.r.parcial?2:3.2}" fill="${o.r.parcial?'var(--surface)':cor}" stroke="${cor}" stroke-width="1.3"><title>${_rkData(o.r.enviado)}: ${o.x.posicao}º de ${o.x.total}${o.r.parcial?' (parcial)':' (mês fechado)'}</title></circle>`).join('');
+  // Benchmarks (23/12/2026): referência (vizinha que abriu junto) e mediana da turma de lojas novas,
+  // na mesma régua (posição / total da rede). Só onde o retrato tem o número.
+  const linhaB = (get, est) => {
+    const ps = xy.map(([x,,o]) => { const p = get(o.r.benchmarks||{}); return p == null ? null : [x, P + (p/o.x.total)*(H-2*P)]; }).filter(Boolean);
+    return ps.length >= 2 ? `<polyline points="${ps.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" ${est}/>` : '';
+  };
+  const ref = linhaB(b => ((b.referencia||{}).indicadores||{})[ind]?.posicao, 'stroke="#2563eb" stroke-width="1.4" stroke-dasharray="4 2" opacity=".9"');
+  const tur = linhaB(b => ((b.turma||{}).indicadores||{})[ind]?.mediana_posicao, 'stroke="var(--ink-3)" stroke-width="1.2" stroke-dasharray="1.5 2.5"');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="margin-top:6px;display:block" role="img" aria-label="Evolução da posição em ${n} retratos">
-    <line x1="${P}" x2="${W-P}" y1="${H/2}" y2="${H/2}" stroke="var(--border)" stroke-dasharray="3 3"/>
+    <line x1="${P}" x2="${W-P}" y1="${H/2}" y2="${H/2}" stroke="var(--border)" stroke-dasharray="3 3"/>${tur}${ref}
     <polyline points="${xy.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${cor}" stroke-width="1.6"/>${dots}</svg>
     <div class="rk-n" style="display:flex;justify-content:space-between"><span>${_rkData(pts[0].r.enviado)} · ${pri}º</span><span>${_rkData(pts[n-1].r.enviado)} · ${ult}º</span></div>`;
+}
+// Benchmarks no card de cada indicador (Rodrigo, 23/12/2026): a loja de referência
+// (Escova: Freguesia do Ó; Spa: Higienópolis) e a turma de lojas que entraram na rede
+// logo depois de nós (config.json > ranking_benchmarks). Números lidos da mesma planilha.
+function _rkBenchCard(ind, x, b){
+  if(!b || x.posicao == null) return '';
+  const out = [];
+  const r = ((b.referencia||{}).indicadores||{})[ind];
+  if(r && r.posicao != null){
+    const d = x.posicao - r.posicao;
+    const rel = d > 0 ? `<span class="dn">${d} à frente de nós</span>` : d < 0 ? `<span class="up">${-d} atrás de nós</span>` : 'empatada';
+    const val = r.valor != null && x.valor != null ? ` · ${_rkValor(ind, r.valor)}` : '';
+    out.push(`<span style="color:#2563eb">■</span> ${b.referencia.nome}: ${r.posicao}º${val} (${rel})`);
+  }
+  const t = ((b.turma||{}).indicadores||{})[ind];
+  if(t && t.nossa_posicao != null){
+    const val = t.mediana_valor != null && x.valor != null ? ` · mediana ${_rkValor(ind, t.mediana_valor)}` : '';
+    out.push(`<span style="color:var(--ink-3)">■</span> Lojas novas: somos <b>${t.nossa_posicao}º de ${t.n + 1}</b>${val}`);
+  }
+  return out.length ? `<div class="rk-n" style="margin-top:4px;line-height:1.5">${out.join('<br>')}</div>` : '';
+}
+// Leitura dos benchmarks: onde a referência nos passa (e desde quando), onde ficamos
+// no terço de baixo das lojas novas, e a prioridade que cruza os dois.
+function _rkBenchInsights(rs, atual){
+  const b = atual.benchmarks;
+  if(!b) return '';
+  const ref = b.referencia, tur = b.turma;
+  const atras = [], frente = [], baixoT = [], topoT = [];
+  for(const [ind, x] of Object.entries(atual.indicadores)){
+    if(x.posicao == null) continue;
+    const rot = RK_ROTULO[ind] || ind;
+    const r = ref && ref.indicadores[ind];
+    if(r && r.posicao != null){
+      const gap = x.posicao - r.posicao;
+      // desde quando: a mesma diferença no primeiro retrato que tem a referência
+      const r0 = rs.find(o => o.benchmarks && o.benchmarks.referencia && (o.benchmarks.referencia.indicadores[ind]||{}).posicao != null && (o.indicadores[ind]||{}).posicao != null);
+      const g0 = r0 ? r0.indicadores[ind].posicao - r0.benchmarks.referencia.indicadores[ind].posicao : null;
+      const hist = r0 && r0 !== atual && g0 != null
+        ? ` Em ${_rkMes(r0.mes)}: ${g0 > 0 ? 'ela ' + g0 + ' à frente' : g0 < 0 ? 'nós ' + (-g0) + ' à frente' : 'empatados'}.` : '';
+      const val = r.valor != null && x.valor != null ? ` (${_rkValor(ind, r.valor)} contra nossos ${_rkValor(ind, x.valor)})` : '';
+      (gap > 0 ? atras : frente).push({ind, peso: gap / Math.max(x.total,1),
+        txt: gap > 0 ? `<b>${rot}</b>: ${ref.nome} ${r.posicao}º, nós ${x.posicao}º${val}.${hist}`
+          : `<b>${rot}</b> (nós ${x.posicao}º, ela ${r.posicao}º${r.valor != null && x.valor != null ? `; nós ${_rkValor(ind, x.valor)}, ela ${_rkValor(ind, r.valor)}` : ''})`});
+    }
+    const t = tur && tur.indicadores[ind];
+    if(t && t.nossa_posicao != null){
+      const N = t.n + 1, val = t.mediana_valor != null && x.valor != null ? ` (nós ${_rkValor(ind, x.valor)}, mediana ${_rkValor(ind, t.mediana_valor)})` : '';
+      if(t.nossa_posicao > N * 2/3) baixoT.push({ind, txt: `<b>${rot}</b> ${t.nossa_posicao}º de ${N}${val}`});
+      else if(t.nossa_posicao <= N / 3) topoT.push(`<b>${rot}</b> ${t.nossa_posicao}º de ${N}`);
+    }
+  }
+  if(!atras.length && !frente.length && !baixoT.length && !topoT.length) return '';
+  atras.sort((a, b2) => b2.peso - a.peso);
+  const prio = atras.find(a => baixoT.some(t => t.ind === a.ind));
+  const leg = `<span style="color:var(--ink-2)">━ nós</span> · <span style="color:#2563eb">╍ ${ref ? ref.nome : ''}</span> · <span style="color:var(--ink-3)">┈ mediana das lojas novas</span>`;
+  return `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);border-left:4px solid #2563eb">
+    <div class="rk-l" style="margin-bottom:4px">🧭 Nós contra ${ref ? ref.nome + ' (abriu junto)' : ''}${ref && tur ? ' e ' : ''}${tur ? `as ${tur.n} ${tur.nome}` : ''}</div>
+    ${prio ? `<div style="font-size:13px;margin-bottom:6px">🎯 <b>Aprimorar primeiro: ${RK_ROTULO[prio.ind] || prio.ind}</b>. ${ref.nome} está à frente e nós estamos no terço de baixo das lojas novas.</div>` : ''}
+    ${atras.length ? `<div class="rk-n" style="font-weight:600">Onde ${ref.nome} nos passa (maior distância primeiro)</div><ol style="margin:2px 0 6px 18px;padding:0;font-size:13px;line-height:1.45">${atras.slice(0,4).map(a => '<li>' + a.txt + '</li>').join('')}</ol>` : ''}
+    ${frente.length ? `<div class="rk-n">💪 Ganhamos de ${ref.nome} em: ${frente.map(f => f.txt).join(' · ')}</div>` : ''}
+    ${baixoT.length ? `<div class="rk-n" style="margin-top:4px">⚠️ Terço de baixo entre as lojas novas: ${baixoT.map(t => t.txt).join(' · ')}</div>` : ''}
+    ${topoT.length ? `<div class="rk-n">✅ Terço de cima entre as lojas novas: ${topoT.join(' · ')}</div>` : ''}
+    <div class="rk-n" style="margin-top:6px">No gráfico de cada indicador: ${leg}. Turma = lojas que entraram no ranking nos meses seguintes à nossa abertura (lista em config.json); mediana porque a média distorce com loja de 1 mês.</div>
+  </div>`;
 }
 // Oportunidades: onde estamos no terço de baixo ou abaixo da média da rede,
 // e o que já é força. Só usa números lidos da planilha; a conta é diferença simples.
@@ -8604,13 +8676,14 @@ function renderRankings(){
       return `<div class="rk-card"><div class="rk-l">${rot}</div>
         <div class="rk-pos ${cls}">${x.posicao}º <small>de ${x.total}</small></div>
         <div class="rk-bar"><span style="left:${(pct*100).toFixed(1)}%"></span></div>
-        <div class="rk-n">${delta}${delta?' · ':''}melhor que ${Math.round((1-pct)*100)}% das lojas</div>${comp}${trilha}</div>`;
+        <div class="rk-n">${delta}${delta?' · ':''}melhor que ${Math.round((1-pct)*100)}% das lojas</div>${comp}${_rkBenchCard(ind, x, atual.benchmarks)}${trilha}</div>`;
     }).join('');
     const hist = rs.length > 1
       ? `<div class="cap" style="margin-top:10px">${rs.length} retratos guardados, de ${_rkMes(rs[0].mes)} a ${_rkMes(atual.mes)}. A seta compara com o retrato de ${_rkData(ant.enviado)}.</div>`
       : `<div class="cap" style="margin-top:10px">Primeiro retrato guardado: a evolução (setas e trilha de posições) aparece a partir do próximo ranking.</div>`;
     return `<div class="card m-fold aberto"><h2>🏆 ${nome} · ${_rkMes(atual.mes)} ${atual.parcial?'(parcial)':'(fechado)'}</h2>
       <div class="cap">Planilha da regional enviada em ${_rkData(atual.enviado)}. Posição entre as lojas da rede: quanto menor, melhor. Barra: esquerda é o topo.</div>
+      ${_rkBenchInsights(rs, atual)}
       ${_rkOport(atual)}
       <div class="rk-grid">${cards}</div>${hist}</div>`;
   }).join('');

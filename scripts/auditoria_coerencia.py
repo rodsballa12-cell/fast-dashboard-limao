@@ -1229,6 +1229,37 @@ def conferir_agregacao(achados, dash):
                             f"{', '.join(vazias)} — provável catálogo de serviços (servicos_cache) ilegível."))
 
 
+def conferir_benchmarks_ranking(achados):
+    """Aba Rankings (23/12/2026): o último retrato de cada marca precisa trazer a loja de
+    referência (Freguesia do Ó / Higienópolis) e a turma de lojas novas. Se o nome mudar
+    na planilha da franquia, o bloco some e o comparativo some junto, sem erro."""
+    rk, cfg = carregar("data/ranking_franquia.json"), (carregar("data/config.json") or {}).get("ranking_benchmarks") or {}
+    if not rk:
+        return
+    for marca in ("escova", "spa"):
+        if marca not in cfg:
+            continue
+        rs = [r for r in rk.get("retratos", []) if r.get("marca") == marca]
+        if not rs:
+            continue
+        b = rs[-1].get("benchmarks") or {}
+        quando = rs[-1].get("enviado")
+        ref = cfg[marca].get("referencia") or {}
+        if ref and "referencia" not in b:
+            achados.append(("aviso", f"Rankings {marca}: o retrato de {quando} não achou "
+                            f"{ref.get('nome', ref.get('busca', '?'))} na planilha — nome mudou? Ajuste "
+                            f"ranking_benchmarks.{marca}.referencia.busca no config.json."))
+        lojas = len((cfg[marca].get("turma") or {}).get("lojas", []))
+        t = b.get("turma") or {}
+        if lojas and not t:
+            achados.append(("aviso", f"Rankings {marca}: o retrato de {quando} não tem a turma de lojas novas."))
+        elif t.get("nao_achadas"):
+            # loja some da planilha (fechou ou mudou de nome) e a mediana segue sem ela: dizer qual
+            achados.append(("aviso", f"Rankings {marca}: {len(t['nao_achadas'])} loja(s) da turma fora da planilha de "
+                            f"{quando}: {', '.join(t['nao_achadas'])} — fechou ou mudou de nome? Ajuste "
+                            f"ranking_benchmarks.{marca}.turma.lojas no config.json."))
+
+
 def main() -> int:
     achados: list[tuple[str, str]] = []
 
@@ -1304,6 +1335,7 @@ def main() -> int:
         conferir_contra_trinks(achados, dash.get(_u), _u)
     conferir_funil_roas(achados)
     conferir_conselho_sincronizado(achados)
+    conferir_benchmarks_ranking(achados)
 
     conferir_frescor(achados, {
         "data/dashboard_data.json": dash["escova"],

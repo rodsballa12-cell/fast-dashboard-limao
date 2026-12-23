@@ -46,7 +46,7 @@ def numero(v):
 assert numero("R$\xa0136,14") == 136.14 and numero("-16,9%") == -16.9 and numero("NA") is None
 
 
-def ler(xlsx, loja="limao"):
+def ler(xlsx):
     wb = openpyxl.load_workbook(xlsx, data_only=True)
     capa = " ".join(str(c) for r in wb.worksheets[0].iter_rows(max_row=10, values_only=True) for c in r if c)
     # Escova escreve "dez/2026"; Spa escreve "Dezembro · 2026".
@@ -56,11 +56,11 @@ def ler(xlsx, loja="limao"):
     mes = f"{m.group(2)}-{MESES[m.group(1)]:02d}"
     parcial = "andamento" in norm(capa)
 
-    # A aba Resumo traz, numa linha só, o % do Limão e da REDE em cada indicador
+    # A aba Resumo traz, numa linha só, o % de cada loja e da REDE em cada indicador
     # de mix; as abas de cada indicador trazem só a posição.
-    indicadores, rede, nosso = {}, {}, {}
+    abas, rede = {}, {}  # aba -> (cabecalho, {nome normalizado: linha}, total de lojas)
     for ws in wb.worksheets[1:]:
-        cab, total, achou = None, 0, None
+        cab, total, linhas = None, 0, {}
         for row in ws.iter_rows(values_only=True):
             if row and row[0] == "#":
                 cab = [str(c or "") for c in row]
@@ -72,14 +72,29 @@ def ler(xlsx, loja="limao"):
                 continue
             if isinstance(row[0], (int, float)):
                 total += 1
-            if loja in norm(row[2]):
-                achou = row
-        if norm(ws.title) == "resumo":
-            if achou:
-                nosso = {norm(cab[i]): numero(achou[i]) for i in range(3, len(cab)) if cab[i]}
+            if row[2] and isinstance(row[0], (int, float)):  # so linha de loja (com posicao)
+                linhas.setdefault(norm(row[2]), row)
+        abas[ws.title] = (cab, linhas, total)
+    return mes, parcial, abas, rede
+
+
+def extrair(abas, rede, casa):
+    """Indicadores de uma loja. casa(nome normalizado) -> bool diz qual linha é a loja."""
+    def linha(aba):
+        achou = [r for n, r in abas[aba][1].items() if casa(n)]
+        if len(achou) > 1:  # duas lojas com o mesmo trecho no nome: melhor parar que misturar
+            raise ValueError(f"o nome casa com {len(achou)} lojas na aba {aba}: {[r[2] for r in achou]}")
+        return achou[0] if achou else None
+    resumo = next((a for a in abas if norm(a) == "resumo"), None)
+    r0 = linha(resumo) if resumo else None
+    nosso = {norm(c): numero(r0[i]) for i, c in enumerate(abas[resumo][0]) if i >= 3 and c} if r0 else {}
+    indicadores = {}
+    for aba, (cab, _, total) in abas.items():
+        if aba == resumo:
             continue
+        achou = linha(aba)
         col = norm(cab[-1]) if cab and len(cab) > 3 and cab[-1] not in ("", "Tabela") else None
-        indicadores[ws.title] = {
+        indicadores[aba] = {
             # posicao None = a loja nao entrou no ranking daquele indicador
             # (ex.: Premium Repair sem venda; SSS de loja sem ano anterior).
             "posicao": int(achou[0]) if achou and isinstance(achou[0], (int, float)) else None,
@@ -93,7 +108,55 @@ def ler(xlsx, loja="limao"):
         if aba in indicadores and indicadores[aba]["valor"] is None:
             indicadores[aba]["valor"] = nosso.get(col)
             indicadores[aba]["valor_rede"] = rede.get(col)
-    return mes, parcial, indicadores
+    return indicadores
+
+
+def mediana(v):
+    v = sorted(v)
+    return None if not v else (v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2)
+
+
+assert mediana([3, 1, 2]) == 2 and mediana([4, 1, 2, 3]) == 2.5 and mediana([]) is None
+
+
+def benchmarks(abas, rede, nosso, cfg):
+    """Loja de referência (vizinha que abriu junto) e a turma de lojas novas, lidas da
+    mesma planilha. Só posição e valor que a franquia publicou; a turma vira mediana."""
+    if not cfg:
+        return None
+    out = {}
+    ref = cfg.get("referencia") or {}
+    if ref.get("busca"):
+        try:
+            ind = extrair(abas, rede, lambda n: norm(ref["busca"]) in n)
+        except ValueError as e:
+            print(f"   AVISO referencia {ref['busca']!r}: {e} - ficou de fora")
+            ind = {}
+        if any(v["posicao"] is not None for v in ind.values()):
+            out["referencia"] = {"nome": ref.get("nome", ref["busca"]), "indicadores":
+                                 {k: {"posicao": v["posicao"], "valor": v["valor"]} for k, v in ind.items()}}
+    turma = cfg.get("turma") or {}
+    membros, nao_achadas = [], []
+    for t in dict.fromkeys(turma.get("lojas", [])):  # sem repetir loja listada duas vezes
+        m = extrair(abas, rede, lambda n, t=norm(t): n == t)
+        if any(v["posicao"] is not None for v in m.values()):
+            membros.append(m)
+        else:
+            nao_achadas.append(t)
+    if membros:
+        ind = {}
+        for k, v in nosso.items():
+            com = [m[k] for m in membros if k in m and m[k]["posicao"] is not None]
+            pos = [x["posicao"] for x in com]
+            # valor so das lojas com posicao: mediana e n falam do mesmo grupo
+            val = [x["valor"] for x in com if x["valor"] is not None]
+            ind[k] = {
+                "mediana_posicao": mediana(pos), "mediana_valor": mediana(val), "n": len(pos),
+                # nossa colocacao dentro da turma (1 = melhor), contando o Limao junto
+                "nossa_posicao": sum(1 for p in pos if p < v["posicao"]) + 1 if v["posicao"] is not None and pos else None,
+            }
+        out["turma"] = {"nome": turma.get("nome", "turma"), "n": len(membros), "nao_achadas": nao_achadas, "indicadores": ind}
+    return out or None
 
 
 def main():
@@ -104,7 +167,10 @@ def main():
     a = ap.parse_args()
     datetime.strptime(a.enviado, "%Y-%m-%d")
 
-    mes, parcial, ind = ler(a.xlsx)
+    mes, parcial, abas, rede = ler(a.xlsx)
+    ind = extrair(abas, rede, lambda n: "limao" in n)
+    cfg = json.loads((RAIZ / "data" / "config.json").read_text(encoding="utf-8")).get("ranking_benchmarks", {})
+    bench = benchmarks(abas, rede, ind, cfg.get(a.marca))
     parcial = parcial or a.enviado[:7] == mes  # capa do Spa nao diz "em andamento"
     if all(v["posicao"] is None for v in ind.values()):
         sys.exit("O Limao nao aparece em nenhuma aba: planilha de outra marca ou o nome mudou.")
@@ -113,13 +179,18 @@ def main():
     chave = (a.marca, mes, a.enviado)
     base["retratos"] = [r for r in base["retratos"] if (r["marca"], r["mes"], r["enviado"]) != chave]
     base["retratos"].append({"marca": a.marca, "mes": mes, "enviado": a.enviado,
-                             "parcial": parcial, "indicadores": ind})
+                             "parcial": parcial, "indicadores": ind, **({"benchmarks": bench} if bench else {})})
     base["retratos"].sort(key=lambda r: (r["marca"], r["mes"], r["enviado"]))
     base["gerado_em"] = datetime.now(BRT).isoformat(timespec="seconds")
     SAIDA.write_text(json.dumps(base, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"[ranking] {a.marca} {mes} ({'parcial' if parcial else 'fechado'}) enviado {a.enviado}:")
     for k, v in ind.items():
         print(f"   {k:16} {v['posicao'] or '-':>4} de {v['total']:<4} valor {v['valor']}  rede {v['valor_rede']}")
+    if bench:
+        r = bench.get("referencia")
+        print(f"   referencia: {r['nome'] if r else 'NAO ACHEI na planilha'} · turma: {bench['turma']['n'] if 'turma' in bench else 0} lojas")
+    elif cfg.get(a.marca):
+        print("   AVISO: nenhum benchmark achado na planilha (nomes mudaram?)")
 
 
 if __name__ == "__main__":
