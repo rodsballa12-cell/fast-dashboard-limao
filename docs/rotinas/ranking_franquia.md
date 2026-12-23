@@ -28,6 +28,9 @@ Roda toda quarta de madrugada no PC do Rodrigo. Cobre **Escova e Spa** (regra da
 - Spa: de set/2026 (abertura) a dez/2026, completo.
 - Escova: de ago/2026 a dez/2026. Julho não precisa (Rodrigo, 15/12). Setembro tem só parciais: se o fechado de setembro aparecer, guardar.
 
+## Benchmarks (23/12/2026)
+O script também guarda, em cada retrato, a loja de referência (Escova: **Freguesia do Ó**; Spa: **Higienópolis**, que abriu na mesma semana) e a mediana da **turma** de lojas que entraram na rede logo depois de nós. A lista fica em `config.json > ranking_benchmarks`. Se a auditoria avisar que uma loja da turma ou a referência sumiu da planilha, conferir se mudou de nome e ajustar a lista (nunca inventar). Para acompanhar outra unidade, acrescentar o nome exatamente como está na planilha.
+
 ## Nunca
 - Inventar posição. Indicador em que a loja não aparece fica `fora` (o script grava `posicao: null`).
 - Subir a planilha original no git (tem os números de todas as lojas da rede).
