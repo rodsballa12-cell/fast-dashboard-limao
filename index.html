@@ -1044,7 +1044,7 @@ document.addEventListener('visibilitychange', () => {
       <span class="chip" id="chip-age" style="display:none;"></span>
       <span class="chip" id="chip-cota" style="display:none;"></span>
       <span class="chip" id="chip-live" style="display:none;"></span>
-      <button id="btn-reload" class="btn-refresh btn-sync" onclick="try{(window.refreshInteligente||window.reloadAllTabs||function(){location.reload();})();}catch(e){location.reload();}" title="Recarrega os últimos dados publicados. Cron atualiza os dados automaticamente a cada ~15min.">🔄 Atualizar dados</button>
+      <button id="btn-reload" class="btn-refresh btn-sync" onclick="try{(window.refreshInteligente||window.reloadAllTabs||function(){location.reload();})();}catch(e){location.reload();}" title="Recarrega os últimos dados publicados. Os dados se atualizam sozinhos a cada 2 horas ou mais.">🔄 Atualizar dados</button>
     </div>
   </header>
 
@@ -6760,6 +6760,13 @@ async function refreshInteligente(){
     return;
   }
 
+  // O refresh.yml pula rodada com dado de menos de 2h (cota do Trinks): avisa em vez de fingir que disparou.
+  const idadeMs = TRINKS && TRINKS.gerado_em ? Date.now() - Date.parse(TRINKS.gerado_em) : Infinity;
+  if(idadeMs < 2*3600*1000){
+    toast(`ℹ️ Dado de ${Math.floor(idadeMs/60000)} min atrás. Nova leitura do Trinks só depois de 2 horas, para poupar a cota.`);
+    window._refreshing = false;
+    return;
+  }
   btn.disabled = true;
   btn.textContent = '⚡ Sincronizando…';
   try {

@@ -94,7 +94,7 @@ GitHub gera. Publicar só com o financeiro novo deixa essas abas com o extrato a
 o que aconteceu em 02/12 (Stone do Spa parada em 12/11 no celular). Então, depois do push:
 
 ```
-gh workflow run refresh.yml --ref main      # não espere o próximo horário (até 31/12/2026 pula se o dado tiver menos de 3h30: cota do Trinks)
+gh workflow run refresh.yml --ref main      # não espere o próximo horário (pula se o dado tiver menos de 2h, ou 3h30 até 31/12/2026: cota do Trinks)
 gh run watch <id> --exit-status
 git pull --rebase --autostash origin main
 python scripts/cofre.py abrir

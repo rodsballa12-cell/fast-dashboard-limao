@@ -113,8 +113,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # O refresh agendado so olharia o extrato novo no proximo slot. Um
-          # disparo manual pula o early-exit de recencia (ele vale apenas para
-          # event_name == schedule) e custa ~27 chamadas da cota do Trinks.
+          # disparo manual respeita o intervalo minimo do refresh.yml (2h): se o
+          # dado for mais novo que isso, a rodada pula e custa zero.
           # Se falhar, nao e grave: o proximo slot agendado pega.
           gh workflow run refresh.yml || echo "nao consegui disparar o refresh; o proximo slot agendado resolve"
 

@@ -7,7 +7,7 @@ Atualize esta tabela sempre que criar, mudar ou desligar uma rotina.
 
 | Rotina | Arquivo | Quando (BRT) | Faz o quê |
 |---|---|---|---|
-| Refresh do painel | `refresh.yml` | 03h, 06h, 07h e de hora em hora das 10h à 21h. **Até 31/12/2026: modo economia**, cerca de 5 rodadas por dia (mínimo de 3h30 entre elas, vale também para disparo manual); volta sozinho em 01/01 | Trinks das duas lojas → dashboard, saúde e decisões abertas |
+| Refresh do painel | `refresh.yml` | 05h (com a Stone; 06h e 07h de reserva) e das 10h às 21h, com **intervalo mínimo de 2 horas** (cerca de 8 por dia; até 31/12/2026, 3h30 e cerca de 5 por dia). Vale também para disparo manual | Trinks das duas lojas → dashboard, saúde e decisões abertas |
 | Mídias | `midias_refresh.yml` | 07h, 09h e 11h | Meta Ads, Instagram e Facebook das duas lojas; Google Business via Supermetrics |
 | Trinks scrape | `trinks_scrape.yml` | 06h, 12h, 18h e 23h | relatório de movimentações financeiras |
 | WhatsApp automático | `campanhas_wa.yml` | 10h | aniversário e reativação (fila) |

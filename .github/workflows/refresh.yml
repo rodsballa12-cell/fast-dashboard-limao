@@ -31,7 +31,10 @@ name: Refresh Dashboard Data
 # abas). Reduzir isso exige mexer na análise; aqui atacamos a frequência,
 # que é o fator de maior alavancagem e o de menor risco.
 #
-# DESENHO ATUAL (03/10/2026): 3h + 10h + hourly 12h-21h BRT · recência 55 min
+# DESENHO ATUAL (25/12/2026): 5h + 10h-21h BRT, no mínimo 2h entre rodadas
+#   → ~8 rodadas/dia · 8 × ~36 = ~290/dia = ~9.000/mês (90% da cota).
+#
+# DESENHO ANTERIOR (03/10/2026): 3h + 10h + hourly 12h-21h BRT · recência 55 min
 #   → 12 execuções/dia · 12 × 27 = ~325/dia = ~9.700/mês (~97% da cota).
 #   Dentro do orçamento com folga mínima; o early-exit por cota protege em
 #   caso de pico eventual.
@@ -108,9 +111,8 @@ jobs:
         run: |
           echo "⏱  Disparo: $(TZ=America/Sao_Paulo date '+%d/%m/%Y %Hh%M BRT') · event=${{ github.event_name }}"
 
-      # Early-exit se dashboard_data.json foi atualizado nas últimas 55 min.
-      # Aplica só a fires scheduled — dispatch manual sempre roda (exceto no
-      # modo economia de dez/2026, abaixo).
+      # Early-exit se dashboard_data.json foi atualizado há menos que o intervalo
+      # mínimo abaixo. Aplica a fires scheduled e a dispatch manual.
       #
       # Também faz backoff quando a cota mensal do Trinks está esgotada: sem
       # isso o check de recência abaixo nunca satisfaz (dashboard_data.json
@@ -123,20 +125,17 @@ jobs:
         env:
           EVENTO: ${{ github.event_name }}
         run: |
-          # MODO ECONOMIA (Rodrigo, 25/12/2026): so em dezembro/2026, para a cota
-          # da Escova durar ate 31/12. Vale tambem para disparo manual (botao do
-          # painel, Stone das 5h). Em 01/01 volta sozinho ao normal.
+          # INTERVALO MINIMO (Rodrigo, 25/12/2026): 2h entre rodadas, cerca de 8
+          # por dia; em dezembro/2026 (economia), 3h30, para a cota da Escova durar
+          # ate 31/12. Vale tambem para disparo manual (botao do painel, Stone das 5h).
           economia=false
           [ "$(TZ=America/Sao_Paulo date +%Y-%m)" = "2026-12" ] && economia=true
-          if [ "$EVENTO" != "schedule" ] && [ "$economia" = false ]; then
-            exit 0
-          fi
-          idade_min=3300                              # 55 min
+          idade_min=7200                              # 2h: ~8 rodadas por dia
           [ "$economia" = true ] && idade_min=12600   # 3h30: ~5 rodadas por dia
           hora=$(TZ=America/Sao_Paulo date +%-H)
-          if [ "$economia" = true ] && [ "$EVENTO" = "schedule" ] && [ "$hora" -ge 2 ] && [ "$hora" -lt 5 ]; then
+          if [ "$EVENTO" = "schedule" ] && [ "$hora" -ge 2 ] && [ "$hora" -lt 5 ]; then
             echo "skip=true" >> $GITHUB_OUTPUT
-            echo "⏭  Modo economia: a rodada das 5h (com a Stone) cobre a madrugada."
+            echo "⏭  A rodada das 5h (com a Stone) cobre a madrugada."
             exit 0
           fi
           if [ -f data/quota_status.json ] \
