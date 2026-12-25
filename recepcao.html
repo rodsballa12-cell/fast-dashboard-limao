@@ -1040,7 +1040,7 @@ var s=document.getElementById('brand-sub');if(s)s.textContent='Clientes · recep
       <span class="chip" id="chip-age" style="display:none;"></span>
       <span class="chip" id="chip-cota" style="display:none;"></span>
       <span class="chip" id="chip-live" style="display:none;"></span>
-      <button id="btn-reload" class="btn-refresh btn-sync" onclick="try{(window.refreshInteligente||window.reloadAllTabs||function(){location.reload();})();}catch(e){location.reload();}" title="Recarrega os últimos dados publicados. Cron atualiza os dados automaticamente a cada ~15min.">🔄 Atualizar dados</button>
+      <button id="btn-reload" class="btn-refresh btn-sync" onclick="try{(window.refreshInteligente||window.reloadAllTabs||function(){location.reload();})();}catch(e){location.reload();}" title="Recarrega os últimos dados publicados. Os dados se atualizam sozinhos a cada 2 horas ou mais.">🔄 Atualizar dados</button>
     </div>
   </header>
 
@@ -6446,6 +6446,10 @@ async function fetchUnidade(arquivo){
   return r;
 }
 
+// Botão congelado até 31/12/2026 (Rodrigo, 25/12): poupa a cota do Trinks.
+// Solta sozinho em 01/01; o refresh.yml aplica o mesmo limite no servidor.
+function botaoCongelado(){ return Date.now() < Date.parse('2027-01-01T00:00:00-03:00'); }
+
 async function load(showToast=false){
   const btn=document.getElementById('btn-reload');
   if(btn){btn.disabled=true;btn.textContent='🔄 Atualizando…';}
@@ -6590,7 +6594,11 @@ async function load(showToast=false){
       });
     } catch(_){}
   } finally {
-    if(btn){btn.disabled=false;btn.textContent='🔄 Atualizar dados';}
+    if(btn){
+      btn.disabled=botaoCongelado();
+      btn.textContent=btn.disabled?'⏸ Congelado até 31/12':'🔄 Atualizar dados';
+      if(btn.disabled) btn.title='Congelado para a cota do Trinks durar até 31/12. O painel se atualiza sozinho cerca de 5 vezes por dia.';
+    }
     // A saude roda SEMPRE, inclusive quando o load acima falhou -- e
     // principalmente ai. Quando o painel nao consegue carregar, a faixa e a
     // unica coisa que explica por que, em vez de deixar a tela em branco.
@@ -6635,6 +6643,7 @@ window.setGhToken = function(t){
   console.log('✅ Token salvo. Próximo clique no botão dispara sync completo.');
 };
 async function sincronizarTrinks(){
+  if(botaoCongelado()) return;
   const btn=document.getElementById('btn-sync');
   const token=getToken();
   if(!token){
@@ -6685,6 +6694,7 @@ function reloadAllTabs(showToast=false){
 }
 
 async function refreshInteligente(){
+  if(botaoCongelado()) return;
   if(window._refreshing) return;  // evita dupla execucao (onclick inline + addEventListener)
   window._refreshing = true;
   const btn = document.getElementById('btn-reload');
@@ -6746,6 +6756,13 @@ async function refreshInteligente(){
     return;
   }
 
+  // O refresh.yml pula rodada com dado de menos de 2h (cota do Trinks): avisa em vez de fingir que disparou.
+  const idadeMs = TRINKS && TRINKS.gerado_em ? Date.now() - Date.parse(TRINKS.gerado_em) : Infinity;
+  if(idadeMs < 2*3600*1000){
+    toast(`ℹ️ Dado de ${Math.floor(idadeMs/60000)} min atrás. Nova leitura do Trinks só depois de 2 horas, para poupar a cota.`);
+    window._refreshing = false;
+    return;
+  }
   btn.disabled = true;
   btn.textContent = '⚡ Sincronizando…';
   try {
