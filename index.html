@@ -6450,6 +6450,10 @@ async function fetchUnidade(arquivo){
   return r;
 }
 
+// Botão congelado até 31/12/2026 (Rodrigo, 25/12): poupa a cota do Trinks.
+// Solta sozinho em 01/01; o refresh.yml aplica o mesmo limite no servidor.
+function botaoCongelado(){ return Date.now() < Date.parse('2027-01-01T00:00:00-03:00'); }
+
 async function load(showToast=false){
   const btn=document.getElementById('btn-reload');
   if(btn){btn.disabled=true;btn.textContent='🔄 Atualizando…';}
@@ -6594,7 +6598,11 @@ async function load(showToast=false){
       });
     } catch(_){}
   } finally {
-    if(btn){btn.disabled=false;btn.textContent='🔄 Atualizar dados';}
+    if(btn){
+      btn.disabled=botaoCongelado();
+      btn.textContent=btn.disabled?'⏸ Congelado até 31/12':'🔄 Atualizar dados';
+      if(btn.disabled) btn.title='Congelado para a cota do Trinks durar até 31/12. O painel se atualiza sozinho cerca de 5 vezes por dia.';
+    }
     // A saude roda SEMPRE, inclusive quando o load acima falhou -- e
     // principalmente ai. Quando o painel nao consegue carregar, a faixa e a
     // unica coisa que explica por que, em vez de deixar a tela em branco.
@@ -6639,6 +6647,7 @@ window.setGhToken = function(t){
   console.log('✅ Token salvo. Próximo clique no botão dispara sync completo.');
 };
 async function sincronizarTrinks(){
+  if(botaoCongelado()) return;
   const btn=document.getElementById('btn-sync');
   const token=getToken();
   if(!token){
@@ -6689,6 +6698,7 @@ function reloadAllTabs(showToast=false){
 }
 
 async function refreshInteligente(){
+  if(botaoCongelado()) return;
   if(window._refreshing) return;  // evita dupla execucao (onclick inline + addEventListener)
   window._refreshing = true;
   const btn = document.getElementById('btn-reload');

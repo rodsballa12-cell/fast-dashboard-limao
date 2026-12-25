@@ -83,7 +83,9 @@ permissions:
 
 concurrency:
   group: refresh-dashboard
-  cancel-in-progress: true
+  # false: cancelar no meio jogava fora as consultas ja gastas (24/12). A rodada
+  # que espera na fila le o dado novo e sai pela recencia.
+  cancel-in-progress: false
 
 jobs:
   refresh:
@@ -107,7 +109,8 @@ jobs:
           echo "⏱  Disparo: $(TZ=America/Sao_Paulo date '+%d/%m/%Y %Hh%M BRT') · event=${{ github.event_name }}"
 
       # Early-exit se dashboard_data.json foi atualizado nas últimas 55 min.
-      # Aplica só a fires scheduled — dispatch manual sempre roda.
+      # Aplica só a fires scheduled — dispatch manual sempre roda (exceto no
+      # modo economia de dez/2026, abaixo).
       #
       # Também faz backoff quando a cota mensal do Trinks está esgotada: sem
       # isso o check de recência abaixo nunca satisfaz (dashboard_data.json
@@ -117,8 +120,25 @@ jobs:
       # mal classificado, sem martelar uma API que já disse não.
       - name: Check recency
         id: recency
-        if: github.event_name == 'schedule'
+        env:
+          EVENTO: ${{ github.event_name }}
         run: |
+          # MODO ECONOMIA (Rodrigo, 25/12/2026): so em dezembro/2026, para a cota
+          # da Escova durar ate 31/12. Vale tambem para disparo manual (botao do
+          # painel, Stone das 5h). Em 01/01 volta sozinho ao normal.
+          economia=false
+          [ "$(TZ=America/Sao_Paulo date +%Y-%m)" = "2026-12" ] && economia=true
+          if [ "$EVENTO" != "schedule" ] && [ "$economia" = false ]; then
+            exit 0
+          fi
+          idade_min=3300                              # 55 min
+          [ "$economia" = true ] && idade_min=12600   # 3h30: ~5 rodadas por dia
+          hora=$(TZ=America/Sao_Paulo date +%-H)
+          if [ "$economia" = true ] && [ "$EVENTO" = "schedule" ] && [ "$hora" -ge 2 ] && [ "$hora" -lt 5 ]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+            echo "⏭  Modo economia: a rodada das 5h (com a Stone) cobre a madrugada."
+            exit 0
+          fi
           if [ -f data/quota_status.json ] \
              && grep -q '"cota_esgotada": *true' data/quota_status.json; then
             det=$(sed -nE 's/.*"detectado_em": *"([^"]+)".*/\1/p' data/quota_status.json)
@@ -142,11 +162,19 @@ jobs:
           # (~700) e bloqueado o resto do dia.
           tot=$(sed -nE 's/.*"totalUtilizado": *([0-9]+).*/\1/p' data/dashboard_data.json | head -1)
           cota=$(sed -nE 's/.*"cotaTotal": *([0-9]+).*/\1/p' data/dashboard_data.json | head -1)
-          if [ -n "$tot" ] && [ -n "$cota" ] && [ "$cota" -gt 0 ]; then
+          # Virada do mes: o contador lido ainda e do mes passado e a cota ja zerou.
+          # Sem isto, em 01/01 o total de dezembro travaria toda rodada agendada.
+          mes_dado=$(sed -nE 's/.*"gerado_em": *"([0-9]{4}-[0-9]{2}).*/\1/p' data/dashboard_data.json | head -1)
+          if [ -n "$mes_dado" ] && [ "$mes_dado" != "$(TZ=America/Sao_Paulo date +%Y-%m)" ]; then
+            echo "Mes novo: contador de ${mes_dado} ignorado."
+          elif [ -n "$tot" ] && [ -n "$cota" ] && [ "$cota" -gt 0 ]; then
             dia=$(TZ=America/Sao_Paulo date +%-d)
             dias=$(TZ=America/Sao_Paulo date -d "$(TZ=America/Sao_Paulo date +%Y-%m-01) +1 month -1 day" +%-d)
             teto=$(awk -v c="$cota" -v d="$dia" -v n="$dias" \
               'BEGIN{t=c*(d/n)*1.15+250; m=c*0.92; if(t>m)t=m; printf "%d", t}')
+            # Economia: guarda 200 consultas para cada dia que ainda falta no mes
+            # (5 rodadas x ~36) e 50 de folga no ultimo.
+            [ "$economia" = true ] && teto=$(( cota - 200 * (dias - dia) - 50 ))
             echo "Cota Trinks: ${tot}/${cota} · teto para o dia ${dia}/${dias}: ${teto}"
             if [ "$tot" -gt "$teto" ]; then
               echo "skip=true" >> $GITHUB_OUTPUT
@@ -173,9 +201,9 @@ jobs:
           age=$((now - last_ts))
           age_min=$((age / 60))
           echo "Última atualização: ${age_min} min atrás (gerado_em ${ger:-desconhecido})"
-          if [ "$last_ts" -gt 0 ] && [ "$age" -lt 3300 ]; then
+          if [ "$last_ts" -gt 0 ] && [ "$age" -lt "$idade_min" ]; then
             echo "skip=true" >> $GITHUB_OUTPUT
-            echo "⏭  Refresh recente (<55min) — outro cron já cobriu esta janela."
+            echo "⏭  Refresh recente (<$((idade_min / 60))min) — outra rodada já cobriu esta janela."
           else
             echo "skip=false" >> $GITHUB_OUTPUT
             echo "▶️  Rodando refresh (idade ${age_min} min)."
@@ -276,6 +304,7 @@ jobs:
       # dentro do dashboard_data, que o cofre criptografa.
       - name: WhatsApp das profissionais (aba Comissoes)
         id: contatos
+        if: steps.recency.outputs.skip != 'true'
         continue-on-error: true
         env:
           TRINKS_API_KEY: ${{ secrets.TRINKS_API_KEY }}
