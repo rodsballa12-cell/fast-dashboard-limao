@@ -2204,110 +2204,84 @@ function _legendaUnidades(){
 // ============= RECORDES · banner "🏆 top 1 em ranking" =============
 // Rodrigo (08/10): dia aparece SO na aba Dia (recorde do dia), semana SO
 // na Semana, mes SO no Mes, ano SO no Ano. Cada aba olha o proprio tipo.
+function _recorde(lista, id){
+  // So e recorde se passar ESTRITAMENTE todos os outros. Devolve {atual, ant} ou null.
+  const atual = lista.find(x => x.k === id);
+  const ant = lista.filter(x => x.k !== id).sort((a,b) => b.v - a.v)[0];
+  return atual && ant && atual.v > ant.v ? {atual, ant} : null;
+}
 function _detectarRecordes(data, periodo){
-  const hist = ((data||{}).historico||{}).dias || {};
-  const histSem = ((data||{}).historico||{}).semanas || {};
-  const hoje = data?.hoje;
-  if(!hoje || !Object.keys(hist).length) return [];
+  // Auditoria de 25/12/2026: "da historia" era medido em historico.dias, que so
+  // guarda 60 dias. Outubro entrava com 5 dias e dezembro virava "melhor mes".
+  // Agora cada recorde usa a serie desde a abertura e, se ela nao comecar na
+  // abertura da loja, nao afirma nada.
+  const hoje = (data||{}).hoje, H = (data||{}).historico || {};
+  const abertura = ((data||{}).unidade_config||{}).data_inauguracao;
+  if(!hoje || !abertura) return [];
+  const completa = ini => !!ini && ini <= abertura.slice(0, ini.length);
+  const lista = (obj, val) => Object.entries(obj||{}).map(([k,x]) => ({k, x, v: val(x)||0})).filter(x => x.v > 0).sort((a,b) => a.k < b.k ? -1 : 1);
   const dowCheios = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
   const mesCheios = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-  const todos = Object.entries(hist).map(([d, x]) => {
-    const v = ((x.kpis||{}).caixa) || 0;
-    const n = ((x.kpis||{}).atend_fin) || 0;
-    const dt = new Date(d + 'T12:00:00-03:00');
-    return { data: d, dow: dt.getDay(), ym: d.slice(0,7), ano: d.slice(0,4), v, n };
-  }).filter(x => x.v > 0);
-  if(!todos.length) return [];
+  const nomeMes = ym => `${mesCheios[parseInt(ym.slice(5,7),10)-1]}/${ym.slice(2,4)}`;
   const recordes = [];
 
   if(periodo === 'diario'){
-    // Recorde do DIA: olha so o dia atual (hoje). Se top 1 por dia da semana ou absoluto, banner.
-    const alvo = todos.find(x => x.data === hoje);
-    if(!alvo) return [];
-    const porDow = todos.filter(x => x.dow === alvo.dow).sort((a,b) => b.v - a.v);
-    const posDow = porDow.findIndex(x => x.data === alvo.data) + 1;
-    if(posDow === 1 && porDow.length >= 2){
-      recordes.push({
-        tipo: 'dow', data: alvo.data,
-        titulo: `🏆 Melhor ${dowCheios[alvo.dow]} da história`,
-        valor: alvo.v, atend: alvo.n,
-        detalhe: `R$ ${brl0(alvo.v)} em ${alvo.n} atendimentos · bateu o recorde anterior (${fmtDate(porDow[1]?.data)} com R$ ${brl0(porDow[1]?.v||0)})`,
-      });
-    }
-    const geral = todos.slice().sort((a,b) => b.v - a.v);
-    const posGeral = geral.findIndex(x => x.data === alvo.data) + 1;
-    if(posGeral === 1 && geral.length >= 10){
-      recordes.push({
-        tipo: 'geral', data: alvo.data,
-        titulo: `🚀 Melhor DIA de todos os tempos`,
-        valor: alvo.v, atend: alvo.n,
-        detalhe: `R$ ${brl0(alvo.v)} · recorde absoluto do histórico de ${geral.length} dias`,
-      });
-    }
+    const dias = lista(H.caixa_dia, v => v);
+    if(!dias.length || !completa(dias[0].k)) return [];
+    const dow = d => new Date(d + 'T12:00:00').getDay();
+    const n = (((H.dias||{})[hoje]||{}).kpis||{}).atend_fin || 0;
+    const rd = _recorde(dias.filter(x => dow(x.k) === dow(hoje)), hoje);
+    if(rd) recordes.push({
+      tipo: 'dow', data: fmtDate(hoje), valor: rd.atual.v,
+      titulo: `🏆 Melhor ${dowCheios[dow(hoje)]} da história`,
+      detalhe: `${brl0(rd.atual.v)} em ${n} atendimentos · bateu o recorde anterior (${fmtDate(rd.ant.k)} com ${brl0(rd.ant.v)})`,
+    });
+    const rg = dias.length >= 10 && _recorde(dias, hoje);
+    if(rg) recordes.push({
+      tipo: 'geral', data: fmtDate(hoje), valor: rg.atual.v,
+      titulo: `🚀 Melhor DIA de todos os tempos`,
+      detalhe: `${brl0(rg.atual.v)} · recorde entre ${dias.length} dias com venda desde a abertura (antes: ${fmtDate(rg.ant.k)} com ${brl0(rg.ant.v)})`,
+    });
   }
   else if(periodo === 'semanal'){
-    // Recorde da SEMANA: compara semana atual com todas no historico.semanas.
-    const semanas = Object.entries(histSem).map(([k, x]) => ({
-      k, ini: x.periodo_ini, fim: x.periodo_fim, v: ((x.kpis||{}).caixa) || 0,
-    })).filter(x => x.v > 0);
-    if(semanas.length < 2) return [];
-    // Semana que contém hoje
-    const atual = semanas.find(x => x.ini <= hoje && hoje <= x.fim);
-    if(!atual) return [];
-    const ord = semanas.slice().sort((a,b) => b.v - a.v);
-    const pos = ord.findIndex(x => x.k === atual.k) + 1;
-    if(pos === 1 && semanas.length >= 2){
-      const ant = ord[1];
-      const antFmt = ant ? `(${fmtDate(ant.ini)}-${fmtDate(ant.fim)} com R$ ${brl0(ant.v)})` : '';
-      recordes.push({
-        tipo: 'semana', data: `${fmtDate(atual.ini)}-${fmtDate(atual.fim)}`,
-        titulo: `🏆 Melhor SEMANA da história`,
-        valor: atual.v, atend: 0,
-        detalhe: `R$ ${brl0(atual.v)} · bateu o recorde anterior ${antFmt}`,
-      });
-    }
+    // Soma dos dias, e nao historico.semanas: a semana que cruza a virada do ano fica inteira.
+    const dias = lista(H.caixa_dia, v => v);
+    if(!dias.length || !completa(dias[0].k)) return [];
+    const mais = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
+    const segunda = d => mais(d, -((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7));
+    const porSem = {};
+    dias.forEach(x => { const s = segunda(x.k); porSem[s] = (porSem[s]||0) + x.v; });
+    const r = _recorde(lista(porSem, v => v), segunda(hoje));
+    const faixa = s => { const fim = mais(s.k, 6); return `${fmtDate(s.k)}-${fmtDate(fim < hoje ? fim : hoje)}`; };
+    if(r) recordes.push({
+      tipo: 'semana', data: faixa(r.atual), valor: r.atual.v,
+      titulo: `🏆 Melhor SEMANA da história`,
+      detalhe: `${brl0(r.atual.v)} · bateu o recorde anterior (${faixa(r.ant)} com ${brl0(r.ant.v)})`,
+    });
   }
-  else if(periodo === 'mensal'){
-    // Recorde do MES: agrupa dias por YYYY-MM.
-    const porMes = {};
-    todos.forEach(x => { porMes[x.ym] = (porMes[x.ym] || 0) + x.v; });
-    const meses = Object.entries(porMes).map(([k, v]) => ({ k, v }));
-    if(meses.length < 2) return [];
-    const atualYm = hoje.slice(0,7);
-    const atual = meses.find(x => x.k === atualYm);
-    if(!atual) return [];
-    const ord = meses.slice().sort((a,b) => b.v - a.v);
-    const pos = ord.findIndex(x => x.k === atualYm) + 1;
-    if(pos === 1 && meses.length >= 2){
-      const ant = ord[1];
-      const antNome = ant ? mesCheios[parseInt(ant.k.slice(5,7),10)-1] : '';
-      const antFmt = ant ? `(${antNome}/${ant.k.slice(2,4)} com R$ ${brl0(ant.v)})` : '';
-      recordes.push({
-        tipo: 'mes', data: `${mesCheios[parseInt(atualYm.slice(5,7),10)-1]}/${atualYm.slice(2,4)}`,
+  else if(periodo === 'mensal' || periodo === 'anual'){
+    // abas.anual.meses = o mes oficial (conferido com o relatorio do Trinks)
+    // e so traz o ano corrente; os anos fechados saem da soma dos dias.
+    const oficiais = (((data.abas||{}).anual)||{}).meses || {}, porMes = {};
+    lista(H.caixa_dia, v => v).forEach(x => { const m = x.k.slice(0,7); if(m.slice(0,4) < hoje.slice(0,4)) porMes[m] = (porMes[m]||0) + x.v; });
+    Object.keys(oficiais).forEach(m => porMes[m] = oficiais[m].caixa);
+    const meses = lista(porMes, v => v);
+    if(!meses.length || !completa(meses[0].k)) return [];
+    if(periodo === 'mensal'){
+      const r = _recorde(meses, hoje.slice(0,7));
+      if(r) recordes.push({
+        tipo: 'mes', data: nomeMes(r.atual.k), valor: r.atual.v,
         titulo: `🏆 Melhor MÊS da história`,
-        valor: atual.v, atend: 0,
-        detalhe: `R$ ${brl0(atual.v)} acumulado · bateu o recorde anterior ${antFmt}`,
+        detalhe: `${brl0(r.atual.v)} acumulado · bateu o recorde anterior (${nomeMes(r.ant.k)} com ${brl0(r.ant.v)})`,
       });
-    }
-  }
-  else if(periodo === 'anual'){
-    // Recorde do ANO: agrupa dias por YYYY. Precisa de pelo menos 2 anos.
-    const porAno = {};
-    todos.forEach(x => { porAno[x.ano] = (porAno[x.ano] || 0) + x.v; });
-    const anos = Object.entries(porAno).map(([k, v]) => ({ k, v }));
-    if(anos.length < 2) return [];
-    const atualAno = hoje.slice(0,4);
-    const atual = anos.find(x => x.k === atualAno);
-    if(!atual) return [];
-    const ord = anos.slice().sort((a,b) => b.v - a.v);
-    const pos = ord.findIndex(x => x.k === atualAno) + 1;
-    if(pos === 1){
-      const ant = ord[1];
-      recordes.push({
-        tipo: 'ano', data: atualAno,
+    } else {
+      const porAno = {};
+      meses.forEach(m => { const a = m.k.slice(0,4); porAno[a] = (porAno[a]||0) + m.v; });
+      const r = _recorde(lista(porAno, v => v), hoje.slice(0,4));
+      if(r) recordes.push({
+        tipo: 'ano', data: r.atual.k, valor: r.atual.v,
         titulo: `🏆 Melhor ANO da história`,
-        valor: atual.v, atend: 0,
-        detalhe: `R$ ${brl0(atual.v)} acumulado · bateu o recorde anterior (${ant.k} com R$ ${brl0(ant.v)})`,
+        detalhe: `${brl0(r.atual.v)} acumulado · bateu o recorde anterior (${r.ant.k} com ${brl0(r.ant.v)})`,
       });
     }
   }
@@ -2330,7 +2304,7 @@ function renderRecordes(container_id, data, periodo){
       </div>
       <div style="text-align:right">
         <div style="font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;font-weight:700">${r.data}</div>
-        <div style="font-size:22px;font-weight:800;color:${corTag};line-height:1.1">R$ ${brl0(r.valor)}</div>
+        <div style="font-size:22px;font-weight:800;color:${corTag};line-height:1.1">${brl0(r.valor)}</div>
       </div>
     </div>`;
   }).join('<div style="height:8px"></div>');
@@ -11231,7 +11205,7 @@ function renderMidias(soNota){
     const topPlace = place.filter(p=>p.status==='escalar'||p.status==='manter').sort((a,b)=>(a.cpm||99)-(b.cpm||99))[0];
     const topDev = distDev.length ? distDev.slice().sort((a,b)=>(a.cpa_msg||99)-(b.cpa_msg||99)).find(d=>d.cpa_msg) : null;
     if(topPlace && melhorHr && topDev){
-      leitura = `Melhor combo: <strong>${topPlace.plataforma} ${topPlace.posicao}</strong> em <strong>${topDev.device}</strong>, pico em <strong>${melhorHr.hora}h</strong> (CPA ${melhorHr.cpa_msg?brl(melhorHr.cpa_msg):'—'}). Ajuste day-parting e device targeting das campanhas Escalar pra concentrar aqui.`;
+      leitura = `Melhor de cada, medidos em separado (a combinação não foi testada): <strong>${topPlace.plataforma} ${topPlace.posicao}</strong> em <strong>${topDev.device}</strong>, pico em <strong>${melhorHr.hora}h</strong> (CPA ${melhorHr.cpa_msg?brl(melhorHr.cpa_msg):'—'}). Ajuste day-parting e device targeting das campanhas Escalar pra concentrar aqui.`;
     } else if(topPlace){
       leitura = `Posição recomendada para pôr mais verba: <strong>${topPlace.plataforma} ${topPlace.posicao}</strong> (CPM ${brl(topPlace.cpm)} · CTR ${topPlace.ctr_pct.toFixed(2)}%).`;
     }
@@ -11862,11 +11836,12 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var linhaHoje = hojeD&&hojeD<dias? '<line x1="'+hx.toFixed(1)+'" y1="'+pt+'" x2="'+hx.toFixed(1)+'" y2="'+(pt+ih)+'" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 3"/>' : '';
     var pass=vals.filter(function(x){return x.d<hojeD&&x.m>0;}), bat=pass.filter(function(x){return x.v>=x.m;}).length;
     var comV=vals.filter(function(x){return x.d<=hojeD&&x.v>0;}).sort(function(a,b){return b.v-a.v;});
+    var fraco=comV.filter(function(x){return x.d<hojeD;}).pop();
     var DS=['dom','seg','ter','qua','qui','sex','sáb'], dsem=function(d){ var dt=new Date(ym+'-'+String(d).padStart(2,'0')+'T12:00:00'); return DS[dt.getDay()]; };
     var stats = pass.length ? '<div class="rs-num-grid" style="grid-template-columns:repeat(3,1fr);margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">'+
       '<div class="rs-num"><div class="l">Dias que bateram a meta (até ontem)</div><div class="v '+(bat/pass.length>=0.5?'bom':'mau')+'">'+bat+' de '+pass.length+'</div></div>'+
       (comV.length?'<div class="rs-num"><div class="l">Melhor dia</div><div class="v">'+R$(comV[0].v)+'</div><div class="n">'+comV[0].d+'/'+ym.slice(5)+' · '+dsem(comV[0].d)+'</div></div>'+
-      '<div class="rs-num"><div class="l">Dia mais fraco</div><div class="v">'+R$(comV[comV.length-1].v)+'</div><div class="n">'+comV[comV.length-1].d+'/'+ym.slice(5)+' · '+dsem(comV[comV.length-1].d)+'</div></div>':'')+'</div>' : '';
+      (fraco?'<div class="rs-num"><div class="l">Dia mais fraco (até ontem)</div><div class="v">'+R$(fraco.v)+'</div><div class="n">'+fraco.d+'/'+ym.slice(5)+' · '+dsem(fraco.d)+'</div></div>':''):'')+'</div>' : '';
     return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vendas por dia contra a meta do dia">'+g+linhaHoje+bars+marks+
       '<line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="var(--ink-2)" stroke-width="1.5"/>'+eixo+'</svg>'+
       '<div class="rs-leg"><span><i style="background:var(--accent)"></i>bateu a meta do dia</span><span><i style="background:color-mix(in srgb,var(--ink-3) 45%,var(--surface))"></i>abaixo da meta</span>'+
