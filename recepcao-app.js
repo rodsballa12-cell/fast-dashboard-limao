@@ -14,8 +14,8 @@
   // Brindes: só o que o documento da comercial já define para a Escova.
   // Spa e renovação começam vazios: a recepção preenche (e a frase some se vazio).
   var CFG_PADRAO = {
-    escova: { nome: '', google: 'https://search.google.com/local/writereview?placeid=ChIJ0wkZd4z5zpQRO9VrCLQoAEE', brRen: '', brRenUnhas: 'um design de sobrancelhas', brRenCabelo: 'uma hidratação', brResg: 'uma Nutrição Capilar', brAniv: 'uma Hidratação com Ozonioterapia', brAmiga: 'uma Ozonioterapia' },
-    spa: { nome: '', google: 'https://search.google.com/local/writereview?placeid=ChIJ2-w36075zpQREVX7xtpVpno', brRen: '', brRenUnhas: '', brRenCabelo: '', brResg: '', brAniv: '', brAmiga: '' }
+    escova: { nome: '', google: 'https://search.google.com/local/writereview?placeid=ChIJ0wkZd4z5zpQRO9VrCLQoAEE', brRen: '', brRenUnhas: 'um design de sobrancelhas', brRenCabelo: 'uma hidratação', brResg: 'uma Nutrição Capilar', brAniv2: 'uma Ozonioterapia ou uma Ledterapia, à sua escolha', brAmiga2: 'uma Hidratação' },
+    spa: { nome: '', google: 'https://search.google.com/local/writereview?placeid=ChIJ2-w36075zpQREVX7xtpVpno', brRen: '', brRenUnhas: '', brRenCabelo: '', brResg: '', brAniv2: 'um adicional', brAmiga2: 'mais um adicional' }
   };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -57,10 +57,11 @@
     var n = primeiro(a.cliente);
     var abre = a.dias === 0 ? 'Oi, ' + n + ', parabéns pelo seu dia! 🎂' : 'Oi, ' + n + ', seu aniversário está chegando.';
     if (u === 'spa') {
-      return abre + (c.brAniv ? ' Para comemorar, vem aqui no Fast Spa e ganha ' + c.brAniv + '.' : ' Vem comemorar com a gente no Fast Spa.') + ' Pode vir como está, sem hora marcada.';
+      return abre + (c.brAniv2 ? ' De presente, na compra de um tratamento no Fast Spa você ganha ' + c.brAniv2 + '.' : ' Vem comemorar com a gente no Fast Spa.') +
+        (c.brAmiga2 ? ' E se trouxer um acompanhante para a sala dupla, ganha ' + c.brAmiga2 + '.' : '') + ' Pode vir como está, sem hora marcada.';
     }
-    return abre + (c.brAniv ? ' Na sua escova de aniversário você ganha ' + c.brAniv + '.' : ' Vem comemorar com a gente.') +
-      (c.brAmiga ? ' Se trouxer uma amiga, ela ganha ' + c.brAmiga + '.' : '') + ' Sem hora marcada, é só chegar.';
+    return abre + (c.brAniv2 ? ' Na sua escova de aniversário você ganha ' + c.brAniv2 + '.' : ' Vem comemorar com a gente.') +
+      (c.brAmiga2 ? ' Se trouxer uma amiga, você ganha também ' + c.brAmiga2 + '.' : '') + ' Sem hora marcada, é só chegar.';
   }
   function msgPos1(u, c, cli) {
     var L = LOJAS[u], art = u === 'spa' ? 'do' : 'da', quem = c.nome ? 'aqui é a ' + c.nome + ', ' + art + ' ' + L.nome : 'aqui é ' + art + ' ' + L.nome;
@@ -787,8 +788,8 @@
       inputCfg('brRenCabelo', 'Brinde da renovação: pacote de escova/cabelo', c.brRenCabelo, 'vazio = sem brinde') +
       inputCfg('brRen', 'Brinde da renovação: outros pacotes', c.brRen, 'vazio = sem brinde') +
       inputCfg('brResg', 'Brinde do resgate (sumidas)', c.brResg, 'vazio = sem brinde') +
-      inputCfg('brAniv', 'Brinde de aniversário', c.brAniv, 'vazio = sem brinde') +
-      (u === 'escova' ? inputCfg('brAmiga', 'Presente para a amiga (aniversário)', c.brAmiga, 'vazio = sem') : '') +
+      inputCfg('brAniv2', 'Brinde de aniversário', c.brAniv2, 'vazio = sem brinde') +
+      inputCfg('brAmiga2', u === 'escova' ? 'Extra se trouxer uma amiga (aniversário)' : 'Extra com acompanhante na sala dupla (aniversário)', c.brAmiga2, 'vazio = sem') +
       '</details></div>';
 
     var secoes = blocoConversas(u, c) +
