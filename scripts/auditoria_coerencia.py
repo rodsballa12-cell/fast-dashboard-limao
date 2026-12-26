@@ -1229,6 +1229,26 @@ def conferir_agregacao(achados, dash):
                             f"{', '.join(vazias)} — provável catálogo de serviços (servicos_cache) ilegível."))
 
 
+def conferir_recordes(achados, dash):
+    """Avisos "melhor ... da história" (25/12/2026): precisam do caixa por dia desde a
+    abertura. Se encurtar, o painel cala o aviso do dia; aqui a gente fica sabendo."""
+    for u in ("escova", "spa", "consolidado"):
+        d = dash.get(u)
+        if not isinstance(d, dict):
+            continue
+        dias = (d.get("historico") or {}).get("caixa_dia") or {}
+        abertura = (d.get("unidade_config") or {}).get("data_inauguracao") or ""
+        if not dias or min(dias) > abertura:
+            achados.append(("aviso", f"{u.capitalize()}: caixa por dia começa em {min(dias, default='nada')}, "
+                            f"a loja abriu em {abertura or '?'} — aviso de melhor dia da história fica desligado."))
+            continue
+        for ym, m in (((d.get("abas") or {}).get("anual") or {}).get("meses") or {}).items():
+            soma = sum(v for k, v in dias.items() if k[:7] == ym)
+            if abs(soma - (m.get("caixa") or 0)) > max(1, 0.02 * soma):
+                achados.append(("aviso", f"{u.capitalize()} {ym}: dias somam {brl(soma)}, o mês diz "
+                                f"{brl(m.get('caixa') or 0)} — recordes de dia e de mês em bases diferentes."))
+
+
 def conferir_benchmarks_ranking(achados):
     """Aba Rankings (23/12/2026): o último retrato de cada marca precisa trazer a loja de
     referência (Freguesia do Ó / Higienópolis) e a turma de lojas novas. Se o nome mudar
@@ -1314,6 +1334,7 @@ def main() -> int:
             "da recep\u00e7\u00e3o ficam sem acompanhamento."))
     conferir_balcao_consolidado(achados, dash)
     conferir_agregacao(achados, dash)
+    conferir_recordes(achados, dash)
 
     conferir_aniversarios(achados)
     conferir_conversa_cliente(achados)

@@ -2137,6 +2137,24 @@ def main():
                 "categorias": a.get("categorias", {}),
             }
 
+    # Caixa de cada dia desde a abertura, para os avisos de recorde do painel:
+    # historico_dias so guarda 60 dias (em 25/12/2026 outubro valia 5 dias).
+    caixa_dia = defaultdict(float)
+    for _tx in transac:
+        if _tx.get("dataReferencia") or _tx.get("dataHora"):
+            _d = data_da_venda(_tx).date()
+            if ini_ano <= _d <= hoje:
+                caixa_dia[_d.isoformat()] += float(_tx.get("totalPagar") or 0)
+    # transac so traz o ano corrente: os anos fechados vem do painel anterior.
+    try:
+        _ant = json.loads(OUT_JSON.read_text(encoding="utf-8")) if OUT_JSON.exists() else {}
+        for _k, _v in ((_ant.get("historico") or {}).get("caixa_dia") or {}).items():
+            if _k < ini_ano.isoformat():
+                caixa_dia[_k] = _v
+    except Exception as e:
+        print(f"  [warn] caixa_dia: anos anteriores nao lidos, recordes ficam desligados: {e}")
+    caixa_dia = {k: brl_round(v) for k, v in sorted(caixa_dia.items()) if v > 0}
+
     fin_mes = [a for a in agend if (a.get("status") or {}).get("nome") == "Finalizado"
                and a.get("dataHoraInicio")
                and ini_mes <= parse_trinks_dt(a["dataHoraInicio"]).date() <= fim_mes]
@@ -3745,6 +3763,7 @@ def main():
         "historico": {
             "semanas": historico_semanas,
             "dias": historico_dias,
+            "caixa_dia": caixa_dia,
         },
         "abas": {
             "anual": {
