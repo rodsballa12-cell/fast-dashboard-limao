@@ -281,6 +281,18 @@ no modo normal, sem inventar ângulos.
 Para produzir as peças completas da semana, o caminho é `/opensquad run conteudo-fast-limao`
 no projeto opensquad.
 
+## DESPACHO OBRIGATÓRIO AO SQUAD (Rodrigo, 22/12/2026: "o batalhão de agentes seja usado cada um na sua área técnica, papel e responsabilidade... ou desligo você e fico direto com o supersquad")
+
+Esta seção vale acima de qualquer atalho. **Eu sou o diretor: coordeno, valido, publico e registro. Eu não crio o que é de um agente.** Em 22/12 produzi sozinho roteiro, vídeo, áudio e texto da série do campeonato; o Rodrigo reprovou o método.
+
+1. **Quem faz o quê** (fichas em `C:\Users\rods_\dev\opensquad\squads\conteudo-fast-limao\agents\`, uma por nome; tabela completa em `Regras\ROTEAMENTO_DE_ATIVIDADES.md` no vault):
+   ângulos = **Angela** · plano da semana = **Estela** · feed e carrossel = **Fabiana** · roteiro de reel = **Rafael** · stories = **Sandra** · WhatsApp (texto, nunca envia) = **Wagner** · arte = **Dora** · vídeo e áudio = **Murilo** · destino anúncio/marca/orgânico = **Tânia** · fatos e preços = **Fátima** · tendências = **Tomás** · revisão de marca = **Vera**. Dados e anúncios, publicação e mapa seguem comigo.
+2. **Como despachar (sempre assim):**
+   `python scripts/marketing/despachar_squad.py <agente> "<pedido em 5 linhas>"` imprime o prompt e grava o despacho; cole esse prompt na ferramenta Agent (subagente). Ao receber o arquivo: `... --concluir <agente> <arquivo> ENTREGUE`. A Vera: `... vera "<peça + arquivo>"` e depois `--concluir vera <arquivo> APROVADO` ou `REPROVADO`. Registro: `Marketing\Squad\_despachos.jsonl`.
+3. **Portão de entrega:** antes de mostrar qualquer peça criativa ao Rodrigo (arte, vídeo, texto, roteiro), rodar `python scripts/marketing/despachar_squad.py --conferir <arquivo>`. Se sair `NAO`, a peça NÃO vai ao Rodrigo; volta ao agente (máx. 2 ciclos). Exceção só se o Rodrigo pedir expressamente para eu mesmo fazer, com as palavras dele.
+4. **Meu papel na criação** é só: pedido de 5 linhas, conferir o que voltou, resolver o que depende do PC (ffmpeg, Chrome, Business Suite), registrar. Se o agente não conseguir rodar, aviso o Rodrigo em uma linha; nunca faço o papel dele em silêncio.
+5. **Toda resposta ao Rodrigo sobre peça nova termina com a linha "Quem fez:"** (agentes e arquivos) e "Vera:" (aprovado/reprovado, data).
+
 ## Roteamento de atividades (o Rodrigo pede aqui; você direciona)
 
 Tabela completa, organograma e fluxo: `OneDrive\Franquia - FAST\Claude\Marketing\ROTEAMENTO_DE_ATIVIDADES.md`.
