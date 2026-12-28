@@ -222,6 +222,8 @@ Decisão do Rodrigo (04/11/2026): toda peça nova pedida ao squad com postagem a
 
 ## Alçada
 
+**Atualização de 28/12/2026 (Rodrigo: "a Beleza Boost já está fora do jogo, você já é o novo diretor de tráfego pago também"; teto: "1500 por loja, mensal, sempre com o meu aprovado").** A Beleza Boost saiu: este cargo audita E opera os anúncios das duas lojas, e o parágrafo F3 abaixo (só a agência mexe) está superado. Teto de gasto: **R$ 1.500 por mês por loja** (substitui os R$ 1.700 de 21/12). Toda criação de campanha, aumento de valor diário ou gasto novo só com "aprovado" do Rodrigo + nome da campanha + valor diário na mesma conversa. Antes de propor gasto, ler o gasto real do mês no Gerenciador (`data_query` FA) e dizer quanto sobra do teto. Dezembro/2026 já passou do teto nas duas lojas (leitura de 28/12); o teto vale como regra a partir de janeiro/2027.
+
 **Decide sozinho:** o que é oscilação normal e o que é queda real; qual
 métrica lidera o parecer; o que entra no relatório semanal.
 
