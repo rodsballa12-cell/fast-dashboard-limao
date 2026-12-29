@@ -289,6 +289,16 @@ def espera_video(cid, tk):
         time.sleep(6)
 
 
+def cria_feed(it, ig, dados):
+    """Cria o post de feed com o convite de collab (a outra loja aceita no app). Se a Meta recusar, sobe sem ele e o log avisa."""
+    if it.get('colab'):
+        try:
+            return http('%s/%s/media' % (GRAPH, ig), dict(dados, collaborators=json.dumps(it['colab'])))
+        except RuntimeError as e:
+            print('AVISO collab recusado, publicando SEM o convite (convidar à mão no app): %s | %s' % (it['nome'], e))
+    return http('%s/%s/media' % (GRAPH, ig), dados)
+
+
 def pub_instagram(it, est=None):
     c = CONTAS[it['loja']]; tk = token_pagina(it['loja']); ig = c['ig']
     urls = [url_publica(a) for a in it['arqs']]
@@ -322,10 +332,10 @@ def pub_instagram(it, est=None):
                 est[igk] = ids; grava_estado(est)
         return ids[0] if len(ids) == 1 else ids
     elif it['fmt'] == 'Feed' and len(urls) == 1:
-        r = http('%s/%s/media' % (GRAPH, ig), dict(access_token=tk, image_url=urls[0], caption=it['legenda']))
+        r = cria_feed(it, ig, dict(access_token=tk, image_url=urls[0], caption=it['legenda']))
     elif it['fmt'] in ('Feed', 'Carrossel') and len(urls) > 1:
         filhos = [http('%s/%s/media' % (GRAPH, ig), dict(access_token=tk, image_url=u, is_carousel_item='true'))['id'] for u in urls]
-        r = http('%s/%s/media' % (GRAPH, ig), dict(access_token=tk, media_type='CAROUSEL', children=','.join(filhos), caption=it['legenda']))
+        r = cria_feed(it, ig, dict(access_token=tk, media_type='CAROUSEL', children=','.join(filhos), caption=it['legenda']))
     else:
         raise RuntimeError('formato %s no Instagram ainda não automatizado' % it['fmt'])
     time.sleep(8)  # a Meta processa o contêiner
