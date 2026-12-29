@@ -8438,6 +8438,13 @@ function _crDeltaAbertura(serie, i, def){
   if(!b.v) return null;
   return (a.v/b.v - 1)*100;
 }
+function _crDeltaParcial(serie, i, def, pj){
+  // Total do mes em andamento contra o mes anterior INTEIRO (Rodrigo, 29/12/2026).
+  // Com projecao do painel, compara a projecao; sem ela, o realizado ate hoje.
+  const a = serie[i], b = serie[i-1];
+  if(!a || !b || !a.parcial || !def.total || b.abertura || a.v==null || !b.v) return null;
+  return ((pj || a.v)/b.v - 1)*100;
+}
 function _crChip(d, def, curto){
   if(d==null) return '';
   if(def && def.dif){
@@ -8488,7 +8495,7 @@ function _crGrafico(series, def, larg){
   // resultado da DRE pode ser negativo: a barra desce a partir do zero
   const minV = Math.min(0, ...yms.map(ym=>tot(ym)));
   // largura real do card: no celular o desenho nao encolhe a letra
-  const W=Math.max(300, Math.min(640, larg||640)), H=210, L=W<420?56:62, R=6, T=22, B=44, n=yms.length;
+  const W=Math.max(300, Math.min(640, larg||640)), H=220, L=W<420?56:62, R=6, T=22, B=54, n=yms.length;
   const curto = W < 420;
   // eixo enxuto: "R$ 99 mil" cabe no celular, "R$ 99.000" nao
   const eixo = v => (curto && v >= 1000 && /^R\$/.test(def.fmt(v))) ? 'R$ '+Math.round(v/1000)+' mil' : def.fmt(v);
@@ -8543,12 +8550,15 @@ function _crGrafico(series, def, larg){
         out += `<text x="${tx}" y="${yl.toFixed(1)}" text-anchor="${anc}" font-size="${curto?9.5:11}" font-weight="700" fill="var(--ink)">${txt}</text>`;
       }
     }
-    const d = _crDelta(soma, i, def);
-    const tD = _crTom(d, def), corD = tD==='up' ? 'var(--good)' : (tD==='dn' ? 'var(--crit)' : 'var(--ink-3)');
+    const dP = _crDeltaParcial(soma, i, def, pj);
+    const d = dP!=null ? dP : _crDelta(soma, i, def);
+    // abaixo do mes anterior com o mes ainda aberto nao e queda: fica cinza
+    const tD = (dP!=null && !pj && dP<0) ? 'nt' : _crTom(d, def), corD = tD==='up' ? 'var(--good)' : (tD==='dn' ? 'var(--crit)' : 'var(--ink-3)');
     const dA = d==null ? _crDeltaAbertura(soma, i, def) : null;
-    const sub = soma[i].abertura ? (curto ? 'início' : 'abertura') : (parcial && def.total ? 'até hoje' : (d!=null ? _crChip(d, def, curto) : (dA!=null ? _crChip(dA, def, curto) : '—')));
+    const sub = soma[i].abertura ? (curto ? 'início' : 'abertura') : (parcial && def.total && d==null ? 'até hoje' : (d!=null ? _crChip(d, def, curto) : (dA!=null ? _crChip(dA, def, curto) : '—')));
     out += `<text x="${cx}" y="${H-B+15}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink-2)">${_rkMes(ym).split('/')[0]}</text>
             <text x="${cx}" y="${H-B+31}" text-anchor="middle" font-size="${curto?9:11}" font-weight="700" fill="${corD}">${sub}</text>`;
+    if(dP!=null) out += `<text x="${cx}" y="${H-B+44}" text-anchor="middle" font-size="${curto?8.5:9.5}" fill="var(--ink-3)">${pj?'projeção':'até hoje'}</text>`;
     return out;
   }).join('');
   return `<svg class="cr-svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${def.rot} mês a mês">${grid}<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--border)"/>${bars}</svg>`;
@@ -8560,8 +8570,10 @@ function _crTabela(series, def){
     parcial: series.some(s=>{const p=s.serie.find(q=>q.ym===ym); return p&&p.parcial;}), abertura:i===0}));
   const lin = yms.map((ym,i)=>{
     const cel = series.length>1 ? series.map(s=>{const p=s.serie.find(q=>q.ym===ym); return `<td>${p&&p.v!=null?def.fmt(p.v):'—'}</td>`;}).join('') : '';
-    const d = _crDelta(soma,i,def), dA = d==null ? _crDeltaAbertura(soma,i,def) : null;
-    return `<tr><td>${_rkMes(ym)}${soma[i].parcial?_crParc(def):''}</td>${cel}<td>${soma[i].v?def.fmt(soma[i].v):'—'}</td><td>${soma[i].abertura?'abertura':(d!=null?_crChip(d, def):(dA!=null?_crChip(dA, def)+' (contra a abertura, só informação)':'—'))}</td></tr>`;
+    const pjs = series.map(s=>(s.serie.find(q=>q.ym===ym)||{}).proj), pj = pjs.every(Boolean) ? pjs.reduce((a,b)=>a+b,0) : null;
+    const dP = _crDeltaParcial(soma,i,def,pj);
+    const d = dP!=null ? dP : _crDelta(soma,i,def), dA = d==null ? _crDeltaAbertura(soma,i,def) : null;
+    return `<tr><td>${_rkMes(ym)}${soma[i].parcial?_crParc(def):''}</td>${cel}<td>${soma[i].v?def.fmt(soma[i].v):'—'}</td><td>${soma[i].abertura?'abertura':(d!=null?_crChip(d, def)+(dP!=null?(pj?' (projeção)':' (até hoje)'):''):(dA!=null?_crChip(dA, def)+' (contra a abertura, só informação)':'—'))}</td></tr>`;
   }).join('');
   return `<details style="margin-top:6px"><summary class="rk-n" style="cursor:pointer">Ver em tabela</summary>
     <table class="cr-tab"><thead><tr><th>Mês</th>${cab}<th>vs mês anterior</th></tr></thead><tbody>${lin}</tbody></table></details>`;
@@ -8582,20 +8594,25 @@ function renderCrescimento(){
   // veredito: na loja, a propria serie; no consolidado, a serie do total
   const total = cons ? _crSerie(TRINKS, CR_MET) : series[0].serie;
   const v = _crVeredito(total, def);
-  // faturamento do mes: o mes em andamento entra pela projecao do painel
-  let projTxt = '';
+  // titulo: com mes em andamento, ele vem primeiro e o ultimo mes fechado vai
+  // logo abaixo (Rodrigo, 29/12/2026). Faturamento entra pela projecao do painel.
+  let titulo = v.txt, projTxt = '';
   { const u = total[total.length-1], ant = total[total.length-2];
     const pjT = cons && def.soma && TRINKS_ESC && TRINKS_SPA
       ? (()=>{ const a=_crSerie(TRINKS_ESC,CR_MET).slice(-1)[0], b=_crSerie(TRINKS_SPA,CR_MET).slice(-1)[0];
                return (a&&a.proj&&b&&b.proj&&a.ym===u.ym&&b.ym===u.ym) ? a.proj+b.proj : null; })()
       : (u && u.proj);
-    if(u && u.parcial && pjT && ant && ant.v){
-      const d = (pjT/ant.v-1)*100;
-      projTxt = `<div class="rk-n" style="font-size:13px;margin-top:2px">🔮 ${_rkMes(u.ym)} está em ${def.fmt(u.v)} até hoje e a projeção do painel fecha em <b>${def.fmt(pjT)}</b>: ${_crChip(d)} sobre ${_rkMes(ant.ym)}.</div>`;
+    const d = _crDeltaParcial(total, total.length-1, def, pjT);
+    if(d!=null){
+      const t = _crTom(d, def), tom = (!pjT && d<0) ? '⏳ Em andamento' : t==='up' ? '📈 Crescendo' : t==='dn' ? '📉 Caindo' : '➡️ Estável';
+      titulo = `${tom}: ${_rkMes(u.ym)} ${pjT ? 'deve fechar em '+def.fmt(pjT) : 'com '+def.fmt(u.v)+' até hoje'} contra ${def.fmt(ant.v)} em ${_rkMes(ant.ym)}, ${d>=0?'+':''}${d.toFixed(0)}%.`;
+      projTxt = `<div class="rk-n" style="font-size:13px;margin-top:2px">${pjT ? 'Até hoje: '+def.fmt(u.v)+'. ' : ''}${v.d!=null ? 'Último mês fechado: '+v.txt : ''}</div>`;
     } }
   let porLoja = '';
   if(cons && TRINKS_ESC && TRINKS_SPA && !def.unico){
-    const ve = _crVeredito(_crSerie(TRINKS_ESC, CR_MET), def), vs = _crVeredito(_crSerie(TRINKS_SPA, CR_MET), def);
+    // mesma comparacao do titulo: mes em andamento quando houver
+    const porU = T => { const s=_crSerie(T, CR_MET), k=s.length-1, d=_crDeltaParcial(s, k, def, s[k] && s[k].proj); return d!=null ? {d} : _crVeredito(s, def); };
+    const ve = porU(TRINKS_ESC), vs = porU(TRINKS_SPA);
     const f = (nm,x)=> `${nm}: ${x.d==null?'sem comparação':_crChip(x.d, def)}`;
     porLoja = `<div class="rk-n">${f('Escova',ve)} · ${f('Spa',vs)}</div>`;
   }
@@ -8605,8 +8622,8 @@ function renderCrescimento(){
   const semSoma = cons && def.unico ? '<div class="rk-n">A DRE já vem somada das duas lojas no Excel: o gráfico mostra o total.</div>' : cons && !def.soma ? '<div class="rk-n">Esta régua não se soma entre lojas: o gráfico mostra o número das duas juntas.</div>' : '';
   el.innerHTML = `<div class="card"><h2>📈 Estamos crescendo? · ${nomeU}, mês a mês</h2>
     <div class="cr-chips" role="group" aria-label="Escolha a régua">${chips}</div>
-    <div class="cr-veredito">${v.txt}</div>${projTxt}${porLoja}
-    <div class="cap">${def.nota} Barra clara = mês em andamento${def.total?' (o número dentro dela é até hoje)':''}; tracejado = projeção do painel, com o valor no alto. Seta embaixo = comparação com o mês anterior (abaixo de 3% fica cinza). A seta de agosto fica sempre cinza: é contra julho, mês de abertura com poucos dias, e vale só como informação. Troque a loja no seletor do topo.</div>
+    <div class="cr-veredito">${titulo}</div>${projTxt}${porLoja}
+    <div class="cap">${def.nota} Barra clara = mês em andamento${def.total?' (o número dentro dela é até hoje)':''}; tracejado = projeção do painel, com o valor no alto. Seta embaixo = comparação com o mês anterior (abaixo de 3% fica cinza).${def.total?' No mês em andamento, a seta compara '+(CR_MET==='fat'?'a projeção':'o que já entrou até hoje')+' com o mês anterior inteiro'+(CR_MET==='fat'?'':'; enquanto estiver abaixo, fica cinza, porque o mês não acabou')+'.':''} A seta de agosto fica sempre cinza: é contra julho, mês de abertura com poucos dias, e vale só como informação. Troque a loja no seletor do topo.</div>
     ${leg}${semSoma}${_crGrafico(series, def, el.clientWidth - 30)}${_crTabela(series, def)}</div>`;
 }
 
