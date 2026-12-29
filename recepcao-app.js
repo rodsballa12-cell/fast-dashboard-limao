@@ -106,7 +106,7 @@
   function envLer() { if (_envc) return _envc; try { _envc = JSON.parse(ls('rp_env') || '{}'); } catch (e) { _envc = {}; } return _envc; }
   function envGravar(o) {
     var corte = Date.now() - 60 * 86400000;
-    Object.keys(o).forEach(function (k) { if (k.indexOf('parc|') !== 0 && k.indexOf('est|') !== 0 && o[k].tp !== 'vaga' && new Date(o[k].t).getTime() < corte) delete o[k]; });  // parceria nao vence
+    Object.keys(o).forEach(function (k) { if (k.indexOf('parc|') !== 0 && k.indexOf('est|') !== 0 && o[k].tp !== 'vaga' && o[k].tp !== 'crm' && new Date(o[k].t).getTime() < corte) delete o[k]; });  // parceria nao vence
     ls('rp_env', JSON.stringify(o));
     _envc = null;
   }
@@ -130,7 +130,7 @@
         function seg(r) { return Math.floor(new Date(r.t).getTime() / 1000); }
         Object.keys(srv).forEach(function (k) { if (!local[k] || seg(srv[k]) > seg(local[k])) { local[k] = srv[k]; mudou = true; } });
         Object.keys(local).forEach(function (k) { if (!srv[k] || seg(local[k]) > seg(srv[k])) enviar.push({ key: k, rec: local[k] }); });
-        if (mudou) { envGravar(local); desenhar(); }
+        if (mudou) { envGravar(local); if (!document.querySelector('#recepcao-app .pc-ed[open]')) desenhar(); }  // nao apaga o que esta sendo digitado
         if (enviar.length) syncPost(enviar);
       }).catch(function () { syncFalhou = true; });
   }
@@ -438,11 +438,16 @@
     });
   }
 
-  // ---------- conversas para resolver hoje ----------
-  // "Feito" usa o mesmo registro das mensagens enviadas (chave loja|conv|id).
-  var RES_CONV = [['resp', '💬 Respondi'], ['conv', '📅 Convidei a vir'], ['agend', '✅ Agendou'], ['sem', '🔕 Sem retorno']];
+  // ---------- CRM das conversas ----------
+  // Cada conversa aberta tem etapa, responsavel, proximo passo e prazo. Grava no mesmo registro
+  // compartilhado das mensagens enviadas (chave loja|crm|id, JSON em n). Nada e enviado a cliente.
+  var CRM_ETAPAS = ['Nova', 'Respondida', 'Convidada', 'Disse que vem', 'Veio', 'Perdida'];
+  var CRM_FIM = { 'Veio': 1, 'Perdida': 1 };
+  var CRM_ANTIGO = { resp: 'Respondida', conv: 'Convidada', agend: 'Disse que vem', sem: 'Perdida' }; // botoes da tela anterior
+  var CRM_PESSOAL = /\d{4,5}[-\s]?\d{4}\b|\d{3}\.\d{3}\.\d{3}|[\w.+-]+@[\w-]+\.\w/;
+  var CRM = {}; // conversas desenhadas, por chave
   // "14/12, 19h04" ou "26/11" -> etiqueta "há N dias" (vermelha a partir de 3).
-  function idade(q, ref) {
+  function idade(q) {
     var m = /^(\d{1,2})\/(\d{1,2})/.exec(q || ''), hoje = new Date();
     if (!m) return '';
     var d = new Date(hoje.getFullYear(), +m[2] - 1, +m[1]);
@@ -450,34 +455,103 @@
     var n = Math.floor((new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - d) / 86400000);
     return ' <span class="rp-idade' + (n >= 3 ? ' rp-idade-v' : '') + '">' + (n <= 0 ? 'hoje' : n === 1 ? 'há 1 dia' : 'há ' + n + ' dias') + '</span>';
   }
-  function blocoConversas(u, c) {
-    var C = window.fastRecepcaoConversas;
-    if (!C) return '';
-    var env = envLer(), abertos = [], feitos = [];
-    (C[u] || []).forEach(function (x) {
-      var k = u + '|conv|' + x.id, rec = env[k], ok = rec && !rec.x;
-      var resp = '';
-      if (x.resposta && !ok) {
-        var i = MSGS.push(x.resposta) - 1;
-        resp = '<button type="button" class="rp-b rp-cp" data-i="' + i + '">📄 Copiar resposta</button>';
-      }
-      var acao = ok
-        ? '<div class="rp-env">✅ ' + esc((RES_CONV.filter(function (r) { return r[0] === rec.rs; })[0] || [0, 'Feito'])[1]) + ' em ' + quando(rec.t) + (rec.por ? ' por ' + esc(rec.por) : '') + ' · <a href="#" class="rp-und" data-ek="' + esc(k) + '">desfazer</a></div>'
-        : resp + RES_CONV.map(function (r) { return '<button type="button" class="rp-b rp-ok" data-ek="' + esc(k) + '" data-en="' + esc(x.nome || x.quando) + '" data-tp="conv" data-rs="' + r[0] + '">' + r[1] + '</button>'; }).join('');
-      var html = '<div class="rp-l rp-sav"><div class="rp-t"><div class="rp-nm">' + esc(x.nome || 'Conversa sem nome') + ' · ' + esc(x.tipo) + '</div>' +
-        '<div class="rp-d">' + esc(x.canal) + ' · ' + esc(x.quando) + ' · quem resolve: ' + esc(x.quem || 'Recepção') + idade(x.quando, C.lido_ate) + '</div>' +
-        '<div class="rp-d">' + esc(x.assunto) + '</div><div class="rp-d"><strong>Fazer:</strong> ' + esc(x.fazer) + '</div>' +
-        (x.resposta && !ok ? '<div class="rp-d"><em>' + esc(x.resposta) + '</em></div>' : '') + '</div><div class="rp-a">' + acao + '</div></div>';
-      (ok ? feitos : abertos).push(html);
+  function crmLista(u, C, env) {
+    var mapa = {};
+    ((C && C[u]) || []).forEach(function (x) {
+      var ant = env[u + '|conv|' + x.id];
+      mapa[u + '|crm|' + x.id] = { nome: x.nome || 'Conversa sem nome', canal: x.canal, quando: x.quando, assunto: x.assunto, resposta: x.resposta,
+        etapa: (ant && !ant.x && CRM_ANTIGO[ant.rs]) || 'Nova', dono: x.quem || 'Recepção', passo: x.fazer, prazo: '' };
     });
-    var lido = new Date(C.lido_ate), velho = Date.now() - lido.getTime() > 36 * 3600000;
-    var sub = (velho ? '⚠️ <strong>Lista atrasada.</strong> ' : '') + 'Conversas lidas até ' + quando(C.lido_ate) +
-      '. Confira a conversa antes de responder: pode já ter sido resolvida. Nada é enviado sozinho.' +
-      (feitos.length ? ' Feitas: ' + feitos.length + '.' : '') +
-      (C.fora && C.fora[u] ? ' <strong>Mais ' + C.fora[u] + ' conversa(s) ficaram fora desta lista</strong>: resolva estas e confira as demais direto no aplicativo.' : '') + (SYNC ? '' : ' O "Feito" fica só neste aparelho.');
-    var pl = C.placar && C.placar[u] ? '<div class="rp-d" style="padding:6px 16px 12px"><strong>Placar</strong> (' + esc(C.placar.semana || '') + '): ' + esc(C.placar[u]) + '</div>' : '';
-    return bloco('conversas', '💬 Conversas para resolver hoje', sub, abertos.concat(feitos), 'Nenhuma conversa pendente na última leitura.', 10)
-      .replace(/<span class="rp-n">\d+<\/span>/, '<span class="rp-n">' + abertos.length + '</span>').replace(/<\/section>$/, pl + '</section>');
+    Object.keys(env).forEach(function (k) {
+      if (k.indexOf(u + '|crm|') !== 0 || env[k].x) return;
+      var d; try { d = JSON.parse(env[k].n); } catch (e) { return; }
+      if (!d || typeof d !== 'object') return;
+      var b = mapa[k] || {};
+      Object.keys(d).forEach(function (c) { if (!(mapa[k] && /^(nome|canal|quando|assunto)$/.test(c))) b[c] = d[c]; });  // a leitura do dia manda no que a cliente disse
+      b.t = env[k].t; b.por = env[k].por;
+      if (mapa[k] && CRM_FIM[b.etapa] && d.quando !== mapa[k].quando) b.etapa = 'Nova';  // voltou a escrever
+      mapa[k] = b;
+    });
+    return mapa;
+  }
+  function crmSalvar(k, muda, por) {
+    var d = {}, x = CRM[k] || {}, atual = envLer()[k];
+    if (atual && !atual.x) try { var at = JSON.parse(atual.n); Object.keys(at).forEach(function (c) { x[c] = at[c]; }); } catch (e) {}  // o que outro aparelho ja gravou
+    ['nome', 'canal', 'quando', 'assunto', 'etapa', 'dono', 'passo', 'prazo'].forEach(function (c) { d[c] = c in muda ? muda[c] : (x[c] || ''); });
+    if (CRM_PESSOAL.test(d.nome + ' ' + d.assunto + ' ' + d.passo + ' ' + d.dono)) { window.alert('Não escreva telefone, CPF ou e-mail aqui.'); return false; }
+    envMarcar(k, { t: new Date().toISOString(), n: JSON.stringify(d), tp: 'crm', por: por || '' });
+    return true;
+  }
+  function crmCampos(x) {
+    var op = CRM_ETAPAS.map(function (e) { return '<option' + (e === x.etapa ? ' selected' : '') + '>' + e + '</option>'; }).join('');
+    return '<label class="rp-f1"><span>Etapa</span><select data-crm="etapa">' + op + '</select></label>' +
+      '<label class="rp-f1"><span>Responsável</span><input data-crm="dono" maxlength="30" value="' + esc(x.dono) + '"></label>' +
+      '<label class="rp-f1"><span>Próximo passo</span><input data-crm="passo" maxlength="300" value="' + esc(x.passo) + '"></label>' +
+      '<label class="rp-f1"><span>Prazo</span><input data-crm="prazo" type="date" value="' + esc(x.prazo || hojeISO()) + '"></label>';
+  }
+  function crmLer(f) {
+    var d = {};
+    f.querySelectorAll('[data-crm]').forEach(function (e) { d[e.getAttribute('data-crm')] = String(e.value || '').trim(); });
+    return d;
+  }
+  function blocoConversas(u) {
+    var C = window.fastRecepcaoConversas, hoje = hojeISO(), abertos = [], fechados = [], atrasados = 0;
+    CRM = crmLista(u, C, envLer());
+    Object.keys(CRM).map(function (k) { var x = CRM[k]; x.k = k; x.atr = !CRM_FIM[x.etapa] && !!x.prazo && x.prazo < hoje; return x; })
+      .sort(function (a, b) { return (b.atr - a.atr) || String(a.prazo || hoje).localeCompare(String(b.prazo || hoje)); })
+      .forEach(function (x) {
+        var fim = CRM_FIM[x.etapa], resp = '';
+        if (x.resposta && !fim) resp = '<button type="button" class="rp-b rp-cp" data-i="' + (MSGS.push(x.resposta) - 1) + '">📄 Copiar resposta</button>';
+        var passos = fim ? [['Nova', '↩️ Reabrir']] : [['Respondida', '💬 Respondi'], ['Convidada', '📅 Convidei'], ['Disse que vem', '✅ Disse que vem'], ['Veio', '🏁 Veio'], ['Perdida', '🔕 Perdida']];
+        var acao = resp + passos.filter(function (p) { return p[0] !== x.etapa; }).map(function (p) { return '<button type="button" class="rp-b rp-ok-crm" data-k="' + esc(x.k) + '" data-e="' + p[0] + '">' + p[1] + '</button>'; }).join('');
+        var html = '<div class="rp-l rp-sav' + (x.atr ? ' pc-atr-l' : '') + '"><div class="rp-t"><div class="rp-nm">' + esc(x.nome) + ' <span class="pc-et">' + esc(x.etapa) + '</span>' + idade(x.quando) + '</div>' +
+          '<div class="rp-d">' + esc([x.canal, x.quando, x.assunto].filter(Boolean).join(' · ')) + '</div>' +
+          (fim ? '' : '<div class="rp-d"><strong>Próximo passo:</strong> ' + esc(x.passo || 'definir') + '</div>' +
+            '<div class="rp-d' + (x.atr ? ' pc-atr' : '') + '">Responsável: <strong>' + esc(x.dono || 'ninguém') + '</strong> · prazo: <strong>' + esc(x.prazo ? dataBR(x.prazo) : 'hoje') + '</strong>' + (x.atr ? ' · atrasada' : '') + '</div>') +
+          (resp ? '<div class="rp-d"><em>' + esc(x.resposta) + '</em></div>' : '') +
+          (x.por ? '<div class="rp-d">Marcado por ' + esc(x.por) + ' em ' + quando(x.t) + '</div>' : '') +
+          (fim ? '' : '<details class="pc-ed"><summary>Mudar responsável, passo ou prazo</summary><div class="pc-form" data-k="' + esc(x.k) + '">' + crmCampos(x) + '<button type="button" class="rp-b rp-ok-crm crm-save">Salvar</button></div></details>') +
+          '</div><div class="rp-a">' + acao + '</div></div>';
+        if (x.atr) atrasados++;
+        (fim ? fechados : abertos).push(html);
+      });
+    var lido = C && new Date(C.lido_ate), velho = lido && Date.now() - lido.getTime() > 36 * 3600000;
+    var sub = (!C ? '⚠️ A leitura das conversas está indisponível. ' : (velho ? '⚠️ <strong>Lista atrasada.</strong> ' : '') + 'Conversas lidas até ' + quando(C.lido_ate) + '. ') +
+      'Toda conversa aberta precisa de responsável, próximo passo e prazo. Nada é enviado sozinho.' +
+      (atrasados ? ' <strong class="pc-atr">Atrasadas: ' + atrasados + '.</strong>' : '') +
+      (C && C.fora && C.fora[u] ? ' <strong>Mais ' + C.fora[u] + ' conversa(s) ficaram fora desta lista</strong>: registre abaixo ou confira no aplicativo.' : '') +
+      (SYNC ? '' : ' Fica só neste aparelho.');
+    var nova = '<details class="pc-ed" style="padding:0 16px 14px"><summary>➕ Registrar conversa nova</summary><div class="pc-form" data-k="">' +
+      '<label class="rp-f1"><span>Primeiro nome</span><input data-crm="nome" maxlength="20"></label>' +
+      '<label class="rp-f1"><span>Canal</span><select data-crm="canal"><option>WhatsApp</option><option>Instagram</option><option>Facebook</option><option>Balcão</option></select></label>' +
+      '<label class="rp-f1"><span>O que ela quer</span><input data-crm="assunto" maxlength="200"></label>' +
+      crmCampos({ etapa: 'Nova', dono: 'Recepção', passo: '', prazo: '' }) + '<button type="button" class="rp-b rp-ok-crm crm-save">Salvar</button></div></details>';
+    var pl = C && C.placar && C.placar[u] ? '<div class="rp-d" style="padding:6px 16px 12px"><strong>Placar</strong> (' + esc(C.placar.semana || '') + '): ' + esc(C.placar[u]) + '</div>' : '';
+    var enc = fechados.length ? '<details class="rp-mais" data-id="crmfim"' + (ABERTO.crmfim ? ' open' : '') + '><summary>Encerradas (' + fechados.length + ')</summary>' + fechados.join('') + '</details>' : '';
+    return bloco('conversas', '💬 CRM · conversas abertas', sub, abertos, 'Nenhuma conversa aberta.', 10)
+      .replace(/<span class="rp-n">\d+<\/span>/, '<span class="rp-n">' + abertos.length + '</span>').replace(/<\/section>$/, function () { return enc + nova + pl + '</section>'; });
+  }
+  function crmLigar(alvo, assinar) {
+    alvo.querySelectorAll('.rp-ok-crm').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var por = assinar(); if (!por) return;
+        var k = el.getAttribute('data-k'), muda;
+        if (el.classList.contains('crm-save')) {
+          var f = el.closest('.pc-form'); muda = crmLer(f); k = f.getAttribute('data-k');
+          if (k) f.querySelectorAll('[data-crm]').forEach(function (e) {  // so o que a pessoa mudou
+            var o = e.options ? [].filter.call(e.options, function (op) { return op.defaultSelected; })[0] : null;
+            if (e.value === (e.options ? (o || e.options[0]).value : e.defaultValue)) delete muda[e.getAttribute('data-crm')];
+          });
+          if (!k) {
+            if (!muda.nome) { window.alert('Escreva o primeiro nome.'); return; }
+            var d = new Date();
+            muda.quando = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+            k = unidade() + '|crm|m' + d.getTime();
+          }
+        } else muda = { etapa: el.getAttribute('data-e'), prazo: CRM[k] && CRM[k].prazo > hojeISO() ? CRM[k].prazo : hojeISO() };
+        if (crmSalvar(k, muda, por)) { if (document.activeElement) document.activeElement.blur(); setTimeout(desenhar, 150); }
+      });
+    });
   }
 
   // ---------- candidatos as vagas (scripts/recepcao_vagas.py, lista privada do OneDrive) ----------
@@ -667,13 +741,18 @@
   function ligarAcoes(alvo, u) {
     var c = cfg(u);
     alvo.querySelectorAll('details.rp-mais').forEach(function (el) { el.addEventListener('toggle', function () { ABERTO[el.getAttribute('data-id')] = el.open; }); });
-    function registrar(el) {
+    function assinar() {
       if (!c.nome) {  // sem nome ninguem sabe quem fez; pede uma vez e guarda neste aparelho
         var nm = (window.prompt('Seu nome (fica salvo neste aparelho e assina o que você marcar):') || '').trim();
-        if (!nm) return;
+        if (!nm) return '';
         var sv = {}; try { sv = JSON.parse(ls('rp_cfg_' + u) || '{}'); } catch (e) {}
         sv.nome = nm; ls('rp_cfg_' + u, JSON.stringify(sv)); c.nome = nm;
       }
+      return c.nome;
+    }
+    crmLigar(alvo, assinar);
+    function registrar(el) {
+      if (!assinar()) return;
       var rec = { t: new Date().toISOString(), n: el.getAttribute('data-en'), tp: el.getAttribute('data-tp'), por: c.nome };
       if (el.getAttribute('data-rs')) rec.rs = el.getAttribute('data-rs');
       envMarcar(el.getAttribute('data-ek'), rec); setTimeout(desenhar, 150);
@@ -767,7 +846,7 @@
     }
 
     // historico de envios (60 dias), mais recentes primeiro
-    var env = envLer(), hist = Object.keys(env).filter(function (k) { return k.indexOf(u + '|') === 0 && env[k].tp !== 'conv' && env[k].tp !== 'vaga' && !env[k].x && pass(env[k].n); }).map(function (k) { return { k: k, r: env[k] }; });
+    var env = envLer(), hist = Object.keys(env).filter(function (k) { return k.indexOf(u + '|') === 0 && env[k].tp !== 'conv' && env[k].tp !== 'crm' && env[k].tp !== 'vaga' && !env[k].x && pass(env[k].n); }).map(function (k) { return { k: k, r: env[k] }; });
     hist.sort(function (x, y) { return new Date(y.r.t) - new Date(x.r.t); });
     var enviadas = hist.map(function (h) {
       return '<div class="rp-l"><div class="rp-t"><strong>' + esc(bonito(h.r.n)) + '</strong><div class="rp-d">' + esc(TIPOS[h.r.tp] || 'Mensagem') + ' · enviada em ' + quando(h.r.t) + '</div></div><div class="rp-a"><a href="#" class="rp-b rp-cp rp-und" data-ek="' + esc(h.k) + '">desfazer</a></div></div>';
@@ -792,7 +871,7 @@
       inputCfg('brAmiga2', u === 'escova' ? 'Extra se trouxer uma amiga (aniversário)' : 'Extra com acompanhante na sala dupla (aniversário)', c.brAmiga2, 'vazio = sem') +
       '</details></div>';
 
-    var secoes = blocoConversas(u, c) +
+    var secoes = blocoConversas(u) +
       (qn.length >= 3 ? bloco('consulta', '🔎 Consulta de cliente', 'Qualquer cliente da base, mesmo sem pacote ou aniversário.', consulta, 'Ninguém com esse nome na base.') : '') +
       bloco('renovar', '🔴 Renovar pacote agora', 'Falta 1 sessão. Ofereça a renovação e não deixe sair com a comanda zerada.', renovar, qn ? 'Nenhum encontrado.' : 'Nenhum pacote com 1 sessão restante.') +
       bloco('poucos', '🟡 Pacote acabando', 'Faltam 2 sessões: já vá preparando a renovação.', poucos, qn ? 'Nenhum encontrado.' : 'Nenhum no momento.') +
@@ -872,7 +951,7 @@
 .rp-b{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:999px;font-size:13.5px;font-weight:700;text-decoration:none;border:1px solid transparent;cursor:pointer;white-space:nowrap;line-height:1.1;transition:transform .08s,filter .12s}
 .rp-b:active{transform:scale(.97)}
 .rp-wa{background:#1fa855;color:#fff;box-shadow:0 2px 8px rgba(31,168,85,.3)}.rp-wa:hover{filter:brightness(1.06)}
-.rp-ok{background:transparent;color:var(--ink-2);border-color:var(--border)}.rp-ok:hover{background:var(--surface-2)}
+.rp-ok,.rp-ok-crm{background:transparent;color:var(--ink-2);border-color:var(--border)}.rp-ok:hover,.rp-ok-crm:hover{background:var(--surface-2)}
 .rp-off{background:var(--surface-2);color:var(--ink-3);cursor:default;font-weight:600;white-space:normal}
 .rp-env{flex-basis:100%;white-space:normal;line-height:1.35;text-align:right;font-size:12px;font-weight:700;color:#1e8a45;background:color-mix(in srgb,#1e8a45 12%,transparent);padding:4px 10px;border-radius:999px;align-self:center}
 .rp-env a{color:var(--ink-3);font-weight:500}
