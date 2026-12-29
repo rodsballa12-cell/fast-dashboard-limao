@@ -1,6 +1,6 @@
-# Rotina semanal · Rankings da franqueadora
+# Rotina diária · Rankings da franqueadora
 
-Roda toda quarta de madrugada no PC do Rodrigo. Cobre **Escova e Spa** (regra das 3 unidades: o consolidado da aba Rankings mostra as duas marcas lado a lado).
+Roda todo dia de madrugada (4h40) no PC do Rodrigo; até 29/12/2026 era só às quartas. Cobre **Escova e Spa** (regra das 3 unidades: o consolidado da aba Rankings mostra as duas marcas lado a lado).
 
 ## Onde estão os números
 - **Escova:** grupo do WhatsApp **"Avisos Unidades - Regional Érica Damasceno"**. A regional solta a planilha `ranking-lojas-fast-escova-<mes>-<ano> (em andamento).xlsx` (parciais durante o mês e a fechada no começo do mês seguinte).
