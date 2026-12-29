@@ -106,6 +106,7 @@ def verificar():
 
 
 FILA_NOVEMBRO = MARK + 'FILA_NOVEMBRO_27-30/fila.json'  # peças soltas de novembro, com caminhos completos (abs=true)
+FILA_JANEIRO_SPA = MARK + 'FILA_JANEIRO_SPA/fila.json'  # 29/12/2026: Spa de 04 a 24/01/2027, caminhos completos (abs=true); só o que é AUTO sobe
 
 
 def carrega_fila_nuvem(caminho):
@@ -138,6 +139,8 @@ def carrega_fila(caminho):
     arquivos = [caminho]
     if caminho == FILA and os.path.exists(FILA_NOVEMBRO):
         arquivos.append(FILA_NOVEMBRO)
+    if caminho == FILA and os.path.exists(FILA_JANEIRO_SPA):
+        arquivos.append(FILA_JANEIRO_SPA)
     itens = []
     for cam in arquivos:
       f = json.load(open(cam, encoding='utf-8'))
