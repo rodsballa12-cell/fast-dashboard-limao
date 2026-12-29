@@ -1049,7 +1049,12 @@
 .rp-crm .rp-a .rp-b{justify-content:center;padding:11px 6px}
 .rp-crm .rp-cp{grid-column:1 / -1;background:var(--ink);color:var(--surface)}
 #recepcao-app .rp-t-conversas .rp-vazio{grid-column:1 / -1}
+/* linha sem bolinha (enviadas, vagas, estoque): o texto ocupa a largura toda */
+#recepcao-app .rp-l:has(>.rp-t:first-child){grid-template-columns:1fr auto}
+#recepcao-app a.rp-und{color:var(--ink-2);border:1px solid var(--border);background:transparent}
+#recepcao-app .rp-env a.rp-und{border:0}
 @media(max-width:640px){
+ #recepcao-app .rp-l:has(>.rp-t:first-child){grid-template-columns:1fr}#recepcao-app .rp-l:has(>.rp-t:first-child) .rp-a{padding-left:0}
  #recepcao-app .rp-vista{font-size:12.5px}.rp-top h2{font-size:23px}
  .rp-resumo{grid-template-columns:repeat(2,1fr)}
  #recepcao-app .rp-t-conversas .rp-lst{grid-template-columns:1fr}
