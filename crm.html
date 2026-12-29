@@ -7,15 +7,18 @@
 <style>
   :root{
     --paper:#faf6ef; --card:#fffdf8; --ink:#1d1d1f; --muted:#7a7264;
-    --line:#e7ddcb; --escova:#edda26; --spa:#044050; --spa-cream:#f1e2d2;
+    --line:#e7ddcb; --escova:#edda26; --spa:#044050;
     --ok:#1e7d4f; --warn:#b3540a; --bad:#b3261e; --wait:#8a6d1a;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   body{background:var(--paper); color:var(--ink); font-family:Poppins,Inter,system-ui,sans-serif; padding:18px; max-width:1180px; margin:0 auto;}
   header h1{font-size:22px; font-weight:800; letter-spacing:.2px;}
   header p{color:var(--muted); font-size:13px; margin-top:4px;}
-  .rule{background:var(--ink); color:#fdf9ee; border-radius:12px; padding:12px 16px; margin:14px 0; font-size:14px; line-height:1.5;}
+  .rule{background:var(--ink); color:#fdf9ee; border-radius:12px; padding:12px 16px; margin:14px 0 10px; font-size:14px; line-height:1.5;}
   .rule strong{color:var(--escova);}
+  .score{background:var(--spa); color:#f7ead9; border-radius:12px; padding:12px 16px; font-size:14px; line-height:1.5; display:flex; gap:18px; flex-wrap:wrap; align-items:center;}
+  .score b{font-size:17px; color:#fff;}
+  .score .deadline{background:#f1e2d2; color:var(--spa); font-weight:700; border-radius:999px; padding:3px 12px; font-size:13px;}
   .counters{display:flex; gap:10px; flex-wrap:wrap; margin:12px 0;}
   .counter{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:13px;}
   .counter b{font-size:19px; display:block;}
@@ -31,14 +34,18 @@
   .lead .name{font-weight:700; font-size:15px;}
   .tag{font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); white-space:nowrap;}
   .tag.hot{background:#fdeeda; border-color:#f0c48a; color:var(--warn); font-weight:700;}
+  .tag.cand{background:#e8f0f2; border-color:#bcd4d9; color:var(--spa); font-weight:700;}
   .lead .topic{font-size:13px; margin-top:5px;}
+  .lead .hist{font-size:12px; color:var(--muted); margin-top:5px; line-height:1.55; white-space:pre-line;}
   .lead .next{font-size:13px; margin-top:6px; background:#f7f1e3; border-radius:8px; padding:7px 10px;}
   .lead .next b{color:var(--spa);}
   .lead .meta{display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; font-size:12px; color:var(--muted); align-items:center;}
-  .lead select{font:inherit; font-size:12px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:#fff;}
   .q{display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px;}
   .q.yes{background:#e2f2e7; color:var(--ok); font-weight:700;}
   .q.no{background:#fbe7e4; color:var(--bad); font-weight:700;}
+  .age{display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#f3ecdb; color:var(--muted); font-weight:700;}
+  .age.late{background:#fbe7e4; color:var(--bad);}
+  .openlink{font-size:12px; font-weight:700; color:var(--spa); text-decoration:none; border:1px solid #bcd4d9; padding:3px 10px; border-radius:999px; background:#eef5f6;}
   .st-esperando{color:var(--bad); font-weight:700;}
   .st-aguardando_cliente{color:var(--wait); font-weight:700;}
   .st-em_conversa{color:var(--spa); font-weight:700;}
@@ -57,10 +64,12 @@
 <body>
 <header>
   <h1>CRM Fast — Atendimento</h1>
-  <p>Fast Escova Limão (358) · Fast Spa Limão (362) — fila única de conversas, preços e pacotes. Atualizado em 29/12/2026, 15h30 (Mestre).</p>
+  <p>Fast Escova Limão (358) · Fast Spa Limão (362) — fila única de conversas, preços e pacotes. Atualizado em 29/12/2026, 15h45 (Mestre).</p>
 </header>
 
 <div class="rule"><strong>Regra de ouro:</strong> toda resposta a pergunta sai com <strong>preço + convite com dia/horário</strong> na mesma mensagem. Sem preço = não respondida. Fim da saudação sozinha. Cada conversa tem <strong>dono</strong> até fechar. Meta: responder em até 2h no horário de funcionamento.</div>
+
+<div class="score"><span>Plano Anual — Escova <b>1/6</b></span><span>Spa <b>0/6</b></span><span>Meta de hoje: <b>+2 pacotes</b></span><span class="deadline">Campanha até 31/12, 15h</span></div>
 
 <div class="counters" id="counters"></div>
 
@@ -74,6 +83,7 @@
     <select id="fStore" onchange="render()"><option value="">Duas lojas</option><option value="escova">Fast Escova</option><option value="spa">Fast Spa</option></select>
     <select id="fChannel" onchange="render()"><option value="">Todos os canais</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option><option value="messenger">Messenger</option></select>
     <select id="fStatus" onchange="render()"><option value="">Todos os status</option><option value="esperando">Esperando a loja</option><option value="aguardando_cliente">Aguardando cliente</option><option value="em_conversa">Em conversa</option><option value="segurado">Segurado</option><option value="fechado">Fechado</option></select>
+    <select id="fType" onchange="render()"><option value="">Clientes e candidatas</option><option value="cliente">Só clientes</option><option value="candidata">Só candidatas</option></select>
     <input id="fSearch" type="search" placeholder="Buscar nome..." oninput="render()">
   </div>
   <div id="leads"></div>
@@ -88,43 +98,50 @@
 </section>
 
 <footer>
-  Fonte única da fila: esta página. Status e dono editáveis aqui no navegador servem pra consulta rápida da equipe; a atualização oficial da base é feita pelo Mestre e pelo Cláudio neste arquivo. Preços: inventário das lojas (dez/2026). Spa nunca usa a palavra "massagem" com cliente e nunca anuncia valor de pacote em post.
+  Fonte única da fila: esta página (crm.html no GitHub). A base é atualizada pelo Mestre a cada fila (8h/13h/18h) e pelo Cláudio quando ele mexe — o feed horário do Trinks não toca neste arquivo. O selo de espera conta a partir da última mensagem registrada na fila; vermelho = esperando a loja há mais de 2h. Preços: inventário das lojas (dez/2026). Spa nunca usa a palavra "massagem" com cliente e nunca anuncia valor de pacote em post.
 </footer>
 <script>
+const INBOX = {
+ escova_whatsapp:"https://business.facebook.com/latest/inbox/wec?business_id=1493087112411026&asset_id=1177609485429072",
+ spa_whatsapp:"https://business.facebook.com/latest/inbox/wec?business_id=1042081858063235&asset_id=871300609405142",
+ escova_instagram:"https://business.facebook.com/latest/inbox?business_id=1493087112411026&asset_id=1177609485429072",
+ spa_instagram:"https://business.facebook.com/latest/inbox?business_id=1042081858063235&asset_id=871300609405142",
+ escova_messenger:"https://business.facebook.com/latest/inbox?business_id=1493087112411026&asset_id=1177609485429072",
+ spa_messenger:"https://business.facebook.com/latest/inbox?business_id=1042081858063235&asset_id=871300609405142"
+};
 const LEADS = [
  // ===== FAST ESCOVA =====
- {name:"Juliana Bortolucci (@bortonutri)", store:"escova", channel:"instagram", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:true, topic:"Perguntou valor da escova, do pé e da hidratação e mostrou interesse no pacote (solicitação, 29/12 11h46)", next:"Preços + Plano Anual enviados 29/12 às 13h15 e verificados — aguardar retorno dela"},
- {name:"Rodriele", store:"escova", channel:"instagram", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, topic:"Prospect quente do Plano Anual Escova", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
- {name:"Thayna", store:"escova", channel:"whatsapp", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:true, topic:"Equipe montou o pacote sem nenhum valor; ela insistiu pelo preço", next:"Complemento com preços enviado e verificado 29/12 às 9h12 (Anual R$1.499 / 10 lisas R$860) — vigia até 31/12 às 15h"},
- {name:"Aline Moureto", store:"escova", channel:"whatsapp", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:false, topic:"Preço do pacote de escovas (divergência R$860 × R$1.039 resolvida por Rodrigo: R$860)", next:"Plano Anual → pacote de 10 lisas R$860 enviado 29/12 às 8h02 — aguardar retorno"},
- {name:"Maysa Lima", store:"escova", channel:"whatsapp", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:false, topic:"Pergunta original: 'Para saber os valores?' — resposta caiu em thread errada em 27/12", next:"Reparo enviado e verificado 29/12 às 8h02 — aguardar retorno dela"},
- {name:"Doka", store:"escova", channel:"whatsapp", status:"aguardando_cliente", owner:"Mestre", price:false, step:false, hot:false, topic:"Sem resposta desde 16/12; resposta caiu na thread da Regina em 27/12", next:"Reparo enviado até 29/12 às 8h09 — aguardar retorno"},
- {name:"Babiana", store:"escova", channel:"whatsapp", status:"aguardando_cliente", owner:"Equipe", price:false, step:true, hot:false, topic:"Reclamação — recebeu oferta de refazer sem custo em 27/12", next:"Bola com ela — retomar se não responder em 48h"},
- {name:"Jaqueline Rolim", store:"escova", channel:"whatsapp", status:"segurado", owner:"Rodrigo", price:false, step:false, hot:true, topic:"Loja passou o horário de 31/12 errado (9h; o certo é 8h–15h) e ela mandou áudio novo", next:"Decisão do Rodrigo: enviar a correção do horário (texto pronto) ou esperar a equipe ouvir o áudio"},
- {name:"Vanuza", store:"escova", channel:"whatsapp", status:"segurado", owner:"Rodrigo", price:false, step:false, hot:false, topic:"Equipe em conversa ativa com ela", next:"Decisão do Rodrigo: rascunho curto reescrito ou deixar com a equipe"},
- {name:"Thais Chiva", store:"escova", channel:"whatsapp", status:"em_conversa", owner:"Equipe", price:false, step:false, hot:false, topic:"Perguntou se pé e mão podem ser feitos ao mesmo tempo", next:"Cobrar a equipe: a confirmação prometida em 27/12 segue aberta"},
- {name:"Maria Neuza", store:"escova", channel:"whatsapp", status:"em_conversa", owner:"Equipe", price:false, step:false, hot:false, topic:"Perguntou da Plástica dos Pés", next:"Equipe respondeu e pediu foto pra verificar — bola com ela, não duplicar"},
- {name:"Juliana Belem", store:"escova", channel:"whatsapp", status:"aguardando_cliente", owner:"Equipe", price:true, step:true, hot:false, topic:"Perguntou se manicure precisa de agendamento", next:"Equipe respondeu 29/12 às 9h26 (é sem agendamento) — bola com ela"},
- {name:"Marcela Alves", store:"escova", channel:"whatsapp", status:"aguardando_cliente", owner:"Equipe", price:false, step:false, hot:false, topic:"Recebeu informações da equipe em 29/12", next:"Ela agradeceu — bola com ela"},
- {name:"Maria", store:"escova", channel:"whatsapp", status:"fechado", owner:"—", price:true, step:true, hot:false, topic:"Recusou o Plano Anual em 29/12 às 2h03 ('Não obgd')", next:"Encerrada — não retomar"},
- {name:"Ideli Priori", store:"escova", channel:"whatsapp", status:"fechado", owner:"—", price:true, step:true, hot:false, topic:"FECHOU o Plano Anual da Escova em 28/12 (R$1.499) — 1 de 6 da meta", next:"Pós-venda: rascunho de agradecimento aguarda OK do Rodrigo"},
+ {name:"Juliana Bortolucci (@bortonutri)", store:"escova", channel:"instagram", type:"cliente", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-29T11:46", topic:"Perguntou valor da escova, do pé e da hidratação e mostrou interesse no pacote (solicitação, 29/12 11h46)", hist:"Ela: 'Qual o valor da escova / Qual valor do pé / E o valor da hidratação? Tenho interesse no pacote'\nLoja (13h15): lisa R$89, modelada R$109, pé R$53, hidratação R$89 + Plano Anual R$1.499 (texto editado no cartão de envio; a frase das 10 lisas não foi)", next:"Aguardar retorno dela — Rodrigo dispensou o complemento de correção"},
+ {name:"Rodriele", store:"escova", channel:"instagram", type:"cliente", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-28T18:00", topic:"Prospect quente do Plano Anual Escova", hist:"Intensivo de 28/12 enviado; 2º toque feito; sem resposta desde então", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
+ {name:"Thayna", store:"escova", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-29T09:12", topic:"Equipe montou o pacote sem nenhum valor; ela insistiu pelo preço", hist:"Equipe: cronograma completo sem nenhum preço\nEla: insistiu pedindo os valores\nLoja (9h12): Plano Anual R$1.499 e 10 lisas R$860, verificado", next:"Vigia de pacotes até 31/12 às 15h — se responder, avançar pro link"},
+ {name:"Aline Moureto", store:"escova", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:false, since:"2026-12-29T08:02", topic:"Preço do pacote de escovas (divergência R$860 × R$1.039 resolvida por Rodrigo: R$860)", hist:"Equipe tinha cotado fora da tabela; Rodrigo decidiu R$860 em 29/12\nLoja (8h02): Plano Anual → pacote de 10 lisas R$860", next:"Aguardar retorno dela"},
+ {name:"Maysa Lima", store:"escova", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:false, since:"2026-12-29T08:02", topic:"Pergunta original: 'Para saber os valores?' — resposta caiu em thread errada em 27/12", hist:"27/12: texto da Juliana caiu na thread dela por erro\n29/12 (8h02): reparo com valores + desculpas, enviado e verificado", next:"Aguardar retorno dela"},
+ {name:"Doka", store:"escova", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Mestre", price:false, step:false, hot:false, since:"2026-12-29T08:09", topic:"Sem resposta desde 16/12; resposta caiu na thread da Regina em 27/12", hist:"16/12: última mensagem dela, sem resposta\n27/12: resposta dela caiu na thread da Regina (erro reparado)\n29/12: reparo enviado até às 8h09", next:"Aguardar retorno"},
+ {name:"Babiana", store:"escova", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Equipe", price:false, step:true, hot:false, since:"2026-12-28T16:00", topic:"Reclamação — recebeu oferta de refazer sem custo em 27/12", hist:"Reclamação atendida com oferta de refazer grátis (27/12, verificado)", next:"Bola com ela — retomar se não responder em 48h"},
+ {name:"Jaqueline Rolim", store:"escova", channel:"whatsapp", type:"cliente", status:"segurado", owner:"Rodrigo", price:false, step:false, hot:true, since:"2026-12-29T08:29", topic:"Loja passou o horário de 31/12 errado (9h; o certo é 8h–15h) e ela mandou áudio novo", hist:"Loja: informou 31/12 a partir das 9h (errado — oficial é 8h–15h)\nEla: 'Ok' + áudio novo (conteúdo não ouvido por este canal)\nTexto de correção aprovado às 8h29, ainda não enviado", next:"Decisão do Rodrigo: enviar a correção (texto pronto) ou esperar a equipe ouvir o áudio"},
+ {name:"Vanuza", store:"escova", channel:"whatsapp", type:"cliente", status:"segurado", owner:"Rodrigo", price:false, step:false, hot:false, since:"2026-12-28T12:00", topic:"Equipe em conversa ativa com ela", hist:"Segurada na varredura de 28/12: equipe no meio da conversa", next:"Decisão do Rodrigo: rascunho curto reescrito ou deixar com a equipe"},
+ {name:"Thais Chiva", store:"escova", channel:"whatsapp", type:"cliente", status:"em_conversa", owner:"Equipe", price:false, step:false, hot:false, since:"2026-12-27T12:00", topic:"Perguntou se pé e mão podem ser feitos ao mesmo tempo", hist:"Promessa de retorno feita em 27/12; confirmação da equipe ainda não veio", next:"Cobrar a equipe: a confirmação prometida segue aberta há 2 dias"},
+ {name:"Maria Neuza", store:"escova", channel:"whatsapp", type:"cliente", status:"em_conversa", owner:"Equipe", price:false, step:false, hot:false, since:"2026-12-29T09:00", topic:"Perguntou da Plástica dos Pés", hist:"Equipe respondeu por último com conteúdo e pediu foto pra verificar (conferido 29/12)", next:"Bola com ela — não duplicar"},
+ {name:"Juliana Belem", store:"escova", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Equipe", price:true, step:true, hot:false, since:"2026-12-29T09:26", topic:"Perguntou se manicure precisa de agendamento", hist:"Ela: 'Os serviços de manicure tb nao precisa de agendamento?'\nEquipe (9h26): 'Nãooo, nenhum dos nossos serviços, pode só vir'", next:"Bola com ela"},
+ {name:"Marcela Alves", store:"escova", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Equipe", price:false, step:false, hot:false, since:"2026-12-29T10:00", topic:"Recebeu informações da equipe em 29/12", hist:"Ela: 'Bom dia Júlia, obrigada pelas informações 😊'\nEquipe respondeu por último hoje", next:"Bola com ela"},
+ {name:"Maria", store:"escova", channel:"whatsapp", type:"cliente", status:"fechado", owner:"—", price:true, step:true, hot:false, since:"2026-12-29T02:03", topic:"Recusou o Plano Anual em 29/12 às 2h03 ('Não obgd')", hist:"Oferta do Plano Anual feita na segunda; ela recusou hoje de madrugada", next:"Encerrada — não retomar"},
+ {name:"Ideli Priori", store:"escova", channel:"whatsapp", type:"cliente", status:"fechado", owner:"—", price:true, step:true, hot:false, since:"2026-12-28T13:31", topic:"FECHOU o Plano Anual da Escova em 28/12 (R$1.499) — 1 de 6 da meta", hist:"Link Stone enviado 28/12 às 8h03; venda confirmada ~13h31. Prova de que preço + próximo passo na hora fecha no mesmo dia", next:"Pós-venda: rascunho de agradecimento aguarda OK do Rodrigo"},
  // ===== FAST SPA =====
- {name:"Elianir", store:"spa", channel:"whatsapp", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:true, topic:"Plano Anual Spa — cliente desde 28/11 (comprou pacote + limpeza por R$698 em 01/12); disse 'até amanhã resolvo' em 28/12", next:"Fechamento comercial enviado e verificado 29/12 às 14h58 — aguardar o sim dela pra Rodrigo gerar o link; vigia até 31/12 às 15h"},
- {name:"Natalia Corso", store:"spa", channel:"instagram", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:true, topic:"Prospect do Plano Anual Spa", next:"Fechamento enviado 29/12 às 8h04 — vigia até 31/12 às 15h"},
- {name:"Verônica Riedel", store:"spa", channel:"instagram", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, topic:"Prospect quente do Plano Anual Spa", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
- {name:"Eliane Silva", store:"spa", channel:"whatsapp", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, topic:"Prospect quente do Plano Anual Spa (possível cotação de drenagem R$130/1h fora da tabela, a confirmar)", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
- {name:"Ana Paula Gomes", store:"spa", channel:"whatsapp", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, topic:"Prospect quente do Plano Anual Spa", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
- {name:"Camila Farias", store:"spa", channel:"whatsapp", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, topic:"Prospect quente do Plano Anual Spa", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
- {name:"Danielle Assis", store:"spa", channel:"instagram", status:"aguardando_cliente", owner:"Mestre", price:false, step:false, hot:false, topic:"Conversa do Instagram do Spa que esperava resposta", next:"Resposta enviada 29/12 às 8h04 — aguardar retorno dela"},
- {name:"Fabio Augusto", store:"spa", channel:"whatsapp", status:"aguardando_cliente", owner:"Equipe", price:false, step:true, hot:false, topic:"Candidato (Spa)", next:"Pedido de currículo enviado e verificado 29/12 às 8h02 — equipe chama pra teste"},
- {name:"Roseli", store:"spa", channel:"whatsapp", status:"aguardando_cliente", owner:"Mestre", price:false, step:true, hot:false, topic:"Candidata a massoterapeuta — 'Vc teria uma posição???' (seg 21h)", next:"Currículo pedido 29/12 às 14h23 (verificado) — aguardar o envio dela"},
- {name:"Elisangela Agnes", store:"spa", channel:"whatsapp", status:"aguardando_cliente", owner:"Mestre", price:false, step:true, hot:false, topic:"Candidata a massoterapeuta", next:"Currículo pedido 29/12 às 14h26 (verificado) — aguardar o envio dela"},
- {name:"Katia", store:"spa", channel:"whatsapp", status:"aguardando_cliente", owner:"Equipe", price:true, step:true, hot:false, topic:"Conversa localizada na leitura de 29/12", next:"Equipe (Julia) já respondeu com conteúdo — bola com ela"},
- {name:"Vanessa Correa da Silva", store:"spa", channel:"whatsapp", status:"aguardando_cliente", owner:"Equipe", price:false, step:true, hot:false, topic:"Candidata a manicure", next:"Equipe já chamou pra teste — bola com ela"},
- {name:"Kehh", store:"spa", channel:"instagram", status:"fechado", owner:"—", price:true, step:true, hot:false, topic:"Negociou pacote, pediu protocolo e link pra pagar", next:"Pagamento já recebido (confirmado 29/12) — encerrada, não cobrar"}
+ {name:"Elianir", store:"spa", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-29T14:58", topic:"Plano Anual Spa — cliente desde 28/11 (comprou pacote + limpeza por R$698 em 01/12); disse 'até amanhã resolvo' em 28/12", hist:"26/12: oferta do Anual (12 pagando 10, 10x R$239, +2 sessões, compartilha com o marido); ela pediu o valor e a tabela\n28/12: 'tô pensando ainda' / 'Até amanhã resolvo'; equipe confirmou condição até 31/12\n29/12 (14h58): fechamento comercial enviado e verificado", next:"Aguardar o sim dela pra Rodrigo gerar o link; vigia até 31/12 às 15h"},
+ {name:"Natalia Corso", store:"spa", channel:"instagram", type:"cliente", status:"aguardando_cliente", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-29T08:04", topic:"Prospect do Plano Anual Spa", hist:"Fechamento enviado 29/12 às 8h04 (Instagram)", next:"Vigia de pacotes até 31/12 às 15h"},
+ {name:"Verônica Riedel", store:"spa", channel:"instagram", type:"cliente", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-28T18:00", topic:"Prospect quente do Plano Anual Spa", hist:"Intensivo de 28/12 enviado; 2º toque feito; sem resposta desde então", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
+ {name:"Eliane Silva", store:"spa", channel:"whatsapp", type:"cliente", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-28T18:18", topic:"Prospect quente do Plano Anual Spa (possível cotação de drenagem R$130/1h fora da tabela, a confirmar)", hist:"Intensivo de 28/12 (loja 8h07) + 2º toque às 18h18; sem resposta no dia", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
+ {name:"Ana Paula Gomes", store:"spa", channel:"whatsapp", type:"cliente", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-28T18:00", topic:"Prospect quente do Plano Anual Spa", hist:"Intensivo de 28/12 enviado; 2º toque feito; sem resposta desde então", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
+ {name:"Camila Farias", store:"spa", channel:"whatsapp", type:"cliente", status:"esperando", owner:"Mestre", price:true, step:true, hot:true, since:"2026-12-28T18:00", topic:"Prospect quente do Plano Anual Spa", hist:"Intensivo de 28/12 enviado; 2º toque feito; sem resposta desde então", next:"Fechamento das 16h de 29/12: pergunta do link de pagamento"},
+ {name:"Danielle Assis", store:"spa", channel:"instagram", type:"cliente", status:"aguardando_cliente", owner:"Mestre", price:false, step:false, hot:false, since:"2026-12-29T08:04", topic:"Conversa do Instagram do Spa que esperava resposta", hist:"Resposta enviada 29/12 às 8h04; thread resolvida na Central", next:"Aguardar retorno dela"},
+ {name:"Fabio Augusto", store:"spa", channel:"whatsapp", type:"candidata", status:"aguardando_cliente", owner:"Equipe", price:false, step:true, hot:false, since:"2026-12-29T08:02", topic:"Candidato (Spa)", hist:"Pedido de currículo enviado e verificado 29/12 às 8h02", next:"Aguardar o currículo; equipe chama pra teste"},
+ {name:"Roseli", store:"spa", channel:"whatsapp", type:"candidata", status:"aguardando_cliente", owner:"Mestre", price:false, step:true, hot:false, since:"2026-12-29T14:23", topic:"Candidata a massoterapeuta — 'Vc teria uma posição???' (seg 21h)", hist:"Ela cobrou posição na segunda à noite; currículo pedido hoje às 14h23, verificado", next:"Aguardar o envio do currículo dela"},
+ {name:"Elisangela Agnes", store:"spa", channel:"whatsapp", type:"candidata", status:"aguardando_cliente", owner:"Mestre", price:false, step:true, hot:false, since:"2026-12-29T14:26", topic:"Candidata a massoterapeuta", hist:"'Gostaria de me candidatar' (seg 22h05); currículo pedido hoje às 14h26, verificado", next:"Aguardar o envio do currículo dela"},
+ {name:"Katia", store:"spa", channel:"whatsapp", type:"cliente", status:"aguardando_cliente", owner:"Equipe", price:true, step:true, hot:false, since:"2026-12-29T09:20", topic:"Conversa localizada na leitura de 29/12", hist:"Thread dela já tinha resposta com conteúdo da Julia (conferido 29/12)", next:"Bola com ela"},
+ {name:"Vanessa Correa da Silva", store:"spa", channel:"whatsapp", type:"candidata", status:"aguardando_cliente", owner:"Equipe", price:false, step:true, hot:false, since:"2026-12-29T09:20", topic:"Candidata a manicure", hist:"É candidata (não cliente): a equipe já a chamou pra teste", next:"Bola com ela"},
+ {name:"Kehh", store:"spa", channel:"instagram", type:"cliente", status:"fechado", owner:"—", price:true, step:true, hot:false, since:"2026-12-29T13:00", topic:"Negociou pacote, pediu protocolo e link pra pagar", hist:"28/12: promessa de mandar protocolo e link pelo WhatsApp ficou >24h aberta\n29/12: Cláudio confirmou que o pagamento dela já tinha sido recebido", next:"Encerrada — não cobrar nem mandar link"}
 ];
 const CATALOG = [
- // Escova — serviços
  ["escova","Cabelo","Escova lisa","R$ 89","",0],["escova","Cabelo","Escova modelada / babyliss / chapinha","R$ 109","",0],
  ["escova","Cabelo","Mega hair","R$ 119–139","",0],["escova","Cabelo","Premium Repair","R$ 199","Produto prioritário: ancorar em tratamento/cabelo danificado",1],
  ["escova","Cabelo","Hidratação / Nutrição","R$ 89","Só com resistência a preço",0],["escova","Cabelo","Reconstrução","R$ 140","",0],
@@ -132,11 +149,9 @@ const CATALOG = [
  ["escova","Unhas e pés","Mãos / Pés (avulso)","R$ 53","",0],["escova","Unhas e pés","Pé e mão","R$ 96","R$96 só na quarta; R$106 nos outros dias",0],
  ["escova","Unhas e pés","Plástica dos Pés","R$ 99","VIP R$129 (o que inclui: não afirmar sem confirmar)",0],
  ["escova","Beleza","Make","R$ 159 / 189","",0],["escova","Beleza","Sobrancelha","R$ 60","",0],["escova","Beleza","Penteado","R$ 129","",0],
- // Escova — pacotes
  ["escova","Pacotes","Plano Anual Escova","R$ 1.499","12 escovas LISAS + 12 unhas + 12 hidratações; avulso R$2.772; oferecer sempre primeiro",1],
  ["escova","Pacotes","Pacote 10 escovas lisas","R$ 860","Preço decidido por Rodrigo em 29/12/2026",0],
  ["escova","Pacotes","Pacote 5 escovas","R$ 519","",0],["escova","Pacotes","Pacote Raiz Sempre Impecável","R$ 939","",0],
- // Spa — terapias
  ["spa","Terapias","Renove-se (45 + 15 min)","R$ 149","De R$208; seg–qua",1],["spa","Terapias","Casual","R$ 179","",0],
  ["spa","Terapias","Miofascial","R$ 179","",0],["spa","Terapias","Detox","R$ 199","",0],
  ["spa","Terapias","Neuro Relax","R$ 149","",0],["spa","Terapias","Reflexologia","R$ 149","",0],
@@ -144,7 +159,6 @@ const CATALOG = [
  ["spa","Terapias","Gestante","R$ 199","",0],["spa","Terapias","Kids","R$ 129","",0],
  ["spa","Terapias","Limpeza de pele","R$ 199 / 159","",0],["spa","Terapias","Adicionais (10–15 min) e drenagem facial 15 min","R$ 59","R$59 é só adicional — nunca é o Renove-se",0],
  ["spa","Combos","Combos seg/ter","R$ 179","",0],["spa","Combos","Combos quarta","R$ 199","",0],
- // Spa — pacotes Compre 10, leve +1 (Smart entre parênteses na nota)
  ["spa","Compre 10, leve +1","Pós-operatório corporal — 10 sessões","R$ 2.290","Plano Smart (seg–qua, −10%): R$2.061",0],
  ["spa","Compre 10, leve +1","Casual — 10 sessões","R$ 1.790","Plano Smart: R$1.611",0],
  ["spa","Compre 10, leve +1","Detox — 10 sessões","R$ 1.990","Plano Smart: R$1.791",0],
@@ -158,6 +172,15 @@ const CATALOG = [
 const ST = {esperando:"Esperando a loja", aguardando_cliente:"Aguardando cliente", em_conversa:"Em conversa", segurado:"Segurado", fechado:"Fechado"};
 const CH = {instagram:"Instagram", whatsapp:"WhatsApp", messenger:"Messenger"};
 const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function ageOf(l){
+  if(l.status==="fechado" || !l.since) return "";
+  const h = (Date.now() - new Date(l.since).getTime())/36e5;
+  if(h < 0) return "";
+  const label = h < 1 ? "há menos de 1h" : h < 24 ? "há " + Math.floor(h) + "h" : "há " + Math.floor(h/24) + "d " + Math.floor(h%24) + "h";
+  const late = l.status==="esperando" && h > 2;
+  const what = l.status==="esperando" ? "esperando a loja " : l.status==="aguardando_cliente" ? "aguardando cliente " : "";
+  return `<span class="age ${late?"late":""}">${what}${label}${late?" — passou da meta de 2h":""}</span>`;
+}
 function counters(){
   const open = LEADS.filter(l=>l.status!=="fechado");
   const waiting = LEADS.filter(l=>l.status==="esperando");
@@ -172,21 +195,25 @@ function counters(){
 }
 function render(){
   const fs=document.getElementById("fStore").value, fc=document.getElementById("fChannel").value,
-        ft=document.getElementById("fStatus").value, q=document.getElementById("fSearch").value.toLowerCase();
-  const list = LEADS.map((l,i)=>({...l,i})).filter(l=>
-    (!fs||l.store===fs)&&(!fc||l.channel===fc)&&(!ft||l.status===ft)&&(!q||l.name.toLowerCase().includes(q)));
+        ft=document.getElementById("fStatus").value, fy=document.getElementById("fType").value,
+        q=document.getElementById("fSearch").value.toLowerCase();
+  const list = LEADS.filter(l=>
+    (!fs||l.store===fs)&&(!fc||l.channel===fc)&&(!ft||l.status===ft)&&(!fy||l.type===fy)&&(!q||l.name.toLowerCase().includes(q)));
   list.sort((a,b)=> (a.status==="fechado")-(b.status==="fechado") || (b.hot-a.hot));
   document.getElementById("leads").innerHTML = list.map(l=>`
    <div class="lead ${l.store}">
      <div class="top"><span class="name">${esc(l.name)}</span>
-       <span>${l.hot?'<span class="tag hot">QUENTE</span>':''} <span class="tag">${l.store==="escova"?"Escova 358":"Spa 362"}</span> <span class="tag">${CH[l.channel]}</span></span></div>
+       <span>${l.hot?'<span class="tag hot">QUENTE</span>':''} ${l.type==="candidata"?'<span class="tag cand">CANDIDATA</span>':''} <span class="tag">${l.store==="escova"?"Escova 358":"Spa 362"}</span> <span class="tag">${CH[l.channel]}</span></span></div>
      <div class="topic">${esc(l.topic)}</div>
+     <div class="hist">${esc(l.hist)}</div>
      <div class="next"><b>Próximo passo:</b> ${esc(l.next)}</div>
      <div class="meta">
        <span>Status: <span class="st-${l.status}">${ST[l.status]}</span></span>
        <span>Dono: <b>${esc(l.owner)}</b></span>
-       <span>Preço respondido: <span class="q ${l.price?"yes":"no"}">${l.price?"SIM":"NÃO"}</span></span>
-       <span>Passo avançado: <span class="q ${l.step?"yes":"no"}">${l.step?"SIM":"NÃO"}</span></span>
+       <span>Preço: <span class="q ${l.price?"yes":"no"}">${l.price?"SIM":"NÃO"}</span></span>
+       <span>Passo: <span class="q ${l.step?"yes":"no"}">${l.step?"SIM":"NÃO"}</span></span>
+       ${ageOf(l)}
+       <a class="openlink" href="${INBOX[l.store+"_"+l.channel]}" target="_blank" rel="noopener">Abrir na caixa ↗</a>
      </div>
    </div>`).join("") || '<p style="color:var(--muted)">Nenhuma conversa com esses filtros.</p>';
   counters();
@@ -194,7 +221,6 @@ function render(){
 function renderPrices(){
   const fs=document.getElementById("pStore").value, q=document.getElementById("pSearch").value.toLowerCase();
   const rows = CATALOG.filter(c=>(!fs||c[0]===fs)&&(!q||(c[2]+" "+c[1]).toLowerCase().includes(q)));
-  let lastCat="";
   document.getElementById("catalog").innerHTML = `<table><tr><th>Loja</th><th>Categoria</th><th>Item</th><th>Preço</th><th>Nota</th><th></th></tr>` +
    rows.map(c=>`<tr class="${c[5]?"pri":""}"><td>${c[0]==="escova"?"Escova":"Spa"}</td><td>${esc(c[1])}</td><td>${esc(c[2])}${c[5]?" ⭐":""}</td><td class="price">${esc(c[3])}</td><td>${esc(c[4])}</td><td><button class="copy" onclick="navigator.clipboard.writeText('${esc(c[2])} — ${esc(c[3])}')">copiar</button></td></tr>`).join("") + `</table>`;
 }
