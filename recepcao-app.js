@@ -1016,8 +1016,8 @@
   // visual novo (29/12): sobrepoe o anterior
   css.textContent += `
 #recepcao-app{max-width:1040px;--rad:20px;--sombra:0 1px 2px rgba(10,10,12,.05),0 10px 30px -18px rgba(10,10,12,.25)}
-#recepcao-app .rp-vistas{width:100%;box-sizing:border-box;display:grid;grid-template-columns:repeat(4,1fr);background:var(--ink);border-radius:16px;padding:5px;gap:4px}
-#recepcao-app .rp-vista{color:color-mix(in srgb,var(--surface) 72%,transparent);border-radius:12px;padding:12px 4px}
+#recepcao-app .rp-vistas{width:100%;box-sizing:border-box;display:grid;grid-template-columns:repeat(4,1fr);background:#0a0a0c;border:1px solid var(--border);border-radius:16px;padding:5px;gap:4px}
+#recepcao-app .rp-vista{color:#c8c8d0;border-radius:12px;padding:12px 4px}
 #recepcao-app .rp-vista.on{background:var(--accent);color:#0a0a0c;box-shadow:none}
 .rp-top h2{font-size:30px;font-weight:900;letter-spacing:-.035em}
 .rp-meta{background:none;padding:0;margin:4px 0 14px}
@@ -1049,6 +1049,9 @@
 .rp-crm .rp-a .rp-b{justify-content:center;padding:11px 6px}
 .rp-crm .rp-cp{grid-column:1 / -1;background:var(--ink);color:var(--surface)}
 #recepcao-app .rp-t-conversas .rp-vazio{grid-column:1 / -1}
+/* ja enviada, ou tela estreita: botoes descem para baixo do nome, senao o texto e esmagado */
+@media(min-width:641px){#recepcao-app .rp-l:has(.rp-env) .rp-a{grid-column:2 / -1;justify-content:flex-start}#recepcao-app .rp-l:has(.rp-env) .rp-env{text-align:left}#recepcao-app .rp-l:has(>.rp-t:first-child):has(.rp-env) .rp-a{grid-column:1 / -1}}
+@media(min-width:641px) and (max-width:900px){#recepcao-app .rp-l:has(>.rp-av) .rp-a{grid-column:2 / -1;justify-content:flex-start}}
 /* linha sem bolinha (enviadas, vagas, estoque): o texto ocupa a largura toda */
 #recepcao-app .rp-l:has(>.rp-t:first-child){grid-template-columns:1fr auto}
 #recepcao-app a.rp-und{color:var(--ink-2);border:1px solid var(--border);background:transparent}
