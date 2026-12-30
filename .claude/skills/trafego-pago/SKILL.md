@@ -47,6 +47,20 @@ Todo anúncio ligado ou programado recebe **um** veredito, com motivo e número.
 - MUDAR ARTE e TROCAR viram pedido no mesmo dia em `Squad\Pauta\AAAA-MM-DD_trafego.md`: loja, peça, o que está errado, o que tem que ter, prazo. A criação das 6h50 lê essa pasta. Pedido aberto reaparece com o número de dias parado.
 - Toda peça nova passa pela Vera antes de virar anúncio.
 
+### Frentes que nunca ficam sem anúncio (Rodrigo, 30/12/2026)
+
+Por loja: **combos da semana, vaga, branding, distribuição, serviço principal e Google**. O plano do mês fica em `Campanha_AAAA-MM\PLANO_DE_MIDIA_*.md`.
+
+- Primeiro a regra das frentes, depois o veredito: PARAR em uma dessas frentes só vale **depois** que o substituto está no ar. Até lá, o veredito é TROCAR, com a peça e o prazo.
+- Se o erro é de preço, brinde ou prazo e não há substituto, corrija o texto e avise a recepção; não deixe a frente vazia.
+- Frente vazia é alerta vermelho. Exceção: dias de loja fechada, em que só a vaga continua.
+
+### O que a rotina diária pode fazer na conta (Rodrigo, 30/12/2026: "Sim E editar também o que precisa ser editado")
+
+- **Pode:** pausar anúncio com veredito PARAR, se a frente continuar coberta; editar texto ou trocar a arte de anúncio existente por peça com PASSA da Vera; religar o que ela mesma pausou por engano.
+- **Não pode:** criar campanha, aumentar verba, mudar público, região ou data de fim, apagar. Isso vai pronto para o aprovado do Rodrigo.
+- Depois de cada mudança, reler na Meta e registrar o que era, o que ficou e como desfazer. Ação barrada: registrar e avisar, sem buscar outro caminho.
+
 ## Google Ads (entrou em 09/12/2026)
 
 - **Conta: 439-875-9842**, criada pela Beleza Boost para as lojas e paga no cartão da conta XP (fatura de 01/12: `GOOGLE ADS4398759842`, R$ 300 em 11/11).
