@@ -55,6 +55,13 @@ Por loja: **combos da semana, vaga, branding, distribuição, serviço principal
 - Se o erro é de preço, brinde ou prazo e não há substituto, corrija o texto e avise a recepção; não deixe a frente vazia.
 - Frente vazia é alerta vermelho. Exceção: dias de loja fechada, em que só a vaga continua.
 
+### Homens no Spa (Rodrigo, 02/12, 22/12 e 30/12/2026)
+
+- Todo anúncio de cliente do Spa fala com **homens e mulheres**. Conjunto só de mulheres no Spa é erro: apontar no veredito do dia.
+- A frente Miofascial para homens fica sempre no ar, com homem na peça.
+- Toda semana, ao menos uma peça do Spa mostra homem. Sem peça assim: pedido em `Squad\Pauta`.
+- Ler por gênero toda segunda: gasto, conversas e custo de homens e de mulheres, separados. A Escova segue só para mulheres.
+
 ### O que a rotina diária pode fazer na conta (Rodrigo, 30/12/2026: "Sim E editar também o que precisa ser editado")
 
 - **Pode:** pausar anúncio com veredito PARAR, se a frente continuar coberta; editar texto ou trocar a arte de anúncio existente por peça com PASSA da Vera; religar o que ela mesma pausou por engano.
