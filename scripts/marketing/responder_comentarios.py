@@ -400,9 +400,9 @@ def main():
         log('Pausado (PAUSAR_COMENTARIOS.txt).')
         return
     p.carrega_env()
-    sistema = os.environ.get('META_SYSTEM_TOKEN')
+    sistema = os.environ.get('META_PUBLISH_TOKEN')  # chave do usuário do Rodrigo: o app saiu do portfólio (29/12/2026)
     if not sistema:
-        sys.exit('NÃO VEJO a chave META_SYSTEM_TOKEN em .cofre/chaves.env')
+        sys.exit('NÃO VEJO a chave META_PUBLISH_TOKEN em .cofre/chaves.env')
     est = json.load(open(ESTADO, encoding='utf-8')) if os.path.exists(ESTADO) else {'vistos': {}, 'modelos': []}
     agora = datetime.datetime.now(BRT)
     hoje = agora.strftime('%Y-%m-%d')
