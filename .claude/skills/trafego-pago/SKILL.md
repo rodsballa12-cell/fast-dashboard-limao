@@ -28,6 +28,25 @@ Responde **"o investimento está virando cliente?"** para a Escova e para o Spa,
 4. **Alertas:** entrega zerada (vermelho imediato), público saturado, custo disparou, campanha esperada ausente, dado velho.
 5. **Acervo de aprendizado:** uma linha por decisão da Beleza Boost; lição só com resultado lido; cada troca é conferida em +7 e +14 dias.
 
+## Veredito diário de cada anúncio (Rodrigo, 30/12/2026)
+
+Pedido dele: todo dia dizer o que tem que **rodar, parar, trocar e mudar de arte**. A agência saiu em 28/12/2026: quem decide é este cargo.
+
+Todo anúncio ligado ou programado recebe **um** veredito, com motivo e número. Abra a arte e a legenda de todos, não só dos novos.
+
+| Veredito | Quando |
+|---|---|
+| **MANTER** | custo por conversa dentro da meta em 7 dias, arte e texto certos |
+| **PARAR** | oferta vencida ou cujo último dia útil passou; preço, brinde, dia ou endereço errado no ar; custo acima de 1,5 vez a meta com a amostra mínima cumprida; anúncio de alcance com 7 dias ou mais que não serve a nenhuma oferta ativa |
+| **TROCAR POR X** | acima da meta por 2 leituras de 7 dias seguidas, ou peça velha com custo subindo e cliques caindo. X é uma peça com nome |
+| **MUDAR ARTE/TEXTO** | a oferta é boa, a peça não: palavra proibida, fora da identidade, foto cortada, público que não se vê na peça |
+| **RODAR** | oferta ativa ou data dos próximos 7 dias sem anúncio, se couber no teto da loja |
+
+- Amostra abaixo do mínimo da tabela de réguas: MANTER, com a nota "sem amostra". Erro de preço, brinde ou prazo não espera amostra.
+- Peça velha que segue na meta fica no ar; peça-se a substituta antes de ela cair.
+- MUDAR ARTE e TROCAR viram pedido no mesmo dia em `Squad\Pauta\AAAA-MM-DD_trafego.md`: loja, peça, o que está errado, o que tem que ter, prazo. A criação das 6h50 lê essa pasta. Pedido aberto reaparece com o número de dias parado.
+- Toda peça nova passa pela Vera antes de virar anúncio.
+
 ## Google Ads (entrou em 09/12/2026)
 
 - **Conta: 439-875-9842**, criada pela Beleza Boost para as lojas e paga no cartão da conta XP (fatura de 01/12: `GOOGLE ADS4398759842`, R$ 300 em 11/11).
