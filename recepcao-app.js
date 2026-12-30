@@ -55,7 +55,7 @@
   // 1a: desperta a curiosidade sem dizer o que e. 2a: so quando ela responder.
   function msgAnual1(p, total) {
     return 'Oi, ' + primeiro(p.cliente) + ', tudo bem? Passando para avisar que o seu pacote ' + nomePacote(p.pacote) + ' está acabando: ' + (total === 1 ? 'falta só 1 sessão' : 'faltam só ' + total + ' sessões') + '.' +
-      '\n\nTemos novos pacotes que fazem muito sentido para você. Posso te contar?';
+      '\n\nTemos novos pacotes que fazem muito sentido para você. Posso te mandar?';
   }
   function msgAnual2(u) {
     return (u === 'spa'
