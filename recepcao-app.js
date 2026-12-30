@@ -52,13 +52,16 @@
   function nomePacote(s) {
     return bonito(String(s).replace(/^PP - /i, '').replace(/^FAST (\d+) L$/i, '$1 escovas lisas').replace(/^SOS /i, '').replace(/^10 RENOVE-SE.*$/i, '10 Renove-se')).replace(/ Vip$/, ' VIP').replace(/-Se$/, '-se');
   }
-  function msgAnual(u, p, total) {
-    var oferta = u === 'spa'
-      ? 'o Plano Anual do Fast Spa. Você leva 12 terapias e paga só 10: as outras 2 são presente nosso.'
-      : 'o Plano Anual da Fast Escova. São 12 escovas lisas + 12 unhas (pé ou mão), e você ainda ganha 12 hidratações. Comprando avulso, sairia por R$ 2.772. No plano fica R$ 1.499, em até 5x no cartão: um mega desconto de R$ 1.273.';
+  // 1a: desperta a curiosidade sem dizer o que e. 2a: so quando ela responder.
+  function msgAnual1(p, total) {
     return 'Oi, ' + primeiro(p.cliente) + ', tudo bem? Passando para avisar que o seu pacote ' + nomePacote(p.pacote) + ' está acabando: ' + (total === 1 ? 'falta só 1 sessão' : 'faltam só ' + total + ' sessões') + '.' +
-      '\n\nE temos uma oportunidade imperdível de fim de ano para você: ' + oferta +
-      '\n\nMas é só até quinta, 31/12, às 15h. Quer que eu garanta o seu?';
+      '\n\nE temos uma oportunidade imperdível de fim de ano para você, só até quinta, 31/12, às 15h. Posso te contar?';
+  }
+  function msgAnual2(u) {
+    return (u === 'spa'
+      ? 'É o Plano Anual do Fast Spa: você leva 12 terapias e paga só 10. As outras 2 são presente nosso. Sai a partir de R$ 1.490, em até 5x no cartão.'
+      : 'É o Plano Anual da Fast Escova: 12 escovas lisas + 12 unhas (pé ou mão), e você ainda ganha 12 hidratações.\n\nComprando avulso, sairia por R$ 2.772. No plano fica R$ 1.499, em até 5x no cartão: um mega desconto de R$ 1.273.') +
+      '\n\nVale só até quinta, 31/12, às 15h. Quer que eu garanta o seu?';
   }
   function msgResgate(u, c, cli) {
     var n = primeiro(cli.cliente), loja = u === 'spa' ? 'no Fast Spa' : 'na Fast';
@@ -156,7 +159,7 @@
   }
   function envMarcar(k, rec) { var o = envLer(); o[k] = rec; envGravar(o); syncPost([{ key: k, rec: rec }]); }
   function quando(iso) { var d = new Date(iso); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  var TIPOS = { renovar: 'Renovação', anual: 'Plano Anual', aniv: 'Aniversário', resg: 'Resgate', pos: 'Pós-venda (1ª)', pos2: 'Pós-venda (Google)', conv: 'Conversa resolvida', ret15: 'Lembrete de retoque', retatr: 'Retoque atrasado', retpkg: 'Pacote de retoque', consulta: 'Contato', vaga: 'Candidato à vaga' };
+  var TIPOS = { renovar: 'Renovação', anual: 'Oferta de fim de ano (1ª)', anual2: 'Plano Anual (2ª)', aniv: 'Aniversário', resg: 'Resgate', pos: 'Pós-venda (1ª)', pos2: 'Pós-venda (Google)', conv: 'Conversa resolvida', ret15: 'Lembrete de retoque', retatr: 'Retoque atrasado', retpkg: 'Pacote de retoque', consulta: 'Contato', vaga: 'Candidato à vaga' };
   var MSGS = []; // textos por índice (evita jogar texto longo em atributo)
   function botoes(chave, tipo, cliente, telefone, texto, rotulo) {
     var i = MSGS.push(texto) - 1, t = tel(telefone), u = unidade();
@@ -800,7 +803,7 @@
       var cb = combos(u, p.pacote);
       var extra = (comMsg && cb.length) ? '<details class="rp-cb"><summary>Combos para oferecer hoje</summary><ul>' + cb.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '';
       var temAnual = pacs.some(function (o) { return o.cliente === p.cliente && /PLANO ANUAL/i.test(o.pacote); });
-      var ac = comMsg && anualAberto() && !temAnual ? botoes('', 'anual', p.cliente, p.telefone, msgAnual(u, p, p.total), 'Oferecer Plano Anual') : comMsg ? botoes(p.cliente + '|' + p.pacote, 'renovar', p.cliente, p.telefone, msgRenovar(u, c, p, p.total), 'Mensagem de renovação') : '';
+      var ac = comMsg && anualAberto() && !temAnual ? botoes('', 'anual', p.cliente, p.telefone, msgAnual1(p, p.total), '1ª mensagem') + botoes('', 'anual2', p.cliente, p.telefone, msgAnual2(u), '2ª: Plano Anual, se ela responder') : comMsg ? botoes(p.cliente + '|' + p.pacote, 'renovar', p.cliente, p.telefone, msgRenovar(u, c, p, p.total), 'Mensagem de renovação') : '';
       return linha(u, 'renovar', p.cliente, det, ac, extra, p.cliente + '|' + p.pacote);
     }
     var renovar = pacs.filter(function (p) { return p.total <= 2; }).map(function (p) { return linhaPacote(p, true); });
@@ -894,7 +897,7 @@
 
     var secoes = blocoConversas(u) +
       (qn.length >= 3 ? bloco('consulta', '🔎 Consulta de cliente', 'Qualquer cliente da base, mesmo sem pacote ou aniversário.', consulta, 'Ninguém com esse nome na base.') : '') +
-      bloco('renovar', '🔴 Pacote acabando', anualAberto() ? 'Só até 31/12, às 15h: ofereça o Plano Anual. Antes de enviar, veja a conversa: se ela já recebeu a oferta ou espera resposta, responda em vez de repetir.' : 'Faltam 1 ou 2 sessões. Quem tem 1 aparece primeiro: ofereça a renovação.', renovar, qn ? 'Nenhum encontrado.' : 'Nenhum no momento.') +
+      bloco('renovar', '🔴 Pacote acabando', anualAberto() ? 'Só até 31/12, às 15h. Mande a 1ª; quando ela responder, mande a 2ª na hora. Se ela já recebeu a oferta ou espera resposta, responda a conversa em vez de repetir.' : 'Faltam 1 ou 2 sessões. Quem tem 1 aparece primeiro: ofereça a renovação.', renovar, qn ? 'Nenhum encontrado.' : 'Nenhum no momento.') +
       bloco('aniv', '🎂 Aniversariantes (próximos 30 dias)', 'Mande o parabéns com o presente.', aniv, qn ? 'Nenhum encontrado.' : 'Ninguém faz aniversário nos próximos 30 dias.') +
       bloco('pos', '⭐ Pós-venda (atendidas nos últimos 3 dias)', 'Agradeça e peça a opinião. A 2ª mensagem (Google) só se responderem de forma positiva.', pos, qn ? 'Nenhum encontrado.' : 'Sem clientes de ontem nos dados.') +
       bloco('resg', '💛 Resgate (sumidas há mais de 30 dias)', 'Mensagem de saudade com o mimo de retorno.', resg, qn ? 'Nenhum encontrado.' : 'Nenhuma cliente em risco.') +
