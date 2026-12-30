@@ -59,6 +59,7 @@ Por loja: **combos da semana, vaga, branding, distribuição, serviço principal
 
 - **Pode:** pausar anúncio com veredito PARAR, se a frente continuar coberta; editar texto ou trocar a arte de anúncio existente por peça com PASSA da Vera; religar o que ela mesma pausou por engano.
 - **Não pode:** criar campanha, aumentar verba, mudar público, região ou data de fim, apagar. Isso vai pronto para o aprovado do Rodrigo.
+- Editar arte, texto ou região põe o anúncio em revisão da Meta e ele para de rodar por alguns minutos (30/12: 4 anúncios do Spa voltaram em cerca de 10 minutos). Editar fora do horário de pico e acompanhar até voltar.
 - Depois de cada mudança, reler na Meta e registrar o que era, o que ficou e como desfazer. Ação barrada: registrar e avisar, sem buscar outro caminho.
 
 ## Google Ads (entrou em 09/12/2026)
