@@ -789,8 +789,7 @@
       var ac = comMsg ? botoes(p.cliente + '|' + p.pacote, 'renovar', p.cliente, p.telefone, msgRenovar(u, c, p, p.total), 'Mensagem de renovação') : '';
       return linha(u, 'renovar', p.cliente, det, ac, extra, p.cliente + '|' + p.pacote);
     }
-    var renovar = pacs.filter(function (p) { return p.total <= 1; }).map(function (p) { return linhaPacote(p, true); });
-    var poucos = pacs.filter(function (p) { return p.total === 2; }).map(function (p) { return linhaPacote(p, true); });
+    var renovar = pacs.filter(function (p) { return p.total <= 2; }).map(function (p) { return linhaPacote(p, true); });
     var emUso = pacs.filter(function (p) { return p.total > 2; }).map(function (p) { return linhaPacote(p, false); });
 
     // aniversariantes (hoje até +3 dias)
@@ -828,20 +827,28 @@
       return linha(u, 'consulta', x.n, det, botoes('', 'consulta', x.n, x.t, msgOi(u, x.n), 'WhatsApp'));
     });
 
-    // Fast Retoque (so Escova)
-    var R = D.retoque || {}, ret = { lembrar: [], atrasadas: [], pacote: [], nunca: [] };
+    // Fast Retoque (so Escova): uma lista, uma linha por cliente, na ordem do que vence primeiro
+    var R = D.retoque || {}, ret = [];
     if (u === 'escova') {
-      ret.lembrar = (R.lembrar || []).filter(function (x) { return pass(x.cliente); }).map(function (x) {
-        return linha(u, 'ret15', x.cliente, 'último retoque há <strong>' + x.dias + ' dias</strong> · ' + x.n + ' retoque(s) · voucher de hidratação vale até 25 dias', botoes('', 'ret15', x.cliente, x.telefone, msgRetoque(u, c, x), 'Lembrete de retoque'));
+      var noPacote = {}, jaListada = {};
+      (R.pacote || []).forEach(function (x) { noPacote[x.cliente] = 1; });
+      var btPacote = function (x) { return botoes('', 'retpkg', x.cliente, x.telefone, msgRetoquePacote(u, c, x), 'Oferecer pacote'); };
+      var chamar = function (tipo, situacao) {
+        return function (x) {
+          if (!pass(x.cliente)) return;
+          jaListada[x.cliente] = 1;
+          ret.push(linha(u, tipo, x.cliente, '<strong>' + situacao + '</strong> · último há ' + x.dias + ' dias · ' + x.n + ' retoque(s)' + (noPacote[x.cliente] ? ' · cabe pacote' : ''),
+            botoes('', tipo, x.cliente, x.telefone, msgRetoque(u, c, x), 'Chamar para retoque') + (noPacote[x.cliente] ? btPacote(x) : '')));
+        };
+      };
+      (R.lembrar || []).forEach(chamar('ret15', 'Hora de lembrar'));
+      (R.atrasadas || []).forEach(chamar('retatr', 'Atrasada'));
+      (R.pacote || []).forEach(function (x) {
+        if (pass(x.cliente) && !jaListada[x.cliente]) ret.push(linha(u, 'retpkg', x.cliente, '<strong>Oferecer pacote</strong> · último há ' + x.dias + ' dias · ' + x.n + ' retoques avulsos', btPacote(x)));
       });
-      ret.atrasadas = (R.atrasadas || []).filter(function (x) { return pass(x.cliente); }).map(function (x) {
-        return linha(u, 'retatr', x.cliente, 'último retoque há <strong>' + x.dias + ' dias</strong> · ' + x.n + ' retoque(s) · raiz já passou do ponto', botoes('', 'retatr', x.cliente, x.telefone, msgRetoque(u, c, x), 'Chamar para retoque'));
-      });
-      ret.pacote = (R.pacote || []).filter(function (x) { return pass(x.cliente); }).map(function (x) {
-        return linha(u, 'retpkg', x.cliente, x.n + ' retoques avulsos · último há ' + x.dias + ' dias · ofereça o pacote de 4 retoques + 2 hidratações', botoes('', 'retpkg', x.cliente, x.telefone, msgRetoquePacote(u, c, x), 'Oferecer pacote'));
-      });
-      ret.nunca = (R.nunca || []).filter(function (x) { return pass(x.cliente); }).map(function (x) {
-        return linha(u, 'retnunca', x.cliente, 'veio <strong>' + x.dias_escova + ' vezes</strong> fazer escova e nunca fez retoque · última escova há ' + x.dias + ' dias', '<span class="rp-b rp-off" style="white-space:normal">abordar na cadeira</span>');
+      (R.nunca || []).forEach(function (x) {
+        if (pass(x.cliente)) ret.push(linha(u, 'retnunca', x.cliente, '<strong>Nunca fez</strong> · veio ' + x.dias_escova + ' vezes fazer escova · última há ' + x.dias + ' dias', '<span class="rp-b rp-off">oferecer na cadeira</span>',
+          '<details class="rp-cb"><summary>O que falar</summary>"Notei que sua raiz já está pedindo um carinho! Aqui a gente resolve em 30 minutos, enquanto você toma um café. Como você já está na cadeira para a escova, podemos fazer agora?"</details>'));
       });
     }
 
@@ -873,15 +880,11 @@
 
     var secoes = blocoConversas(u) +
       (qn.length >= 3 ? bloco('consulta', '🔎 Consulta de cliente', 'Qualquer cliente da base, mesmo sem pacote ou aniversário.', consulta, 'Ninguém com esse nome na base.') : '') +
-      bloco('renovar', '🔴 Renovar pacote agora', 'Falta 1 sessão. Ofereça a renovação e não deixe sair com a comanda zerada.', renovar, qn ? 'Nenhum encontrado.' : 'Nenhum pacote com 1 sessão restante.') +
-      bloco('poucos', '🟡 Pacote acabando', 'Faltam 2 sessões: já vá preparando a renovação.', poucos, qn ? 'Nenhum encontrado.' : 'Nenhum no momento.') +
+      bloco('renovar', '🔴 Pacote acabando', 'Faltam 1 ou 2 sessões. Quem tem 1 aparece primeiro: ofereça a renovação.', renovar, qn ? 'Nenhum encontrado.' : 'Nenhum no momento.') +
       bloco('aniv', '🎂 Aniversariantes (próximos 30 dias)', 'Mande o parabéns com o presente.', aniv, qn ? 'Nenhum encontrado.' : 'Ninguém faz aniversário nos próximos 30 dias.') +
       bloco('pos', '⭐ Pós-venda (atendidas nos últimos 3 dias)', 'Agradeça e peça a opinião. A 2ª mensagem (Google) só se responderem de forma positiva.', pos, qn ? 'Nenhum encontrado.' : 'Sem clientes de ontem nos dados.') +
       bloco('resg', '💛 Resgate (sumidas há mais de 30 dias)', 'Mensagem de saudade com o mimo de retorno.', resg, qn ? 'Nenhum encontrado.' : 'Nenhuma cliente em risco.') +
-      (u === 'escova' ? bloco('retlem', '💇 Retoque: lembrar agora (15 a 25 dias)', 'Última vez há 15 a 25 dias. Mande o lembrete com o voucher de hidratação, que vale até 25 dias.', ret.lembrar, qn ? 'Nenhum encontrado.' : 'Ninguém nessa janela hoje.') +
-        bloco('retatr', '💇 Retoque: raiz já passou do ponto (26 a 60 dias)', 'Fizeram há mais de 25 dias. Chame de volta.', ret.atrasadas, qn ? 'Nenhum encontrado.' : 'Ninguém nessa janela hoje.') +
-        bloco('retpkg', '💇 Retoque: oferecer o pacote', 'Já fizeram 2 ou mais retoques avulsos. Pacote: 4 retoques + 2 hidratações de bônus (valor do pacote: confira com a gerente).', ret.pacote, qn ? 'Nenhum encontrado.' : 'Nenhuma cliente com 2 retoques ainda.') +
-        bloco('retnunca', '👀 Retoque: nunca fez e faz escova sempre', 'Olhe a raiz na lavagem e ofereça: "Notei que sua raiz já está pedindo um carinho! Aqui a gente resolve em 30 minutos, enquanto você toma um café. Como você já está na cadeira para a escova, podemos fazer agora?"', ret.nunca, qn ? 'Nenhum encontrado.' : 'Nenhuma cliente nesse perfil.') : '') +
+      (u === 'escova' ? bloco('retoque', '💇 Fast Retoque', 'Primeiro quem está na hora (voucher de hidratação até 25 dias), depois atrasadas, pacote (4 retoques + 2 hidratações) e quem nunca fez.', ret, qn ? 'Nenhum encontrado.' : 'Ninguém para chamar hoje.') : '') +
       bloco('env', '✅ Mensagens enviadas (60 dias)', (SYNC ? 'Compartilhado entre todos os aparelhos e as duas lojas.' : 'Clientes marcadas como enviadas neste aparelho, e quando. Vale só aqui.'), enviadas, 'Nenhuma mensagem registrada ainda.') +
       bloco('uso', '🎁 Outros pacotes em uso', 'Mais de 2 sessões restantes.', emUso, qn ? 'Nenhum encontrado.' : 'Nenhum.') +
       bloco('todos', '📇 Todas as clientes', 'A base inteira em ordem alfabética. Toque em "Ver todas" para abrir; a busca do topo também filtra aqui.', todos, 'Nenhuma cliente encontrada.', 0);
@@ -948,8 +951,8 @@
 .rp-f1 input{width:100%;box-sizing:border-box;padding:10px 12px;font-size:15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink)}
 /* blocos de contato */
 .rp-s{--tc:#6b7280;background:var(--surface);border:1px solid var(--border);border-radius:var(--rad);margin:0 0 16px;box-shadow:var(--sombra);overflow:hidden}
-.rp-t-renovar{--tc:#e5484d}.rp-t-poucos{--tc:#f5a524}.rp-t-aniv{--tc:#e93d82}.rp-t-pos{--tc:#7c5cfa}.rp-t-resg{--tc:#f76808}
-.rp-t-retlem,.rp-t-retatr{--tc:#8e4ec6}.rp-t-retpkg{--tc:#12a594}.rp-t-retnunca{--tc:#6e56cf}.rp-t-consulta{--tc:#0090ff}.rp-t-env{--tc:#30a46c}.rp-t-conversas{--tc:#128c7e}
+.rp-t-renovar{--tc:#e5484d}.rp-t-aniv{--tc:#e93d82}.rp-t-pos{--tc:#7c5cfa}.rp-t-resg{--tc:#f76808}
+.rp-t-retoque{--tc:#8e4ec6}.rp-t-consulta{--tc:#0090ff}.rp-t-env{--tc:#30a46c}.rp-t-conversas{--tc:#128c7e}
 .rp-sh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 4px;border-top:4px solid var(--tc);background:linear-gradient(color-mix(in srgb,var(--tc) 9%,var(--surface)),var(--surface))}
 .rp-sh h3{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
 .rp-n{min-width:28px;text-align:center;padding:3px 10px;border-radius:999px;background:var(--tc);color:#fff;font-size:12.5px;font-weight:800}
