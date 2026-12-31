@@ -11,6 +11,7 @@ CAB = "Movimentação,Tipo,Valor,Saldo antes,Saldo depois,Tarifa,Data,Horário,O
 LINHAS = ['Crédito,Pix,"99,00",0,0,0,31/10/2026 12:19,12:19:00,FULANA TESTE EXEMPLO DE TAL',
           'Crédito,Pix,"208,00",0,0,0,31/10/2026 15:38,15:38:00,CICLANA MODELO FICTICIA',
           'Crédito,Pix,"337,00",0,0,0,31/10/2026 18:37,18:37:00,BELTRANA FICTICIA',
+          'Crédito,Pix,"337,00",0,0,0,31/10/2026 18:39,18:39:00,BELTRANA FICTICIA',
           'Crédito,Pix,"5,00",0,0,0,20/11/2026 10:00,10:00:00,ANA']
 
 
@@ -35,5 +36,8 @@ if __name__ == "__main__":
     assert {i["trinks"] for i in rk["itens"] if i["nivel"] == "risco"} == {"Cliente Um", "Cliente Dois", "Cliente Tres"}, rk
     assert (rk["risco_n"], rk["risco_v"]) == (3, 476.0) and "3 venda(s)" in rk["resumo"], rk["resumo"]
     assert "marcado como Doc/Ted" in next(i["pergunta"] for i in rk["itens"] if i["trinks"] == "Cliente Tres")
-    assert [i["stone"] for i in rk["itens"] if i["nivel"] == "controle"] == ["ANA"], rk  # baixada saiu do total
+    assert [i["stone"] for i in rk["itens"] if i["nivel"] == "controle"] == ["BELTRANA FICTICIA", "ANA"], rk  # dois iguais, um baixado: fica um; baixada saiu do total
+    nc = gap["nao_conciliado"]
+    assert [o["origem"] for o in nc["orfaos_stone"]] == ["BELTRANA FICTICIA", "ANA"] and nc["orfaos_stone_v"] == 342.0, nc["orfaos_stone"]
+    assert nc["orfaos_trinks_n"] == 3 and nc["total_valor_risco"] == 818.0  # baixada saiu tambem da lista bruta
     print("ok")

@@ -425,6 +425,41 @@ def _dm(iso):
     return d.strftime("%d/%m") if d else "?"
 
 
+def _tirar_resolvidos(nc, por_periodo, orf_s, orf_t):
+    """Tira das listas brutas (geral e por periodo) o que ja foi explicado: baixa, XP ou nao-cliente."""
+    def chave(o, campo):
+        return str(o.get("data"))[:10], round(float(o.get("valor") or 0), 2), _sem_acento(o.get(campo) or "?")
+    # Por quantidade, nao so por chave: duas vendas iguais no dia e uma baixada deixam uma na lista.
+    from collections import Counter
+    fora_t, fora_s = Counter(chave(o, "cliente") for o in orf_t), Counter(chave(o, "origem") for o in orf_s)
+    for i in nc["riscos"]["itens"]:
+        if i["nivel"] == "confirmar":
+            fora_t.subtract(chave(x, "cliente") for x in i["trinks_itens"])
+            fora_s.subtract(chave(x, "origem") for x in i["stone_itens"])
+        elif i["nivel"] == "risco":
+            fora_t[chave(i, "trinks")] -= 1
+        else:
+            fora_s[chave(i, "stone")] -= 1
+
+    def sobra(lista, fora, campo):
+        falta, out = Counter(fora), []
+        for o in lista:
+            k = chave(o, campo)
+            if falta[k] > 0:
+                falta[k] -= 1
+            else:
+                out.append(o)
+        return out
+    s, t = sobra(orf_s, fora_s, "origem"), sobra(orf_t, fora_t, "cliente")
+    vs, vt = sum(o["valor"] for o in s), sum(o["valor"] for o in t)
+    nc.update(orfaos_stone=s[:50], orfaos_stone_n=len(s), orfaos_stone_v=round(vs, 2),
+              orfaos_trinks=t[:50], orfaos_trinks_n=len(t), orfaos_trinks_v=round(vt, 2),
+              total_valor_risco=round(vs + vt, 2))
+    for p in por_periodo.values():
+        p["pix"]["orfaos_stone"] = sobra(p["pix"]["orfaos_stone"], fora_s, "origem")
+        p["pix"]["orfaos_trinks"] = sobra(p["pix"]["orfaos_trinks"], fora_t, "cliente")
+
+
 def _totais_riscos(itens, xp_n, xp_v, tem_xp):
     """Totais e frase do card. Roda de novo depois das baixas, para a frase nao somar item ja resolvido."""
     def soma(nivel):
@@ -1358,6 +1393,7 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
         vivos = {r["id"] for r in linhas_pend}  # baixado sai tambem do total e da frase do card
         rk["itens"] = [i for k, i in enumerate(rk["itens"]) if f"p{k}" in vivos]
         rk.update(_totais_riscos(rk["itens"], rk["recebido_xp_n"], rk["recebido_xp_v"], bool(rk["xp_cobre_ate"])))
+        _tirar_resolvidos(nao_conciliado, por_periodo, orf_s_all, orf_t_pendentes)
         pendencias = {"itens": linhas_pend, **resumo(linhas_pend),
                       "conferido_em": (em_aberto or {}).get("conferido_em"), "base": (em_aberto or {}).get("base", ""),
                       "manual_erro": bool(em_aberto and em_aberto.get("erro")),
