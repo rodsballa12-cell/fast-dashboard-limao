@@ -326,3 +326,7 @@ Use estes skills do pacote ECC como método. Regra da casa por cima: nada public
 - `ecc:content-engine`: calendário e roteiro de conteúdo por rede (Instagram, reels, stories).
 - `ecc:brand-voice`: perfil de voz tirado dos posts reais de cada loja, para as legendas não soarem genéricas.
 - `ecc:short-video-distribution`: só a conferência de duração, formato e legenda do reel. A publicação continua pelo caminho de sempre (Business Suite).
+
+## Grid do Instagram: regra permanente (Rodrigo, 31/12/2026)
+
+Antes de qualquer peça de feed ou reel entrar na fila, vale o bloco "GRID DO INSTAGRAM" do fim de `REGRAS_FIXAS_ler_antes_de_produzir.md`: Spa com uma cor por coluna, Escova amarelo alternado, reel só com capa na cor da vaga, simulação do grid aprovada pela Vera.
