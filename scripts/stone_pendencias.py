@@ -116,7 +116,7 @@ def montar(riscos_itens: list, ledger_itens: list, baixas: list | None = None) -
         nv = i["nivel"]
         r = {"id": f"p{k}", "nivel": nv, "lado": {"risco": "T", "controle": "S", "confirmar": "P"}[nv],
              "data": str(i["data"])[:10], "hora": "", "valor": float(i["valor"]),
-             "grupo": {"risco": "Pix no Trinks sem dinheiro na Stone", "controle": "Pix na Stone sem venda no Trinks",
+             "grupo": {"risco": "Pix ou transferência no Trinks sem dinheiro na Stone", "controle": "Pix na Stone sem venda no Trinks",
                        "confirmar": "Pix provável de venda(s) do Trinks"}[nv],
              "texto": i["pergunta"], "quem": "Recepção", "origem": "painel", "nota": "", "possiveis": [], "via": "pix"}
         if nv == "risco":

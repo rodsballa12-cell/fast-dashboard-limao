@@ -468,12 +468,13 @@ def _insights_stone(stone):
     mes = por_p.get("mes") or {}
     nc = stone.get("nao_conciliado") or {}
 
-    # 1. PIX Trinks sem contrapartida no Stone — CRÍTICO (venda registrada, dinheiro NÃO caiu)
+    # 1. Venda no Trinks sem dinheiro achado. Conta os "riscos" (ja sem o que caiu na XP e o que foi
+    # baixado a mao), os mesmos do card; a lista bruta de orfaos so serve quando a classificacao falta.
     orf_trinks = nc.get("orfaos_trinks") or []
-    if orf_trinks:
-        total = sum(o.get("valor", 0) for o in orf_trinks)
-        ins.append(_mk("critico", f"{len(orf_trinks)} PIX registrado no Trinks mas SEM confirmação Stone",
-            f"Total {_fmt(total)}. O sistema marca como recebido, mas o dinheiro NÃO caiu na conta.",
+    rk = nc.get("riscos") or {"risco_n": len(orf_trinks), "risco_v": sum(o.get("valor", 0) for o in orf_trinks)}
+    if rk["risco_n"]:
+        ins.append(_mk("critico", f"{rk['risco_n']} venda(s) em Pix ou transferência sem dinheiro localizado",
+            f"Total {_fmt(rk['risco_v'])}. O Trinks marca como recebido, mas não achei a entrada na conta.",
             "Verificar comprovante com o cliente hoje. Se não confirmar, corrigir Trinks pra não inflar caixa fantasma."))
 
     # 1b. Extrato atrasado — a causa mais comum do alerta acima aparecer inflado.
@@ -509,10 +510,10 @@ def _insights_stone(stone):
 
     # 2. PIX Stone sem venda no Trinks — dinheiro entrou mas não foi lançado
     orf_stone = nc.get("orfaos_stone") or []
-    if orf_stone:
-        total = sum(o.get("valor", 0) for o in orf_stone)
-        ins.append(_mk("atencao", f"{len(orf_stone)} PIX Stone SEM venda no Trinks",
-            f"{_fmt(total)} caiu na conta mas não tem venda associada no sistema. Pode ser pagamento antecipado ou lançamento esquecido.",
+    ck = nc.get("riscos") or {"controle_n": len(orf_stone), "controle_v": sum(o.get("valor", 0) for o in orf_stone)}
+    if ck["controle_n"]:
+        ins.append(_mk("atencao", f"{ck['controle_n']} PIX Stone SEM venda no Trinks",
+            f"{_fmt(ck['controle_v'])} caiu na conta mas não tem venda associada no sistema. Pode ser pagamento antecipado ou lançamento esquecido.",
             "Identificar cada cliente pelo nome do PIX e lançar retroativamente no Trinks — senão o DRE não bate no fim do mês."))
 
     # 3. Antecipação D+30 — vale a pena?

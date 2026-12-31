@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Cofre: dados de clientes/financeiro chegam criptografados; ver scripts/cofre.py -->
-<script src="cofre-recepcao.js?v=429ea604"></script>
+<script src="cofre-recepcao.js?v=51f82589"></script>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -985,7 +985,7 @@ document.addEventListener('visibilitychange', () => {
 <script>document.addEventListener('DOMContentLoaded',function(){
 var h=document.getElementById('brand-title');if(h)h.innerHTML='Atendimento <span style="color:var(--accent-ink)">Fast</span>';
 var s=document.getElementById('brand-sub');if(s)s.textContent='Clientes · recepção';});</script>
-<script src="recepcao-app.js?v=36fc0409"></script>
+<script src="recepcao-app.js?v=3b35512d"></script>
 </head>
 <body>
 <!-- Faixa de saude das automacoes: preenchida por renderSaude() a partir de
@@ -5549,7 +5549,10 @@ function renderStone(data){
   const flu = s.fluxo_caixa;
 
   // ============ SEÇÃO 1: STATUS RECONCILIAÇÃO ============
-  const risco_real = nc.orfaos_stone_v + nc.orfaos_trinks_v;
+  // Sem par de verdade: os "riscos" ja descontam o que caiu na XP e o que foi baixado a mao.
+  const sp = nc.riscos ? {tn: nc.riscos.risco_n||0, tv: nc.riscos.risco_v||0, sn: nc.riscos.controle_n||0, sv: nc.riscos.controle_v||0}
+    : {tn: nc.orfaos_trinks_n||0, tv: nc.orfaos_trinks_v||0, sn: nc.orfaos_stone_n||0, sv: nc.orfaos_stone_v||0};
+  const risco_real = sp.sv + sp.tv;
   const cor_topo = risco_real > 0 ? 'var(--crit)' : 'var(--good)';
   const status_ico = risco_real > 0 ? '🚨' : '✅';
   const status_txt = risco_real > 0 ? `${brl0(risco_real)} em risco real` : 'sem risco · reconciliação 100%';
@@ -5974,8 +5977,8 @@ function renderStone(data){
 
   // === HERO leigo-friendly · a mesma linguagem da aba Clientes ===
   const totalConciliado = nc.matches_consolidados || 0;
-  const orfaos_v = (nc.orfaos_stone_v||0) + (nc.orfaos_trinks_v||0);
-  const orfaos_n = (nc.orfaos_stone_n||0) + (nc.orfaos_trinks_n||0);
+  const orfaos_v = sp.sv + sp.tv;
+  const orfaos_n = sp.sn + sp.tn;
   const aReceber = nc.a_receber_d30 || 0;
   const ehSaudavel = orfaos_v < 100;
   const custoAntec = antec ? (antec.total.custo_antecipacao || 0) : 0;
@@ -6020,15 +6023,15 @@ function renderStone(data){
           <div style="font-size:22px;font-weight:800;color:var(--ink);margin:2px 0">${brl0(aReceber)}</div>
           <div style="font-size:11px;color:var(--ink-2)">recebível normal, no prazo da Stone</div>
         </div>
-        <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${(nc.orfaos_stone_n||0)>0?'var(--warn)':'var(--good)'}">
-          <div style="font-size:11px;color:${(nc.orfaos_stone_n||0)>0?'var(--warn)':'var(--good)'};font-weight:800;text-transform:uppercase">🟡 Órfãos Stone</div>
-          <div style="font-size:22px;font-weight:800;color:${(nc.orfaos_stone_n||0)>0?'var(--warn)':'var(--ink)'};margin:2px 0">${brl0(nc.orfaos_stone_v||0)}</div>
-          <div style="font-size:11px;color:var(--ink-2)">${nc.orfaos_stone_n||0} PIX Stone sem Trinks</div>
+        <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${(sp.sn)>0?'var(--warn)':'var(--good)'}">
+          <div style="font-size:11px;color:${(sp.sn)>0?'var(--warn)':'var(--good)'};font-weight:800;text-transform:uppercase">🟡 Órfãos Stone</div>
+          <div style="font-size:22px;font-weight:800;color:${(sp.sn)>0?'var(--warn)':'var(--ink)'};margin:2px 0">${brl0(sp.sv)}</div>
+          <div style="font-size:11px;color:var(--ink-2)">${sp.sn} PIX Stone sem Trinks</div>
         </div>
-        <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${(nc.orfaos_trinks_n||0)>0?'var(--crit)':'var(--good)'}">
-          <div style="font-size:11px;color:${(nc.orfaos_trinks_n||0)>0?'var(--crit)':'var(--good)'};font-weight:800;text-transform:uppercase">🔴 Órfãos Trinks</div>
-          <div style="font-size:22px;font-weight:800;color:${(nc.orfaos_trinks_n||0)>0?'var(--crit)':'var(--ink)'};margin:2px 0">${brl0(nc.orfaos_trinks_v||0)}</div>
-          <div style="font-size:11px;color:var(--ink-2)">${nc.orfaos_trinks_n||0} PIX Trinks sem Stone</div>
+        <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${(sp.tn)>0?'var(--crit)':'var(--good)'}">
+          <div style="font-size:11px;color:${(sp.tn)>0?'var(--crit)':'var(--good)'};font-weight:800;text-transform:uppercase">🔴 Órfãos Trinks</div>
+          <div style="font-size:22px;font-weight:800;color:${(sp.tn)>0?'var(--crit)':'var(--ink)'};margin:2px 0">${brl0(sp.tv)}</div>
+          <div style="font-size:11px;color:var(--ink-2)">${sp.tn} Pix/transf. Trinks sem Stone</div>
         </div>
       </div>
     </div>
@@ -6106,7 +6109,7 @@ function renderStone(data){
       ${peErro}
       <div class="cap">${rk.resumo}</div>
       ${pe ? (() => { const g = l => { const x = pe.itens.filter(i => i.lado===l); return [x.length, x.reduce((a,i)=>a+i.valor,0)]; }; const T = g('T'), S = g('S'), P = g('P'); const tl = (c, t, v, n, d) => `<div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${c}"><div style="font-size:11px;font-weight:800;color:${c}">${t}</div><div style="font-size:20px;font-weight:800">${v}</div><div style="font-size:11px;color:var(--ink-2)">${n}</div></div>`; return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">${tl('var(--crit)','🔴 TRINKS DIZ QUE RECEBEU · STONE NÃO MOSTRA',brl0(T[1]),T[0]+' linha(s): Pix, ou cartão sem venda na Stone')}${tl('var(--warn)','🟡 STONE MOSTRA · FALTA VENDA NO TRINKS',brl0(S[1]),S[0]+' linha(s): Pix e créditos de cartão')}${tl('var(--ink-3)','⚪ PAR PROVÁVEL A CONFIRMAR',brl0(P[1]),P[0]+' par(es): outra pessoa pagou ou outro dia')}${tl('var(--accent)','🔎 COM POSSÍVEL PAR SUGERIDO',String(pe.com_par_n),'linhas com par possível ao lado')}</div>`; })() : `      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">
-        <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--crit)"><div style="font-size:11px;font-weight:800;color:var(--crit)">🔴 RISCO · pode não ter entrado</div><div style="font-size:20px;font-weight:800">${brl0(rk.risco_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.risco_n} venda(s) PIX sem dinheiro na Stone</div></div>
+        <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--crit)"><div style="font-size:11px;font-weight:800;color:var(--crit)">🔴 RISCO · pode não ter entrado</div><div style="font-size:20px;font-weight:800">${brl0(rk.risco_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.risco_n} venda(s) em Pix ou transferência sem dinheiro na Stone</div></div>
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--warn)"><div style="font-size:11px;font-weight:800;color:var(--warn)">🟡 LANÇAR · dinheiro já na conta</div><div style="font-size:20px;font-weight:800">${brl0(rk.controle_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.controle_n} PIX sem venda no Trinks</div></div>
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--ink-3)"><div style="font-size:11px;font-weight:800;color:var(--ink-2)">⚪ CONFIRMAR · provável mesmo pagamento</div><div style="font-size:20px;font-weight:800">${brl0(rk.confirmar_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.confirmar_n} par(es): outra pessoa pagou ou outro dia</div></div>
       </div>`}
@@ -12179,7 +12182,7 @@ setInterval(()=>{if(!document.hidden) reloadAllTabs();}, 5*60*1000);
     var h=topo('Stone · onde está o dinheiro','O extrato da Stone vai até <span class="mau">'+dBR(nc.extrato_cobre_ate)+'</span>: '+R$(gap.vendas_trinks_apos_v)+' em vendas ainda sem conferência.',
       N(gap.vendas_trinks_apos_n)+' vendas do Trinks depois do último extrato ainda sem conferência. Isso não é dinheiro sumido — é extrato atrasado. Suba o CSV novo para conciliar.'+linhaStoneCartao(gap));
     h+='<div class="ab-nums">'+num('A receber no cartão',R$(nc.a_receber_d30),'já sem a taxa')+num('Reserva Stone',R$(rs.saldo_aplicado),'aplicado')+
-      (nc.riscos ? num('Risco · pode não ter entrado',R$(nc.riscos.risco_v),N(nc.riscos.risco_n)+' venda(s) Pix sem dinheiro',nc.riscos.risco_n?'mau':'')+num('Lançar no Trinks',R$(nc.riscos.controle_v),N(nc.riscos.controle_n)+' Pix sem venda · '+N(nc.riscos.confirmar_n)+' a confirmar','') : num('Pix na Stone sem venda',R$(nc.orfaos_stone_v),N(nc.orfaos_stone_n)+' pagamentos',nc.orfaos_stone_n?'mau':'')+num('Pix no Trinks sem entrada',R$(nc.orfaos_trinks_v),N(nc.orfaos_trinks_n)+' pagamentos',nc.orfaos_trinks_n?'mau':''))+'</div>';
+      (nc.riscos ? num('Risco · pode não ter entrado',R$(nc.riscos.risco_v),N(nc.riscos.risco_n)+' venda(s) Pix/transf. sem dinheiro',nc.riscos.risco_n?'mau':'')+num('Lançar no Trinks',R$(nc.riscos.controle_v),N(nc.riscos.controle_n)+' Pix sem venda · '+N(nc.riscos.confirmar_n)+' a confirmar','') : num('Pix na Stone sem venda',R$(nc.orfaos_stone_v),N(nc.orfaos_stone_n)+' pagamentos',nc.orfaos_stone_n?'mau':'')+num('Pix no Trinks sem entrada',R$(nc.orfaos_trinks_v),N(nc.orfaos_trinks_n)+' pagamentos',nc.orfaos_trinks_n?'mau':''))+'</div>';
     var it=[['Entradas Pix',fl.entradas_pix_liq],['Entradas cartão',fl.entradas_cartao_liq],['Transferências',fl.transf_stone],['Saídas (varredura)',fl.saidas_transacao],['Pix enviados',fl.pix_enviados_v]].filter(function(x){return x[1]!=null;});
     var mx=Math.max.apply(null,it.map(function(x){return x[1];}).concat([1]));
     var g='<div class="rs-rank">'+it.map(function(x,i){return '<div class="r"><span class="nm">'+x[0]+'</span><span class="vl">'+R$(x[1])+'</span><span class="br"><span style="width:'+(x[1]/mx*100).toFixed(1)+'%;background:'+(i<3?'var(--good)':'var(--ink-3)')+'"></span></span></div>';}).join('')+'</div>';

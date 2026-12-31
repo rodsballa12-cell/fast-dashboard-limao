@@ -1122,6 +1122,13 @@ def anexar_lado_a_lado(c, esc, spa):
                                  "base": " · ".join(dict.fromkeys(p.get("base", "") for p in pe)),
                                  "manual_erro": any(p.get("manual_erro") for p in pe),
                                  "manual_ausente": any(p.get("manual_ausente") for p in pe)}
+    # A frase do card e os alertas da aba Stone vinham prontos da Escova; refaz sobre a soma das lojas.
+    rk = ((c.get("stone") or {}).get("nao_conciliado") or {}).get("riscos")
+    if rk:
+        from insights import _insights_stone
+        from stone_processor import _totais_riscos
+        rk.update(_totais_riscos(rk["itens"], rk["recebido_xp_n"], rk["recebido_xp_v"], bool(rk.get("xp_cobre_ate"))))
+        c.setdefault("insights", {})["stone"] = _insights_stone(c["stone"])
     st = (esc.get("stone") or {})
     c["_frescor"] = {
         "escova_dashboard": esc.get("gerado_em"), "spa_dashboard": spa.get("gerado_em"),

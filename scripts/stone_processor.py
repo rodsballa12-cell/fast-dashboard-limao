@@ -42,6 +42,9 @@ def _agora_brt_naive() -> datetime:
     """Datetime naive representando 'agora' em BRT — pra comparar com CSV naive."""
     return datetime.now(BRT).replace(tzinfo=None)
 
+# A recepcao tambem lanca Pix como transferencia ou Doc/Ted. Fora daqui, a venda nem entrava na
+# conferencia: 11 vendas do Spa sem dinheiro localizado nao apareciam (31/12/2026).
+PIX_MEIOS = ("PIX", "Transferência entre Conta Corrente", "Doc/Ted")
 CARTAO_MEIOS = {"Mastercard", "Visa", "Elo Débito", "Maestro/Redeshop",
                 "Visa Electron", "American Express", "Elo Crédito", "Hipercard"}
 
@@ -80,12 +83,26 @@ def _matchear_pix(stone_pix_list, trinks_pix_list):
     usados_stone = set()
 
     # --- PASS 1: match 1:1 exato ---
-    for si, s in enumerate(stone_pix_list):
+    # Quem tem o mesmo nome casa primeiro. Sem isso, com varias vendas de R$ 99 no dia,
+    # sobrava como "risco" justamente quem tinha Pix no proprio nome (31/12/2026).
+    def _palavras(n):
+        return [w for w in _sem_acento(n).split() if len(w) >= 4]
+    nomes_t = [_palavras(t.get("cliente")) for t in trinks_pix_list]
+    nomes_s = [_palavras(s.get("origem")) for s in stone_pix_list]
+
+    def _nome_bate(si, i, rodada):
+        a, b = nomes_s[si], nomes_t[i]
+        if rodada == 0: return len(set(a) & set(b)) >= 2
+        if rodada == 1: return bool(a and b and a[0] == b[0])
+        return True
+    for rodada, si in [(r, k) for r in (0, 1, 2) for k in range(len(stone_pix_list))]:
+        if si in usados_stone: continue
+        s = stone_pix_list[si]
         ds = s["data"]; vs = s["valor"]
         best_i, best_diff = None, 1e9
         for i, t in enumerate(trinks_pix_list):
             if i in usados_trinks: continue
-            if t["data"] != ds: continue
+            if t["data"] != ds or not _nome_bate(si, i, rodada): continue
             diff = abs(t["valor"] - vs)
             if diff < best_diff and diff <= 0.5:
                 best_diff, best_i = diff, i
@@ -297,7 +314,8 @@ def _matchear_pix(stone_pix_list, trinks_pix_list):
          "data_hora": (trinks_pix_list[i].get("data_hora").isoformat(timespec="minutes")
                        if trinks_pix_list[i].get("data_hora") else None),
          "valor": trinks_pix_list[i]["valor"],
-         "cliente": trinks_pix_list[i]["cliente"]}
+         "cliente": trinks_pix_list[i]["cliente"],
+         "meio": trinks_pix_list[i].get("meio") or "PIX"}
         for i in range(len(trinks_pix_list)) if i not in usados_trinks
     ]
     return matches, orfaos_stone, orfaos_trinks
@@ -405,6 +423,27 @@ def _br(v):
 def _dm(iso):
     d = _d(iso)
     return d.strftime("%d/%m") if d else "?"
+
+
+def _totais_riscos(itens, xp_n, xp_v, tem_xp):
+    """Totais e frase do card. Roda de novo depois das baixas, para a frase nao somar item ja resolvido."""
+    def soma(nivel):
+        xs = [x for x in itens if x["nivel"] == nivel]
+        return len(xs), round(sum(x["valor"] for x in xs), 2)
+    n_r, v_r = soma("risco"); n_c, v_c = soma("controle"); n_p, v_p = soma("confirmar")
+    if n_r:
+        resumo = (f"{n_r} venda(s) marcada(s) como Pix ou transferência sem dinheiro na Stone ({_br(v_r)}): "
+                  "é o único risco de dinheiro que pode não ter entrado.")
+    elif n_c or n_p:
+        resumo = "Nenhum dinheiro faltando. O que sobra é lançamento a acertar ou par a confirmar."
+    else:
+        resumo = "Conciliação limpa: todo PIX do período tem par."
+    if xp_n:
+        resumo += f" {xp_n} venda(s) ({_br(xp_v)}) foram achadas na conta XP e não são risco."
+    if not tem_xp:
+        resumo += " A conta XP não entrou nesta conferência (rode o xp_pix_entradas.py no PC)."
+    return {"resumo": resumo, "risco_n": n_r, "risco_v": v_r, "controle_n": n_c, "controle_v": v_c,
+            "confirmar_n": n_p, "confirmar_v": v_p}
 
 
 def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
@@ -560,7 +599,7 @@ def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
             "nivel": "risco", "xp_nao_cobre": fora_xp, "valor": round(float(t["valor"]), 2), "data": t.get("data"),
             "trinks": t.get("cliente") or "?", "stone": None,
             "pergunta": (f"{t.get('cliente') or '?'}, {_br(t['valor'])} em {_dm(t.get('data'))}, "
-                         "marcado como PIX no Trinks: não achei o dinheiro na Stone"
+                         f"marcado como {t.get('meio') or 'PIX'} no Trinks: não achei o dinheiro na Stone"
                          + (" (a XP só foi conferida até " + _dm(xp_ate) + ")" if fora_xp
                             else (" nem na XP" if xp_itens else "")) +
                          ". Tem comprovante? Ou foi outra forma de pagamento?"),
@@ -581,37 +620,19 @@ def classificar_sobras(orfaos_stone, orfaos_trinks, xp=None):
     ordem = {"risco": 0, "controle": 1, "confirmar": 2}
     itens.sort(key=lambda x: (ordem[x["nivel"]], -x["valor"]))
 
-    def soma(nivel):
-        xs = [x for x in itens if x["nivel"] == nivel]
-        return len(xs), round(sum(x["valor"] for x in xs), 2)
-    n_r, v_r = soma("risco"); n_c, v_c = soma("controle"); n_p, v_p = soma("confirmar")
-    if n_r:
-        resumo = (f"{n_r} venda(s) marcada(s) como PIX sem dinheiro na Stone ({_br(v_r)}): "
-                  "é o único risco de dinheiro que pode não ter entrado.")
-    elif n_c or n_p:
-        resumo = "Nenhum dinheiro faltando. O que sobra é lançamento a acertar ou par a confirmar."
-    else:
-        resumo = "Conciliação limpa: todo PIX do período tem par."
     def _lista(xs):
         return [{"data": x.get("data"), "valor": round(float(x.get("valor") or 0), 2),
                  "origem": x.get("origem")} for x in xs]
     v_int = round(sum(float(x.get("valor") or 0) for x in internos), 2)
     v_emp = round(sum(float(x.get("valor") or 0) for x in empresas), 2)
     v_xp = round(sum(x["valor"] for x in recebidos_xp), 2)
-    if recebidos_xp:
-        resumo += f" {len(recebidos_xp)} venda(s) ({_br(v_xp)}) foram achadas na conta XP e não são risco."
-    if not xp_itens:
-        resumo += " A conta XP não entrou nesta conferência (rode o xp_pix_entradas.py no PC)."
     return {
-        "resumo": resumo,
+        **_totais_riscos(itens, len(recebidos_xp), v_xp, bool(xp_itens)),
         "interno_n": len(internos), "interno_v": v_int, "internos": _lista(internos)[:40],
         "empresa_n": len(empresas), "empresa_v": v_emp, "empresas": _lista(empresas)[:40],
         "recebido_xp_n": len(recebidos_xp), "recebido_xp_v": v_xp,
         "recebidos_xp": recebidos_xp[:60], "xp_cobre_ate": xp_ate,
-        "risco_n": n_r, "risco_v": v_r,
-        "controle_n": n_c, "controle_v": v_c,
-        "confirmar_n": n_p, "confirmar_v": v_p,
-        "itens": itens[:60],
+        "itens": itens,  # sem corte: os totais sao refeitos sobre esta lista depois das baixas
     }
 
 
@@ -709,7 +730,7 @@ def ler_em_aberto(arq: Path) -> dict:
     baixas = []  # respostas do Rodrigo a linhas que o painel gera sozinho (bate / resolvido / nao_bate)
     for b in d.get("baixas") or []:
         try:
-            ok = (b["tipo"] in ("bate", "resolvido", "nao_bate") and b["nivel"] in ("risco", "confirmar")
+            ok = (b["tipo"] in ("bate", "resolvido", "nao_bate") and b["nivel"] in ("risco", "controle", "confirmar")
                   and not isinstance(b["valor"], bool) and isinstance(b["valor"], (int, float)) and b["valor"] > 0
                   and bool(b["cliente"]) and bool(b["em"]) and len(b["data"]) == 10 and date.fromisoformat(b["data"]))
         except (KeyError, TypeError, ValueError):
@@ -804,8 +825,9 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
     dinheiro_trinks_all = []
     for t in transacoes_trinks:
         if not t.get("data") or not t.get("meio"): continue
-        if t["meio"] == "PIX":
-            pix_trinks_all.append({"data": t["data"], "valor": t["valor"],
+        if t["meio"] in PIX_MEIOS:
+            pix_trinks_all.append({"meio": t["meio"],
+                                   "data": t["data"], "valor": t["valor"],
                                    "cliente": t.get("cliente", ""),
                                    "data_hora": t.get("data_hora")})
         elif t["meio"] in CARTAO_MEIOS:
@@ -1331,7 +1353,11 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
     try:
         from stone_pendencias import montar, resumo
         manual = (em_aberto or {}).get("itens", [])
-        linhas_pend = montar(nao_conciliado["riscos"]["itens"], manual, (em_aberto or {}).get("baixas", []))
+        rk = nao_conciliado["riscos"]
+        linhas_pend = montar(rk["itens"], manual, (em_aberto or {}).get("baixas", []))
+        vivos = {r["id"] for r in linhas_pend}  # baixado sai tambem do total e da frase do card
+        rk["itens"] = [i for k, i in enumerate(rk["itens"]) if f"p{k}" in vivos]
+        rk.update(_totais_riscos(rk["itens"], rk["recebido_xp_n"], rk["recebido_xp_v"], bool(rk["xp_cobre_ate"])))
         pendencias = {"itens": linhas_pend, **resumo(linhas_pend),
                       "conferido_em": (em_aberto or {}).get("conferido_em"), "base": (em_aberto or {}).get("base", ""),
                       "manual_erro": bool(em_aberto and em_aberto.get("erro")),
@@ -1345,7 +1371,7 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
         limite = ultima_dt_stone
         for t in transacoes_trinks:
             if not t.get("data") or not t.get("meio"): continue
-            if t["meio"] not in (list(CARTAO_MEIOS) + ["PIX"]): continue
+            if t["meio"] not in (*CARTAO_MEIOS, *PIX_MEIOS): continue
             if id(t) in confirmadas: continue
             # usa datetime completo se disponível, senão fim do dia
             t_dt = t.get("data_hora") or _dt.combine(t["data"], _dt.max.time())
@@ -1355,7 +1381,7 @@ def processar_stone_csv(csv_path: Path, transacoes_trinks: list, hoje: date | No
                     "valor": _r(t["valor"]),
                     "meio": t["meio"],
                     "cliente": t.get("cliente", ""),
-                    "pagamento": "Pix" if t["meio"] == "PIX" else "Cartão",
+                    "pagamento": "Pix" if t["meio"] in PIX_MEIOS else "Cartão",
                     "profissional": t.get("profissional") or "NÃO VEJO",
                 })
 
