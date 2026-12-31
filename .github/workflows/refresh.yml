@@ -132,6 +132,12 @@ jobs:
           [ "$(TZ=America/Sao_Paulo date +%Y-%m)" = "2026-12" ] && economia=true
           idade_min=7200                              # 2h: ~8 rodadas por dia
           [ "$economia" = true ] && idade_min=12600   # 3h30: ~5 rodadas por dia
+          # So em 31/12/2026, das 13h em diante, disparo manual: 40 min (Rodrigo, 30/12),
+          # para as rodadas de 13h15, 15h, 16h e 18h15. O teto da cota abaixo continua.
+          if [ "$EVENTO" = "workflow_dispatch" ] && [ "$(TZ=America/Sao_Paulo date +%F)" = "2026-12-31" ] \
+             && [ "$(TZ=America/Sao_Paulo date +%-H)" -ge 13 ]; then
+            idade_min=2400
+          fi
           hora=$(TZ=America/Sao_Paulo date +%-H)
           if [ "$EVENTO" = "schedule" ] && [ "$hora" -ge 2 ] && [ "$hora" -lt 5 ]; then
             echo "skip=true" >> $GITHUB_OUTPUT
