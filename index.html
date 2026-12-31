@@ -5488,13 +5488,11 @@ function tabelaPendencias(pe){
   const linha = i => `<tr><td style="white-space:nowrap">${rot(i)}</td>${multi ? `<td>${h(i.loja)}</td>` : ''}<td style="white-space:nowrap">${dm(i.data)}${i.hora ? ' '+h(i.hora) : ''}</td><td style="white-space:nowrap">${brl(i.valor)}</td><td style="text-align:left">${h(i.cliente) || '—'}</td><td style="text-align:left;font-size:12px;line-height:1.45">${h(i.texto)}${i.nota ? `<br><small>${h(i.nota)}</small>` : ''}</td><td style="text-align:left">${par(i)}</td><td style="text-align:left;font-size:12px">${h(i.quem)}</td></tr>`;
   const tab = l => `<div style="overflow-x:auto"><table class="simple"><thead><tr><th>Situação</th>${multi ? '<th>Loja</th>' : ''}<th>Data</th><th>Valor</th><th style="text-align:left">Cliente</th><th style="text-align:left">O que falta</th><th style="text-align:left">Possível par</th><th style="text-align:left">Quem confere</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table></div>`;
   const ord = pe.itens.slice().sort((a,b) => ordem[a.nivel]-ordem[b.nivel] || b.valor-a.valor);
-  const corte = new Date(Date.now() - 30*864e5).toISOString().slice(0,10);
-  const rec = ord.filter(i => i.data >= corte), ant = ord.filter(i => i.data < corte);
+  const grupo = (l, t) => { const x = ord.filter(i => i.lado===l); return x.length ? `<div style="margin:14px 0 4px;font-size:13px;font-weight:800">${t} · ${x.length} linha(s) · ${brl(x.reduce((a,i)=>a+i.valor,0))}</div>${tab(x)}` : ''; };
   const dias = pe.conferido_em ? Math.floor((Date.now() - new Date(pe.conferido_em+'T12:00:00')) / 864e5) : null;
   const aviso = (pe.manual_ausente ? '<div class="cap" style="color:var(--crit)"><strong>A lista conferida à mão não foi encontrada</strong> (cofre fechado?): só aparece o que o painel classifica sozinho.</div>' : '') + (pe.manual_erro ? '<div class="cap" style="color:var(--crit)"><strong>A lista conferida à mão não carregou:</strong> as linhas dela não aparecem abaixo.</div>' : '') + (pe.conferido_em ? `<div class="cap">Parte desta lista foi conferida à mão em ${dm(pe.conferido_em)} (${h(pe.base)}).${dias >= 3 ? ` <strong style="color:var(--crit)">Conferência de ${dias} dias atrás: pode já ter mudado.</strong>` : ''}</div>` : '');
   const perguntas = ord.filter(i => /^Recepção/.test(i.quem) && i.nivel!=='confirmar').map((i,k) => `${k+1}. ${i.texto}`).join('\n');
-  return aviso + (rec.length ? tab(rec) : '<div class="cap">Nada com menos de 30 dias em aberto.</div>') +
-    (ant.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">Mais de 30 dias (${ant.length} linhas, ${brl(ant.reduce((s,i)=>s+i.valor,0))})</summary>${tab(ant)}</details>` : '') +
+  return aviso + (grupo('T','🔴 Trinks diz que recebeu, Stone não mostra') + grupo('S','🟡 Stone mostra, falta venda no Trinks') + grupo('P','⚪ Par provável a confirmar') + grupo('?','❔ Sem classificação') || '<div class="cap">Nada em aberto.</div>') +
     (perguntas ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">📋 Copiar as perguntas para a recepção</summary><textarea readonly style="width:100%;min-height:140px;margin-top:8px;font-size:12px;font-family:inherit">${perguntas.replace(/</g,'&lt;')}</textarea></details>` : '');
 }
 
@@ -5553,8 +5551,12 @@ function renderStone(data){
   const flu = s.fluxo_caixa;
 
   // ============ SEÇÃO 1: STATUS RECONCILIAÇÃO ============
-  // Sem par de verdade: os "riscos" ja descontam o que caiu na XP e o que foi baixado a mao.
-  const sp = nc.riscos ? {tn: nc.riscos.risco_n||0, tv: nc.riscos.risco_v||0, sn: nc.riscos.controle_n||0, sv: nc.riscos.controle_v||0}
+  // Sem par de verdade. Topo, quadros, frase e tabela saem da MESMA lista (pendencias: Pix + cartao);
+  // sem ela, dos "riscos" (so Pix, ja sem o que caiu na XP e o que foi baixado a mao).
+  const pe = gap && gap.pendencias && !gap.pendencias.erro ? gap.pendencias : null;
+  const peSoma = f => { const x = pe.itens.filter(f); return [x.length, x.reduce((a,i)=>a+i.valor,0)]; };
+  const sp = pe ? (([tn,tv],[sn,sv]) => ({tn,tv,sn,sv}))(peSoma(i=>i.lado==='T'), peSoma(i=>i.lado==='S'))
+    : nc.riscos ? {tn: nc.riscos.risco_n||0, tv: nc.riscos.risco_v||0, sn: nc.riscos.controle_n||0, sv: nc.riscos.controle_v||0}
     : {tn: nc.orfaos_trinks_n||0, tv: nc.orfaos_trinks_v||0, sn: nc.orfaos_stone_n||0, sv: nc.orfaos_stone_v||0};
   const risco_real = sp.sv + sp.tv;
   const cor_topo = risco_real > 0 ? 'var(--crit)' : 'var(--good)';
@@ -6030,12 +6032,12 @@ function renderStone(data){
         <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${(sp.sn)>0?'var(--warn)':'var(--good)'}">
           <div style="font-size:11px;color:${(sp.sn)>0?'var(--warn)':'var(--good)'};font-weight:800;text-transform:uppercase">🟡 Órfãos Stone</div>
           <div style="font-size:22px;font-weight:800;color:${(sp.sn)>0?'var(--warn)':'var(--ink)'};margin:2px 0">${brl0(sp.sv)}</div>
-          <div style="font-size:11px;color:var(--ink-2)">${sp.sn} PIX Stone sem Trinks</div>
+          <div style="font-size:11px;color:var(--ink-2)">${sp.sn} entrada(s) na Stone sem venda no Trinks</div>
         </div>
         <div style="padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${(sp.tn)>0?'var(--crit)':'var(--good)'}">
           <div style="font-size:11px;color:${(sp.tn)>0?'var(--crit)':'var(--good)'};font-weight:800;text-transform:uppercase">🔴 Órfãos Trinks</div>
           <div style="font-size:22px;font-weight:800;color:${(sp.tn)>0?'var(--crit)':'var(--ink)'};margin:2px 0">${brl0(sp.tv)}</div>
-          <div style="font-size:11px;color:var(--ink-2)">${sp.tn} Pix/transf. Trinks sem Stone</div>
+          <div style="font-size:11px;color:var(--ink-2)">${sp.tn} venda(s) no Trinks sem dinheiro na Stone</div>
         </div>
       </div>
     </div>
@@ -6101,7 +6103,6 @@ function renderStone(data){
   // agora junta esses pares como "confirmar" e separa risco de controle.
   let bloco_explicacoes = '';
   const rk = nc.riscos;
-  const pe = gap && gap.pendencias && !gap.pendencias.erro ? gap.pendencias : null;
   const peErro = gap && gap.pendencias && gap.pendencias.erro ? `<div class="cap" style="color:var(--crit)"><strong>A lista única não carregou${gap.pendencias.lojas && gap.pendencias.lojas.length ? ' em: '+gap.pendencias.lojas.join(', ') : ''}:</strong> abaixo só o que o painel classifica sozinho; a lista conferida à mão não aparece.</div>` : '';
   if(rk && rk.itens){
     const cor = rk.risco_n ? 'var(--crit)' : (rk.controle_n ? 'var(--warn)' : 'var(--good)');
@@ -6111,8 +6112,8 @@ function renderStone(data){
     bloco_explicacoes = `<div class="card" style="border-left:4px solid ${cor}">
       <h2>🎯 O que pede explicação <span class="hi">conciliação Stone × Trinks · até ${fmtDate(nc.extrato_cobre_ate||'')}</span></h2>
       ${peErro}
-      <div class="cap">${rk.resumo}</div>
-      ${pe ? (() => { const g = l => { const x = pe.itens.filter(i => i.lado===l); return [x.length, x.reduce((a,i)=>a+i.valor,0)]; }; const T = g('T'), S = g('S'), P = g('P'); const tl = (c, t, v, n, d) => `<div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${c}"><div style="font-size:11px;font-weight:800;color:${c}">${t}</div><div style="font-size:20px;font-weight:800">${v}</div><div style="font-size:11px;color:var(--ink-2)">${n}</div></div>`; return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">${tl('var(--crit)','🔴 TRINKS DIZ QUE RECEBEU · STONE NÃO MOSTRA',brl0(T[1]),T[0]+' linha(s): Pix, ou cartão sem venda na Stone')}${tl('var(--warn)','🟡 STONE MOSTRA · FALTA VENDA NO TRINKS',brl0(S[1]),S[0]+' linha(s): Pix e créditos de cartão')}${tl('var(--ink-3)','⚪ PAR PROVÁVEL A CONFIRMAR',brl0(P[1]),P[0]+' par(es): outra pessoa pagou ou outro dia')}${tl('var(--accent)','🔎 COM POSSÍVEL PAR SUGERIDO',String(pe.com_par_n),'linhas com par possível ao lado')}</div>`; })() : `      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">
+      ${pe ? '' : `<div class="cap">${rk.resumo}</div>`}
+      ${pe ? (() => { const P = peSoma(i => i.lado==='P'); const q = l => { const a = peSoma(i => i.lado===l && i.via==='pix'), b = peSoma(i => i.lado===l && i.via!=='pix'); return [a[0] ? `${a[0]} em Pix ou transferência (${brl(a[1])})` : '', b[0] ? `${b[0]} em cartão (${brl(b[1])})` : ''].filter(Boolean).join(' + ') || 'nenhuma linha'; }; const T = [sp.tn, sp.tv], S = [sp.sn, sp.sv]; const tl = (c, t, v, n, d) => `<div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid ${c}"><div style="font-size:11px;font-weight:800;color:${c}">${t}</div><div style="font-size:20px;font-weight:800">${v}</div><div style="font-size:11px;color:var(--ink-2)">${n}</div></div>`; return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">${tl('var(--crit)','🔴 TRINKS DIZ QUE RECEBEU · STONE NÃO MOSTRA',brl(T[1]),q('T'))}${tl('var(--warn)','🟡 STONE MOSTRA · FALTA VENDA NO TRINKS',brl(S[1]),q('S'))}${tl('var(--ink-3)','⚪ PAR PROVÁVEL A CONFIRMAR',brl(P[1]),P[0]+' par(es): outra pessoa pagou ou outro dia')}${tl('var(--accent)','🔎 COM POSSÍVEL PAR SUGERIDO',String(pe.com_par_n),'linhas com par possível ao lado')}</div>`; })() : `      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0">
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--crit)"><div style="font-size:11px;font-weight:800;color:var(--crit)">🔴 RISCO · pode não ter entrado</div><div style="font-size:20px;font-weight:800">${brl0(rk.risco_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.risco_n} venda(s) em Pix ou transferência sem dinheiro na Stone</div></div>
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--warn)"><div style="font-size:11px;font-weight:800;color:var(--warn)">🟡 LANÇAR · dinheiro já na conta</div><div style="font-size:20px;font-weight:800">${brl0(rk.controle_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.controle_n} PIX sem venda no Trinks</div></div>
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--ink-3)"><div style="font-size:11px;font-weight:800;color:var(--ink-2)">⚪ CONFIRMAR · provável mesmo pagamento</div><div style="font-size:20px;font-weight:800">${brl0(rk.confirmar_v)}</div><div style="font-size:11px;color:var(--ink-2)">${rk.confirmar_n} par(es): outra pessoa pagou ou outro dia</div></div>
@@ -6122,7 +6123,7 @@ function renderStone(data){
       <div class="cap" style="margin-bottom:6px"><strong>Não é risco e não está aqui:</strong> cartão a receber no prazo (${brl0(nc.a_receber_d30||0)}) e PIX posteriores ao extrato (${brl0(nc.orfaos_fora_extrato_v||0)}), que somem quando o extrato novo entrar.</div>
       ${pe ? tabelaPendencias(pe) : (rk.itens.length ? `<div style="overflow-x:auto"><table class="simple"><thead><tr><th>Tipo</th><th>Valor</th><th style="text-align:left">Pergunta para a recepção</th></tr></thead><tbody>${linhas}</tbody></table></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:600">📋 Copiar as perguntas para mandar à Carollina</summary><textarea readonly style="width:100%;min-height:140px;margin-top:8px;font-size:12px;font-family:inherit">${perguntas.replace(/</g,'&lt;')}</textarea></details>` : '')}
-      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--ink-2)">🔬 Ver as listas brutas (antes da classificação)</summary>${bloco_orf_stone}${bloco_orf_trinks}</details>
+      ${pe ? '' : `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--ink-2)">🔬 Ver as listas brutas (antes da classificação)</summary>${bloco_orf_stone}${bloco_orf_trinks}</details>`}
     </div>`;
   }
   const bloco_orf = bloco_explicacoes || (bloco_orf_stone + bloco_orf_trinks);
