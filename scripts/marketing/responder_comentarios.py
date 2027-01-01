@@ -42,7 +42,7 @@ LOJA = {
     'ESCOVA': dict(nome='Fast Escova', end='Av. Dep. Emílio Carlos, 358, no Limão'),
     'SPA': dict(nome='Fast Spa', end='Av. Dep. Emílio Carlos, 362, no Limão'),
 }
-HORARIO = 'de segunda a sábado das 8h às 20h, domingo e feriado das 9h às 15h'
+HORARIO = 'de segunda a quarta das 9h às 20h, de quinta a sábado das 8h às 20h, domingo e feriado das 9h às 15h'
 MODELOS = {
     # Tom de 11/12/2026 (Rodrigo): conversa de recepcionista no celular, sem emoji, sem assinatura forçada,
     # só o que a cliente pediu. Pools maiores: com 4 modelos a mesma frase voltava a cada 4 respostas.
