@@ -7269,10 +7269,10 @@ function renderFinanceiro(){
         </div>
       </div>
       ${diverAlerta ? `<div style="margin-top:10px;padding:8px 10px;background:${divergenciaExcel>0?'var(--good-soft)':'var(--warn-soft)'};border-radius:6px;font-size:11.5px">
-        <strong>${divergenciaExcel > 0 ? '🔼' : '🔽'} Projeção painel ${divergenciaExcel > 0 ? 'ACIMA' : 'ABAIXO'} da meta franquia em ${Math.abs(divergenciaExcel*100).toFixed(0)}%</strong> (${brl0(proj_painel_mes)} vs ${brl0(proj_do_excel)}). ${divergenciaExcel > 0 ? 'Ritmo real está superando a meta — resultado melhor que o planejado.' : 'Ritmo real abaixo da meta — resultado abaixo do planejado se o padrão continuar.'}</div>` : ''}
+        <strong>${divergenciaExcel > 0 ? '🔼' : '🔽'} Projeção painel ${divergenciaExcel > 0 ? 'ACIMA' : 'ABAIXO'} da meta em ${Math.abs(divergenciaExcel*100).toFixed(0)}%</strong> (${brl0(proj_painel_mes)} vs ${brl0(proj_do_excel)}). ${divergenciaExcel > 0 ? 'Ritmo real está superando a meta — resultado melhor que o planejado.' : 'Ritmo real abaixo da meta — resultado abaixo do planejado se o padrão continuar.'}</div>` : ''}
     </div>
     <div class="insight" style="margin-top:12px">
-      <strong>Como ler:</strong> <em>Realizado</em> = Trinks ao vivo. <em>Projeção painel</em> = extrapola o ritmo pelos dias que faltam, respeitando peso de cada dia da semana — é o cenário mais provável de fechar. <em>Meta franquia</em> = o número da planilha (meta mensal da franqueadora, mesma estrutura em todas as unidades).
+      <strong>Como ler:</strong> <em>Realizado</em> = Trinks ao vivo. <em>Projeção painel</em> = extrapola o ritmo pelos dias que faltam, respeitando peso de cada dia da semana — é o cenário mais provável de fechar. <em>Meta</em> = o número da planilha (meta mensal da loja, mesma estrutura em todas as unidades).
     </div>
   </div>`;
 
@@ -7397,7 +7397,8 @@ function renderFinanceiro(){
   const anoMargemProj = anoReceitaPainel > 0 ? (anoResProj/anoReceitaPainel*100) : 0;
   const anoMargemMetaFranquia = receitaBrutaExcelAno > 0 ? (anoResMetaFranquia/receitaBrutaExcelAno*100) : 0;
   const corResProj = anoResProj >= 0 ? 'var(--good)' : 'var(--crit)';
-  const ritmoMensal = proj_final;
+  // venda media por mes na mesma projecao do ano (sem venda no mes, proj_final cai na meta do Excel)
+  const ritmoMensal = (tAnoM.projecao && _mesesFutFin.length) ? Math.max(anoProj - _recPass, 0) / _mesesFutFin.length : proj_final;
   const _deltaCenarios = anoResProj - anoResMetaFranquia;
 
   let direcFin;
@@ -7409,7 +7410,7 @@ function renderFinanceiro(){
   // mes corrente entra pela projecao do painel; o Excel guarda nele a meta
   const resUltTresFin = _ultTresFin.reduce((s, [k, m]) => s + (k < mesAtualISO ? (m.res_real||0) : resPainelMes(m)), 0);
   if(ratioProjVsMetaMes > 1.05 && anoResProj > anoResMetaFranquia){
-    direcFin = `<strong class="up">🚀 Ritmo real está ${((ratioProjVsMetaMes-1)*100).toFixed(0)}% ACIMA da meta franquia.</strong> No cenário painel (ritmo atual continua), o ano fecha em <strong class="${anoResProj>=0?'up':'dn'}">${brl0(anoResProj)}</strong> contra <strong>${brl0(anoResMetaFranquia)}</strong> do cenário meta — <strong class="up">${_deltaCenarios>=0?'+':''}${brl0(_deltaCenarios)}</strong> adicional. Faturamento painel ano: ${brl0(anoReceitaPainel)}. ${anoResProj < 0 ? (_dataInaugFmt.startsWith(String(anoAtualHero)) ? 'Ainda negativo porque os meses de abertura (jul-ago Escova, set SPA) carregam prejuízo pesado.' : 'Ainda negativo: o custo fixo do ano é maior que a margem nesse ritmo.') : 'A loja supera o cenário projetado pela franquia.'}`;
+    direcFin = `<strong class="up">🚀 Ritmo real está ${((ratioProjVsMetaMes-1)*100).toFixed(0)}% ACIMA da meta.</strong> No cenário painel (ritmo atual continua), o ano fecha em <strong class="${anoResProj>=0?'up':'dn'}">${brl0(anoResProj)}</strong> contra <strong>${brl0(anoResMetaFranquia)}</strong> do cenário meta — <strong class="up">${_deltaCenarios>=0?'+':''}${brl0(_deltaCenarios)}</strong> adicional. Faturamento painel ano: ${brl0(anoReceitaPainel)}. ${anoResProj < 0 ? (_dataInaugFmt.startsWith(String(anoAtualHero)) ? 'Ainda negativo porque os meses de abertura (jul-ago Escova, set SPA) carregam prejuízo pesado.' : 'Ainda negativo: o custo fixo do ano é maior que a margem nesse ritmo.') : 'A loja supera o cenário projetado pela franquia.'}`;
   } else if(anoResProj < 0 && resUltTresFin >= 0 && _dataInaugFmt.startsWith(String(anoAtualHero))){
     direcFin = `<strong>Ano fecha no vermelho (${brl0(anoResProj)}) porque carrega o prejuízo dos meses de abertura</strong> — custo fixo cheio com a venda ainda no começo. <strong class="up">Os últimos 3 meses já somam ${brl0(resUltTresFin)}</strong>, a tendência é positiva. O prejuízo acumulado é esperado em qualquer loja no 1º semestre pós-abertura.`;
   } else if(anoResProj < 0){
@@ -7488,7 +7489,7 @@ function renderFinanceiro(){
         linhas: [
           { label: `Resultado até hoje`, valor: `<span style="color:${res_realizado_mes>=0?'var(--good)':'var(--crit)'}">${brl0(res_realizado_mes)}</span>` },
           { label: `% atingimento meta`, valor: `<span style="color:${mesAtPct>=100?'var(--good)':mesAtPct>=80?'var(--warn)':'var(--crit)'}">${mesAtPct.toFixed(0)}%</span>` },
-          ...(proj_do_excel ? [{ label: `Meta franquia (mês)`, valor: `${brl0(proj_do_excel)} <span style="color:var(--ink-3);font-size:10px">(Excel · meta mensal)</span>` }] : []),
+          ...(proj_do_excel ? [{ label: `Meta do mês (Excel)`, valor: `${brl0(proj_do_excel)} <span style="color:var(--ink-3);font-size:10px">(Excel · meta mensal)</span>` }] : []),
         ],
       })}
       ${(() => {
@@ -7574,7 +7575,7 @@ function renderFinanceiro(){
           linhas: [
             { label: `Cenário meta (Excel) · res`, valor: `<span style="color:${anoResMetaFranquia>=0?'var(--good)':'var(--crit)'}">${brl0(anoResMetaFranquia)}</span> <span style="color:var(--ink-3);font-size:10px">(${anoMargemMetaFranquia.toFixed(1)}% margem)</span>` },
             { label: `Cenário painel · ganho vs meta`, valor: `<span style="color:${_deltaCenarios>=0?'var(--good)':'var(--crit)'}">${_deltaCenarios>=0?'+':''}${brl0(_deltaCenarios)}</span> <span style="color:var(--ink-3);font-size:10px">(ritmo ${(ratioProjVsMetaMes*100).toFixed(0)}% da meta)</span>` },
-            { label: `Meta franqueadora anual`, valor: `${brl0(anoMeta)} <span style="color:${anoProjPct>=100?'var(--good)':anoProjPct>=80?'var(--warn)':'var(--crit)'}">(${anoProjPct.toFixed(0)}%)</span>` },
+            { label: `Meta anual`, valor: `${brl0(anoMeta)} <span style="color:${anoProjPct>=100?'var(--good)':anoProjPct>=80?'var(--warn)':'var(--crit)'}">(${anoProjPct.toFixed(0)}%)</span>` },
             { label: `Custo fixo (${meses_operados_ano.toFixed(1)}m)`, valor: brl0(custoFixoAno) },
             ...(_ultTres.length ? [{ label: `Resultado dos últimos 3 meses (atual projetado)`, valor: `<span style="color:${resUltTres>=0?'var(--good)':'var(--crit)'}">${brl0(resUltTres)}</span> <span style="color:var(--ink-3);font-size:10px">(${margemUltTres.toFixed(1)}% margem)</span>` }] : []),
           ],
@@ -7756,7 +7757,7 @@ function renderFinanceiro(){
   const _mostraReconc = Math.abs(_deltaProjExcel) > 100 && REC_EXCEL_MES > 0;
   const reconciliacao = _mostraReconc ? `
     <div style="margin-top:8px;padding:8px 10px;background:var(--surface-2);border-radius:6px;font-size:11.5px;color:var(--ink-2);border-left:3px solid ${_deltaProjExcel > 0 ? 'var(--good)' : 'var(--warn)'}">
-      <strong>Projetado aqui = projeção painel (${brl0(REC_PROJ)})</strong>, mesmo número dos cards acima. É o cenário mais provável se o ritmo atual continuar. A meta da franquia pra este mês é <strong>${brl0(REC_EXCEL_MES)}</strong> — delta <strong style="color:${_deltaProjExcel > 0 ? 'var(--good)' : 'var(--warn)'}">${_deltaProjExcel > 0 ? '+' : ''}${brl0(_deltaProjExcel)}</strong>. Custos variáveis escalam com a projeção; fixos ficam no valor da planilha.
+      <strong>Projetado aqui = projeção painel (${brl0(REC_PROJ)})</strong>, mesmo número dos cards acima. É o cenário mais provável se o ritmo atual continuar. A meta deste mês é <strong>${brl0(REC_EXCEL_MES)}</strong> — delta <strong style="color:${_deltaProjExcel > 0 ? 'var(--good)' : 'var(--warn)'}">${_deltaProjExcel > 0 ? '+' : ''}${brl0(_deltaProjExcel)}</strong>. Custos variáveis escalam com a projeção; fixos ficam no valor da planilha.
     </div>` : '';
   if(FIN.dre_mes_corrente && FIN.dre_mes_corrente.linhas) h+=cardDreMes(FIN.dre_mes_corrente, dias_corridos, DIAS_MES);
   else h+=`<div class="card"><h2>📊 DRE de ${dreMesNome} — em curso</h2>
