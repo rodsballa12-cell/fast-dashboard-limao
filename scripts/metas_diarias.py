@@ -64,13 +64,17 @@ def receita_diaria(unit):
 
 
 class Calendario:
-    def __init__(self, cfg):
+    def __init__(self, cfg, unit=None):
+        # dia em que a loja nao abriu: nao recebe meta nem ensina "venda zero" ao modelo
+        self.fechados = {date.fromisoformat(s) for s in ((cfg["unidades"].get(unit) or {}).get("dias_fechados") or [])}
         self.fer = {date.fromisoformat(s) for s in (cfg.get("feriados_6h") or {}).get("datas", [])}
         d = cfg.get("data_inicio_domingo")
         self.dom_ini = date.fromisoformat(d) if d else None
         self._du = {}
 
     def opera(self, d):
+        if d in self.fechados:
+            return False
         return not (d.weekday() == 6 and (self.dom_ini is None or d < self.dom_ini)) or d in self.fer
 
     def dia_util(self, d, n):
@@ -173,7 +177,7 @@ def erro(pred, real):
 
 # ------------------------------------------------------------------ programa
 def programar(cfg, unit, ym):
-    cal = Calendario(cfg)
+    cal = Calendario(cfg, unit)
     ucfg = cfg["unidades"][unit]
     y, m = map(int, ym.split("-"))
     ini_alvo = date(y, m, 1)

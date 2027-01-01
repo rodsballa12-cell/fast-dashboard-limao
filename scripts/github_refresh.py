@@ -206,6 +206,8 @@ def horas_no_dia(d: date) -> float:
     """Jornada em horas para a data d. Feriados listados = HORAS_FERIADO (6h);
     caso contrario, HORAS_POR_DOW[weekday]. Domingo antes de DATA_INICIO_DOM = 0.
     Dias antes de DATA_INAUGURACAO da unidade tambem = 0."""
+    if d in DIAS_FECHADOS:
+        return 0
     if DATA_INAUGURACAO and d < DATA_INAUGURACAO:
         return 0.0
     if d in FERIADOS_6H:
@@ -2988,6 +2990,7 @@ def main():
     # da meta cheia, mesmo que a loja so opere alguns deles no mes inaugural.
     def _horas_dow_feriado(d):
         """Horas de operacao ignorando DATA_INAUGURACAO (so DOW + feriado + dom)."""
+        if d in DIAS_FECHADOS: return 0.0
         if d in FERIADOS_6H: return HORAS_FERIADO
         if d.weekday() == 6 and (DATA_INICIO_DOM is None or d < DATA_INICIO_DOM): return 0.0
         return HORAS_POR_DOW[d.weekday()]
@@ -3019,7 +3022,9 @@ def main():
     _md_vals = {}
     for _k, _v in _md_cfg.items():
         if _k.startswith("_"): continue
-        try: _md_vals[date.fromisoformat(_k)] = float(_v)
+        try:
+            _dia = date.fromisoformat(_k)
+            _md_vals[_dia] = 0.0 if _dia in DIAS_FECHADOS else float(_v)
         except (TypeError, ValueError): pass
     if _md_vals:
         _md_fat = META_MENSAL / (sum(_md_vals.values()) or 1.0)
@@ -3267,24 +3272,27 @@ def main():
     # meta corrida do ano tambem nao serve, porque julho tem meta cheia de
     # R$ 60.000 contra R$ 6.577 realizados em 9 dias de loja.
     #
-    # A unica leitura honesta e: o que ja esta no caixa, mais o que falta de
-    # meta no ano multiplicado pelo ritmo do MES CORRENTE (o unico periodo que
-    # descreve a loja de hoje).
+    # A unica leitura honesta e: o que ja esta no caixa, mais o resto do ano no
+    # nivel de venda do MES CORRENTE (o unico periodo que descreve a loja de hoje).
     meta_ano_corrida = round(
         sum(_meta_mes_do_ano(hoje.year, m) for m in range(1, hoje.month))
         + meta_mes_corrida, 2)
     _ratio_mes = ((a_mensal["kpis"]["caixa"] / meta_mes_corrida)
                   if meta_mes_corrida > 0 else None)
     _rotulo_ano = "ritmo_do_mes_corrente"
-    # 1a semana de janeiro: um dia de venda esticado por 365 dava projecao de
-    # milhoes. Ate o dia 7 vale o ritmo de dezembro (caixa / meta do mes).
-    _dez = meses.get(f"{hoje.year - 1}-12") or {}
-    if hoje.month == 1 and hoje.day <= 7 and _dez.get("caixa") and _dez.get("meta"):
-        _ratio_mes = _dez["caixa"] / _dez["meta"]
+    # 1a semana do mes: um dia de venda (ou nenhum) esticado pelo resto do ano dava
+    # projecao de milhoes ou zero. Ate o dia 7 vale o nivel de venda do mes anterior.
+    _ant_mes = meses.get((ini_mes - timedelta(days=1)).strftime("%Y-%m")) or {}
+    if hoje.day <= 7 and _ant_mes.get("caixa") and META_MENSAL > 0:
+        _ratio_mes = _ant_mes["caixa"] / META_MENSAL
         _rotulo_ano = "ritmo_do_mes_anterior"
     _proj_ano = (a_anual["kpis"]["caixa"]
-                 + max(meta_ano_valor - meta_ano_corrida, 0) * _ratio_mes
-                 ) if _ratio_mes else None
+                 # Nivel de venda de hoje mantido ate dezembro. Ate 01/01/2027
+                 # multiplicava a meta que falta: com meta que sobe todo mes, a
+                 # projecao "crescia" junto com a meta, sem venda nenhuma.
+                 + (max(META_MENSAL - meta_mes_corrida, 0)
+                    + META_MENSAL * (12 - hoje.month)) * _ratio_mes
+                 ) if _ratio_mes is not None else None
     # Loja com menos de 60 dias nao tem ritmo, tem estreia: o Spa projetava
     # 111,1% do ano a partir de 14 dias que incluiam pacote de inauguracao.
     _nova = bool(_data_inaug and (hoje - _data_inaug).days < 60)
