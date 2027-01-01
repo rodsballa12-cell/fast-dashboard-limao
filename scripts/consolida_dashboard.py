@@ -68,7 +68,11 @@ def _ocupacao(esc_kpis, spa_kpis, cadeiras_esc, cadeiras_spa):
         if horas and pct is not None:
             cap += cad * horas
             ocup += cad * horas * pct / 100
-    return round(ocup / cap * 100, 1) if cap else None
+    if cap:
+        return round(ocup / cap * 100, 1)
+    # Periodo sem hora aberta ainda (1o dia do mes/ano): as lojas dizem 0, nao "sumiu".
+    lidos = [(k or {}).get("utilizacao_agregada_pct") for k in (esc_kpis, spa_kpis)]
+    return 0.0 if any(p is not None for p in lidos) else None
 
 
 def _n_cadeiras(d):
@@ -775,8 +779,9 @@ def corrigir_consolidado(c, esc, spa):
     saz = copy.deepcopy(esc_saz)
     esc_pw = esc_saz.get("peso_dow") or {}
     spa_pw = spa_saz.get("peso_dow") or {}
-    rec_esc = ((esc.get("abas", {}).get("anual", {}) or {}).get("kpis") or {}).get("caixa") or 0
-    rec_spa = ((spa.get("abas", {}).get("anual", {}) or {}).get("kpis") or {}).get("caixa") or 0
+    # receita desde a abertura, a mesma base do peso_dow (em janeiro a do ano e de poucos dias)
+    rec_esc, rec_spa = (sum(m.get("caixa") or 0 for m in (((d.get("abas") or {}).get("anual") or {}).get("meses") or {}).values())
+                        for d in (esc, spa))
     tot_rec = rec_esc + rec_spa
     if tot_rec > 0 and spa_pw:
         peso_pond = {}
@@ -785,7 +790,7 @@ def corrigir_consolidado(c, esc, spa):
             peso_pond[n] = round((pe * rec_esc + ps * rec_spa) / tot_rec, 2)
         saz["peso_dow"] = peso_pond
         saz["_peso_dow_origem"] = (
-            f"ponderado por receita anual: Escova R$ {rec_esc:,.0f} ({rec_esc/tot_rec*100:.1f}%) + "
+            f"ponderado por receita desde a abertura: Escova R$ {rec_esc:,.0f} ({rec_esc/tot_rec*100:.1f}%) + "
             f"SPA R$ {rec_spa:,.0f} ({rec_spa/tot_rec*100:.1f}%). Antes era copia da Escova."
         )
     mp = {}

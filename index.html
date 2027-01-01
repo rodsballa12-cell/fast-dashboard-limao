@@ -1698,6 +1698,7 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
   const projMetodoTxt = ({
     'meta_por_data': '(meta do dia)',
     'ritmo_do_mes_corrente': '(ritmo do mês)',
+    'ritmo_do_mes_anterior': '(ritmo de dezembro)',
     'ponderado': '(por dia da semana)',
   })[meta.projecao_metodo] || '(linear)';
   // "Projeção %" e "% do ritmo" sao a MESMA divisao quando a projecao e so o
@@ -2265,7 +2266,7 @@ function _detectarRecordes(data, periodo){
   }
   else if(periodo === 'mensal' || periodo === 'anual'){
     // abas.anual.meses = o mes oficial (conferido com o relatorio do Trinks)
-    // e so traz o ano corrente; os anos fechados saem da soma dos dias.
+    // desde a abertura; mes que faltar sai da soma dos dias.
     const oficiais = (((data.abas||{}).anual)||{}).meses || {}, porMes = {};
     lista(H.caixa_dia, v => v).forEach(x => { const m = x.k.slice(0,7); if(m.slice(0,4) < hoje.slice(0,4)) porMes[m] = (porMes[m]||0) + x.v; });
     Object.keys(oficiais).forEach(m => porMes[m] = oficiais[m].caixa);
@@ -4138,12 +4139,12 @@ function renderClientesSnapshot(container_id, snap, ltv, nvr, churn){
   }
 
   el.innerHTML = `<div class="card">
-    <h2>📊 Base de clientes · ano ${new Date().getFullYear()} <span style="font-weight:400;font-size:12px;color:var(--ink-3)">(acumulado)</span></h2>
-    <div class="cap">Do maior número pra ação imediata — quem você tem no ano, quem voltou nos últimos 30d, quem precisa da sua atenção HOJE.</div>
+    <h2>📊 Base de clientes · desde a abertura <span style="font-weight:400;font-size:12px;color:var(--ink-3)">(acumulado)</span></h2>
+    <div class="cap">Do maior número pra ação imediata — quem você tem na base, quem voltou nos últimos 30d, quem precisa da sua atenção HOJE.</div>
 
     <!-- HERO: base total + divisão fiéis vs uma-vez -->
     <div style="text-align:center;padding:22px 16px;background:var(--surface-2);border-radius:12px;margin-top:14px">
-      <div style="font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.08em;font-weight:700">Sua base total · ano ${new Date().getFullYear()}</div>
+      <div style="font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.08em;font-weight:700">Sua base total</div>
       <div style="font-size:52px;font-weight:800;color:var(--accent-ink);line-height:1.05;margin:4px 0">${totalBase}</div>
       <div style="font-size:13px;color:var(--ink-2)">pessoas atendidas desde a abertura</div>
       <div style="display:flex;justify-content:center;gap:36px;margin-top:16px;flex-wrap:wrap;font-size:12.5px">
@@ -4176,7 +4177,7 @@ function renderClientesSnapshot(container_id, snap, ltv, nvr, churn){
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;text-align:center">
           <div style="font-size:20px;font-weight:800;color:var(--accent-ink)">${brl0(snap.ltv_medio)}</div>
-          <div style="font-size:11px;color:var(--ink-3);margin-top:2px">total no ano</div>
+          <div style="font-size:11px;color:var(--ink-3);margin-top:2px">total desde a abertura</div>
         </div>
         <div style="padding:10px 12px;background:var(--surface-2);border-radius:8px;text-align:center">
           <div style="font-size:20px;font-weight:800;color:var(--ink)">${brl0(snap.ticket_medio_visita)}</div>
@@ -4458,7 +4459,7 @@ function renderCrossSell(container_id, cs){
       <h2 style="margin:0">🎯 Cross-sell · oportunidades <span class="hi">(${headN})</span></h2>
       <button id="btn-csv-crosssell" class="btn-refresh">⬇ CSV</button>
     </div>
-    <div class="cap">Clientes recorrentes (2+ visitas) que nunca fizeram serviços populares (≥30 atendimentos no ano). Ordenados por LTV — atacar de cima pra baixo.</div>
+    <div class="cap">Clientes recorrentes (2+ visitas) que nunca fizeram serviços populares (≥30 atendimentos desde a abertura). Ordenados por LTV — atacar de cima pra baixo.</div>
     <table class="simple">
       <thead><tr><th>Cliente</th><th>Visitas</th><th>LTV</th><th>Já faz</th><th>Recomendar</th></tr></thead>
       <tbody>${exp.html}</tbody>
@@ -4767,20 +4768,21 @@ const PER_AUDIT_TXT = {
 function renderAnual(data){
   const a=data.abas.anual;
   const k=a.kpis;
+  const ANO = String(data.hoje||'').slice(0,4) || String(new Date().getFullYear());
   const auditEl = document.getElementById('per-audit'); if(auditEl) auditEl.innerHTML = PER_AUDIT_TXT.anual;
   renderRecordes('per-recordes', data, 'anual');
   renderKPIs('per-kpis',[
-    {label:'Faturamento · 2026',value:brl0(k.caixa),foot:`${k.dias_op} dias com movimento · ${k.n_trans} trans`,accent:'accent'},
+    {label:`Faturamento · ${ANO}`,value:brl0(k.caixa),foot:`${k.dias_op} dias com movimento · ${k.n_trans} trans`,accent:'accent'},
     {label:'Visitas',value:(k.cliente_dia||0)+'',foot:`${k.atend_fin} serviços · ${k.clientes_unicos} clientes com compra`},
     {label:'Ticket médio',value:brl(k.ticket_medio||0),foot:`total recebido ÷ comandas · bate com Trinks`},
     {label:'Clientes únicos',value:k.clientes_unicos+'',foot:`com compra no ano · ${((k.cliente_dia||0)/Math.max(k.clientes_agenda||k.clientes_unicos,1)).toFixed(1).replace('.',',')} visitas por cliente atendido`}
   ]);
   // Âncora removida a pedido — informação estática (muda 1×/ano) não merece card fixo
-  if(a.meta && a.meta.meta) renderMetaProgress('per-meta','Meta Anual 2026',a.meta,'Projeção · realizado meses fechados + meta mensal restante', null, null, 'anual');
+  if(a.meta && a.meta.meta) renderMetaProgress('per-meta','Meta Anual '+ANO,a.meta,'Projeção · realizado meses fechados + meta mensal restante', null, null, 'anual');
   renderTicketMeta('per-ticket-meta', 'ano', k, 'anual');
   {
     const {mf, esc} = franqNoPeriodo(data.metas_franqueadora || {}, a.meta);
-    renderCategoriasMeta('per-categorias','2026',a.categorias,a.meta.meta||0,k.caixa,a.meta.projecao||0, mf, esc, a.categoria_native, a.categoria_native, a.pacotes_por_categoria, a.pacotes_sem_categoria_v, a.pacotes_por_categoria, a.pacotes_sem_categoria_v, a.descontos, data.unidade_config, a._escova, (data.abas.anual||{})._escova);
+    renderCategoriasMeta('per-categorias',ANO,a.categorias,a.meta.meta||0,k.caixa,a.meta.projecao||0, mf, esc, a.categoria_native, a.categoria_native, a.pacotes_por_categoria, a.pacotes_sem_categoria_v, a.pacotes_por_categoria, a.pacotes_sem_categoria_v, a.descontos, data.unidade_config, a._escova, (data.abas.anual||{})._escova);
     renderBalcaoUnificado('per-balcao', data.balcao_vendedor, a.categorias, a.categorias, k, k, mf, esc, 'ano', (CONFIG||{}).plano_comissao_recepcao, undefined, a, (data.abas.anual||{})._escova);
   }
 
@@ -4799,20 +4801,21 @@ function renderAnual(data){
     // Antes: agendamentos finalizados e ticket por venda, que divergiam do placar.
     return [nomeMes, brl0(_fatM(m)), _atpM(m), brl(_tktM(m))];
   });
-  const sub_caixa = meses.reduce((s,[,m])=>s+(_fatM(m)||0), 0);
-  const sub_atend = meses.reduce((s,[,m])=>s+(_atpM(m)||0), 0);
+  const mesesAno = meses.filter(([ym])=>ym.startsWith(ANO));
+  const sub_caixa = mesesAno.reduce((s,[,m])=>s+(_fatM(m)||0), 0);
+  const sub_atend = mesesAno.reduce((s,[,m])=>s+(_atpM(m)||0), 0);
   const sub_ticket = sub_atend > 0 ? sub_caixa / sub_atend : 0;
-  const subtotal_row = `<tr style="background:var(--surface-2);color:var(--accent-ink);font-weight:700"><td>SUBTOTAL</td><td>${brl0(sub_caixa)}</td><td>${sub_atend}</td><td>${brl(sub_ticket)}</td></tr>`;
+  const subtotal_row = `<tr style="background:var(--surface-2);color:var(--accent-ink);font-weight:700"><td>SUBTOTAL ${ANO}</td><td>${brl0(sub_caixa)}</td><td>${sub_atend}</td><td>${brl(sub_ticket)}</td></tr>`;
   const tabela_html = `<div class="card">
-    <h2>📅 Trajetória do ano · mês a mês</h2>
+    <h2>📅 Trajetória mês a mês · desde a abertura</h2>
     <div class="cap">Fechados + mês corrente. Acompanhe se está acelerando.</div>
     <table class="simple"><thead><tr><th>Mês</th><th>Faturamento</th><th>Atend. c/ pagto</th><th>Ticket médio</th></tr></thead>
     <tbody>${mrows.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')}${subtotal_row}</tbody></table>
   </div>`;
   document.getElementById('per-meses').innerHTML = tabela_html;
 
-  renderRentabilidade('per-rentabilidade', '💰 Rentabilidade por serviço', '2026 · R$/hora ao lado do volume revela onde há upside real', a.rentabilidade_hora || []);
-  renderEscalaFluxo('per-escala-fluxo', data.densidade_dow, a.hora_media, '2026 · '+k.dias_op+'d op.');
+  renderRentabilidade('per-rentabilidade', '💰 Rentabilidade por serviço', ANO+' · R$/hora ao lado do volume revela onde há upside real', a.rentabilidade_hora || []);
+  renderEscalaFluxo('per-escala-fluxo', data.densidade_dow, a.hora_media, ANO+' · '+k.dias_op+'d op.');
   renderUtilizacao('per-utilizacao', 'ano', k, a, data.unidade_config);
   renderAgregacao('per-agregacao', 'ano', a, (data.abas||{}).anual);
   // CONSOLIDAÇÃO C · Novos vs Recorr agora só em Clientes
@@ -4820,7 +4823,7 @@ function renderAnual(data){
   renderDesvioTabela('per-desvio-tabela', data.catalogo_servicos);
   // UNIFICADO · Profissionais + Comissões · Ano usa seu próprio ranking_prof anual.
   renderProfComissoes('per-prof', 'ano', mergeRankingProf(a.ranking_prof, a.ranking_prof_executor), a.ranking_prof_total_n || 0, a.categoria_native, k.caixa || 0, data.unidade_config);
-  renderInsights('per-insights', 'Ano 2026', (data.insights||{}).anual);
+  renderInsights('per-insights', 'Ano '+ANO, (data.insights||{}).anual);
 }
 
 function renderClientes(data){
@@ -5818,7 +5821,7 @@ function renderStone(data){
     hoje: ['Hoje', ' · imediato'],
     semana: ['Semana', ' · seg-dom'],
     mes: ['Mês', ' · mês corrente'],
-    ano: ['Ano', ' · 2026'],
+    ano: ['Ano', ' · ' + new Date().getFullYear()],
   };
 
   // ============ SEÇÃO 3: FLUXO CAIXA + RECEBÍVEIS ============
@@ -5872,7 +5875,7 @@ function renderStone(data){
           <tr><td>Hoje</td><td>${din_hoje.n}</td><td>${brl0(din_hoje.total)}</td><td>${din_hoje.total>0?'💵 no caixa físico':'—'}</td></tr>
           <tr><td>Semana</td><td>${din_semana.n}</td><td>${brl0(din_semana.total)}</td><td>${din_semana.total>0?'💵 no caixa físico':'—'}</td></tr>
           <tr><td>Mês</td><td>${din_mes.n}</td><td>${brl0(din_mes.total)}</td><td>${din_mes.total>0?'⚠️ acumulado · confirmar depósito':'—'}</td></tr>
-          <tr style="background:var(--surface-2);color:var(--accent-ink);font-weight:700;"><td>Ano 2026</td><td>${din_ano.n}</td><td>${brl0(din_ano.total)}</td><td>—</td></tr>
+          <tr style="background:var(--surface-2);color:var(--accent-ink);font-weight:700;"><td>Ano ${new Date().getFullYear()}</td><td>${din_ano.n}</td><td>${brl0(din_ano.total)}</td><td>—</td></tr>
         </tbody>
       </table>
       ${din_mes.transacoes && din_mes.transacoes.length ? `
@@ -6886,7 +6889,7 @@ function pisoRoyalty(rec){
 function resultadoProjetado(m, rec){
   return rec - variavelEm(rec, 'projecao', m.var_pct_lojas, (m.var_real || 0) / Math.max(m.receita_bruta || 0, 1)) - pisoRoyalty(rec) - (m.fixo_real || 0);
 }
-const projMetodoTxt = m => ({meta_por_data:'pela meta de cada dia', ritmo_do_mes_corrente:'ritmo do mês', ponderado:'dia da semana', misto:'soma das duas lojas'})[m] || 'linear';
+const projMetodoTxt = m => ({meta_por_data:'pela meta de cada dia', ritmo_do_mes_corrente:'ritmo do mês', ritmo_do_mes_anterior:'ritmo de dezembro', ponderado:'dia da semana', misto:'soma das duas lojas'})[m] || 'linear';
 function finPct(v){ return ((v||0)*100).toFixed(1).replace('.',',')+'%'; }
 
 // DRE DO MÊS EM CURSO — exatamente o que está no Excel (Rodrigo 02/12/2026).
@@ -7374,7 +7377,11 @@ function renderFinanceiro(){
   const _mesesFutFin = _mesesAno.filter(([k]) => k >= mesAtualISO);  // inclui o corrente
   const resRealPassados = _mesesPassFin.reduce((s, [, m]) => s + (m.res_real||0), 0);
   const _recExcelMes = (mesCorrente?.receita_bruta || 0);
-  const ratioProjVsMetaMes = _recExcelMes > 0 ? (proj_final / _recExcelMes) : 1;
+  // 1a semana de janeiro: a projecao do ano vem no ritmo de dezembro (github_refresh);
+  // aqui a mesma regra, senao um dia de venda vira 12 meses de lucro.
+  const ratioProjVsMetaMes = (tAnoM.projecao_metodo === 'ritmo_do_mes_anterior' && receitaBrutaExcelAno > 0)
+    ? anoProj / receitaBrutaExcelAno
+    : (_recExcelMes > 0 ? (proj_final / _recExcelMes) : 1);
   // CENARIO META (Excel digitado como esta): soma crua
   const anoResMetaFranquia = resRealExcelAno;
   // CENARIO PAINEL (otimista se painel > meta): rateio pelo painel nos meses
@@ -7395,13 +7402,14 @@ function renderFinanceiro(){
   // Resultado 'estabilizado' dos ultimos meses — melhor sinal da tendencia
   // que a soma do ano (que inclui prejuizo de abertura).
   const _ultTresFin = Object.entries(mesesMap)
-    .filter(([k]) => k >= '2026-10' && k < '2027-01');
+    .filter(([k, m]) => k >= _dataInaugFmt && k <= mesAtualISO && (m.fixo_real||0) > 0)
+    .sort((a,b) => a[0].localeCompare(b[0])).slice(-3);
   // mes corrente entra pela projecao do painel; o Excel guarda nele a meta
   const resUltTresFin = _ultTresFin.reduce((s, [k, m]) => s + (k < mesAtualISO ? (m.res_real||0) : resPainelMes(m)), 0);
   if(ratioProjVsMetaMes > 1.05 && anoResProj > anoResMetaFranquia){
-    direcFin = `<strong class="up">🚀 Ritmo real está ${((ratioProjVsMetaMes-1)*100).toFixed(0)}% ACIMA da meta franquia.</strong> No cenário painel (ritmo atual continua), o ano fecha em <strong class="${anoResProj>=0?'up':'dn'}">${brl0(anoResProj)}</strong> contra <strong>${brl0(anoResMetaFranquia)}</strong> do cenário meta — <strong class="up">${_deltaCenarios>=0?'+':''}${brl0(_deltaCenarios)}</strong> adicional. Faturamento painel ano: ${brl0(anoReceitaPainel)}. ${anoResProj < 0 ? 'Ainda negativo porque os meses de abertura (jul-ago Escova, set SPA) carregam prejuízo pesado.' : 'A loja supera o cenário projetado pela franquia.'}`;
-  } else if(anoResProj < 0 && resUltTresFin >= 0){
-    direcFin = `<strong>Ano fecha no vermelho (${brl0(anoResProj)}) porque carrega o prejuízo dos meses de abertura</strong> — custo fixo cheio com a venda ainda no começo. <strong class="up">Os últimos 3 meses (out-dez) já somam ${brl0(resUltTresFin)}</strong>, a tendência é positiva. O prejuízo acumulado é esperado em qualquer loja no 1º semestre pós-abertura.`;
+    direcFin = `<strong class="up">🚀 Ritmo real está ${((ratioProjVsMetaMes-1)*100).toFixed(0)}% ACIMA da meta franquia.</strong> No cenário painel (ritmo atual continua), o ano fecha em <strong class="${anoResProj>=0?'up':'dn'}">${brl0(anoResProj)}</strong> contra <strong>${brl0(anoResMetaFranquia)}</strong> do cenário meta — <strong class="up">${_deltaCenarios>=0?'+':''}${brl0(_deltaCenarios)}</strong> adicional. Faturamento painel ano: ${brl0(anoReceitaPainel)}. ${anoResProj < 0 ? (_dataInaugFmt.startsWith(String(anoAtualHero)) ? 'Ainda negativo porque os meses de abertura (jul-ago Escova, set SPA) carregam prejuízo pesado.' : 'Ainda negativo: o custo fixo do ano é maior que a margem nesse ritmo.') : 'A loja supera o cenário projetado pela franquia.'}`;
+  } else if(anoResProj < 0 && resUltTresFin >= 0 && _dataInaugFmt.startsWith(String(anoAtualHero))){
+    direcFin = `<strong>Ano fecha no vermelho (${brl0(anoResProj)}) porque carrega o prejuízo dos meses de abertura</strong> — custo fixo cheio com a venda ainda no começo. <strong class="up">Os últimos 3 meses já somam ${brl0(resUltTresFin)}</strong>, a tendência é positiva. O prejuízo acumulado é esperado em qualquer loja no 1º semestre pós-abertura.`;
   } else if(anoResProj < 0){
     const gapMensal = Math.max(0, beMesUnif - ritmoMensal);
     direcFin = `<strong>Projeção do ano no vermelho (${brl0(anoResProj)}).</strong> No ritmo atual, a loja fatura ~${brl0(ritmoMensal)}/mês — abaixo do ponto de equilíbrio (${brl0(beMesUnif)}/mês). Faltam <strong>${brl0(gapMensal)} de receita/mês</strong> pra virar o resultado. Alternativa: cortar custo fixo (aluguel, pessoal).`;
@@ -7486,12 +7494,12 @@ function renderFinanceiro(){
         // comparar com faturado real do mesmo periodo. Mostra se o DRE
         // continua coerente com o que a loja realizou.
         const mesesExc = Object.entries(mesesMap)
-          .filter(([k, m]) => k >= '2026-01' && k <= mesAtualISO && (m.receita_bruta||0) > 0);
+          .filter(([k, m]) => k >= `${anoAtualHero}-01` && k <= mesAtualISO && (m.receita_bruta||0) > 0);
         const projExcelAcumAno = mesesExc.reduce((s, [, m]) => s + (m.receita_bruta||0), 0);
         const projRef = projExcelAcumAno > 0 ? projExcelAcumAno : (anoRec || 0);
         return cenarioCard({
           tag: '📊 Ano acumulado (real)',
-          subtitulo: `desde a abertura · ${tAnoM.dias_realizados || 0} dias operados · ${mesesCorridos.toFixed(1)} meses`,
+          subtitulo: `ano ${anoAtualHero} · ${tAnoM.dias_realizados || 0} dias operados · ${mesesCorridos.toFixed(1)} meses`,
           realizado: anoRec,
           realizadoNota: `Trinks · soma dos meses operados`,
           projetado: projRef,
@@ -7539,15 +7547,13 @@ function renderFinanceiro(){
       ${(() => {
         // Projetado painel vs Excel pro ANO INTEIRO (12 meses).
         const projExcelAno = Object.values(mesesMap)
-          .filter(m => m.chave && m.chave >= '2026-01' && m.chave <= '2026-12')
+          .filter(m => m.chave && m.chave.startsWith(String(anoAtualHero)))
           .reduce((s, m) => s + (m.receita_bruta||0), 0);
         // Resultado estabilizado · ultimos 3 meses (out/nov/dez) separados
         // dos meses de abertura (que carregam prejuizo pre-tracao).
         // Rodrigo (07/10): 'por que a projecao do ano esta negativa?'. Soma
         // anual inclui jul-set que foram pesados; out-dez ja viram azul.
-        const _ultTres = Object.entries(mesesMap)
-          .filter(([k]) => k >= '2026-10' && k < '2027-01')
-          .sort((a,b) => a[0].localeCompare(b[0]));
+        const _ultTres = _ultTresFin;
         const resUltTres = resUltTresFin;
         const recUltTres = _ultTres.reduce((s, [k, m]) => s + (m.receita_bruta||0) * (k < mesAtualISO ? 1 : ratioProjVsMetaMes), 0);
         const margemUltTres = recUltTres > 0 ? (resUltTres/recUltTres*100) : 0;
@@ -7557,8 +7563,8 @@ function renderFinanceiro(){
           realizado: anoRec,
           realizadoNota: `faturado até agora · ${anoRec > 0 ? (anoRec/anoProj*100).toFixed(0)+'% da projeção painel' : '—'}`,
           projetado: anoProj,
-          projetadoNota: `fim do ano · ${tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'no ritmo do mês corrente' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'no ritmo contra a meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'ritmo painel (DOW)' : 'ritmo painel (linear)'))}`,
-          metodo: tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'ritmo do mês' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'dia da semana' : 'linear')),
+          projetadoNota: `fim do ano · ${tAnoM.projecao_metodo === 'ritmo_do_mes_anterior' ? 'no ritmo de dezembro' : tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'no ritmo do mês corrente' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'no ritmo contra a meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'ritmo painel (DOW)' : 'ritmo painel (linear)'))}`,
+          metodo: tAnoM.projecao_metodo === 'ritmo_do_mes_anterior' ? 'ritmo de dezembro' : tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'ritmo do mês' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'dia da semana' : 'linear')),
           baixa_conf: !!tAnoM.baixa_confianca,
           res: anoResProj,
           margem: anoMargemProj,
@@ -7568,7 +7574,7 @@ function renderFinanceiro(){
             { label: `Cenário painel · ganho vs meta`, valor: `<span style="color:${_deltaCenarios>=0?'var(--good)':'var(--crit)'}">${_deltaCenarios>=0?'+':''}${brl0(_deltaCenarios)}</span> <span style="color:var(--ink-3);font-size:10px">(ritmo ${(ratioProjVsMetaMes*100).toFixed(0)}% da meta)</span>` },
             { label: `Meta franqueadora anual`, valor: `${brl0(anoMeta)} <span style="color:${anoProjPct>=100?'var(--good)':anoProjPct>=80?'var(--warn)':'var(--crit)'}">(${anoProjPct.toFixed(0)}%)</span>` },
             { label: `Custo fixo (${meses_operados_ano.toFixed(1)}m)`, valor: brl0(custoFixoAno) },
-            ...(_ultTres.length ? [{ label: `Resultado out-dez (dez projetado)`, valor: `<span style="color:${resUltTres>=0?'var(--good)':'var(--crit)'}">${brl0(resUltTres)}</span> <span style="color:var(--ink-3);font-size:10px">(${margemUltTres.toFixed(1)}% margem)</span>` }] : []),
+            ...(_ultTres.length ? [{ label: `Resultado dos últimos 3 meses (atual projetado)`, valor: `<span style="color:${resUltTres>=0?'var(--good)':'var(--crit)'}">${brl0(resUltTres)}</span> <span style="color:var(--ink-3);font-size:10px">(${margemUltTres.toFixed(1)}% margem)</span>` }] : []),
           ],
         });
       })()}

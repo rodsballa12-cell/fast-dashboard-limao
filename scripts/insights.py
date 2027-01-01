@@ -379,7 +379,10 @@ def _insights_anual(aba):
     # 2. Sazonalidade entre meses fechados
     meses = aba.get("meses") or {}
     if len(meses) >= 2:
-        items = [(ym, v) for ym, v in meses.items() if v.get("caixa", 0) > 0]
+        # so mes cheio: o de abertura e o corrente tem poucos dias e virariam "pior mes"
+        atual = datetime.now(BRT).strftime("%Y-%m")
+        items = [(ym, v) for ym, v in meses.items()
+                 if v.get("caixa", 0) > 0 and ym != atual and ym != min(meses)]
         if len(items) >= 2:
             items.sort(key=lambda x: x[1]["caixa"])
             pior, melhor = items[0], items[-1]
@@ -392,10 +395,10 @@ def _insights_anual(aba):
     ltv = (aba.get("top_ltv") or {}).get("top") or []
     if len(ltv) >= 10:
         top10_sum = sum(c.get("v", 0) for c in ltv[:10])
-        caixa = k.get("caixa", 1)
-        pct = top10_sum / caixa * 100
+        # LTV e desde a abertura: dividir pela receita da mesma base, nao pelo ano
+        pct = top10_sum / (aba["top_ltv"].get("receita_total") or 1) * 100
         avg = top10_sum / 10
-        ins.append(_mk("info", f"Top 10 clientes = {_fmt(top10_sum)} ({pct:.0f}% do ano)",
+        ins.append(_mk("info", f"Top 10 clientes = {_fmt(top10_sum)} ({pct:.0f}% da receita desde a abertura)",
             f"Média por cliente top: {_fmt(avg)}. Adquirir 1 novo cliente equivalente dá muito mais trabalho do que reter esses 10.",
             "Programa VIP: agenda prioritária + serviço-cortesia trimestral + surpresa de aniversário. Custo baixo, impacto alto."))
 

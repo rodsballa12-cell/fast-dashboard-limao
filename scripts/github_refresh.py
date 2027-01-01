@@ -1572,6 +1572,11 @@ def main():
 
     ini_ano = date(hoje.year, 1, 1)
     fim_ano = date(hoje.year, 12, 31)
+    # Inicio do historico: 1o de janeiro do ano em que a loja abriu. "Ano" no
+    # painel e o ano corrente; cliente, LTV, sazonalidade e recordes olham daqui.
+    # globals(): main() tem uma DATA_INAUGURACAO local que esconde a do modulo.
+    _inaug = globals().get("DATA_INAUGURACAO")
+    ini_hist = date(_inaug.year, 1, 1) if _inaug and _inaug < ini_ano else ini_ano
     ini_mes = date(hoje.year, hoje.month, 1)
     fim_mes = date(hoje.year, hoje.month, monthrange(hoje.year, hoje.month)[1])
     seg = hoje - timedelta(days=hoje.weekday())
@@ -1640,18 +1645,46 @@ def main():
         except Exception:
             return True
 
+    def _reler_ano(path, campo, buscar):
+        """Rele o ano corrente e GUARDA os anos anteriores que ja estao no cache.
+
+        Em 01/01/2027 o cache era regravado so com o ano novo: as duas lojas
+        ficaram com zero registro, o painel perdeu meses, mapa de escala e a
+        memoria dos clientes. Em janeiro rele tambem dezembro, porque o cache
+        pode ser do domingo anterior. Sem ano anterior no cache, busca tudo.
+        """
+        antigos = _load_cache(path) if path.exists() else []
+        ini = date(hoje.year - 1, 12, 1) if hoje.month == 1 else ini_ano
+        ini = max(ini, ini_hist)
+        guardados = [x for x in antigos if x.get(campo) and x[campo][:10] < ini.isoformat()]
+        if ini_hist < ini and not guardados:
+            print(f"  [historico] cache sem os anos anteriores: buscando desde {ini_hist}")
+            ini = ini_hist
+        novos = list(buscar(ini, fim_ano))
+        trocados = len(antigos) - len(guardados)
+        if len(novos) < 0.8 * trocados:
+            # Resposta vazia ou pela metade onde ja havia registro e falha da API.
+            print(f"::warning::[historico] Trinks devolveu {len(novos)} de {trocados} registros; mantido o cache anterior")
+            return antigos
+        linhas = guardados + novos
+        _save_cache(path, linhas)
+        return linhas
+
+    def _sem_historico(path, campo):
+        """True se a loja abriu em ano anterior e o cache nao tem nada de la."""
+        return ini_hist < ini_ano and not any(
+            str(x.get(campo) or "9")[:10] < ini_ano.isoformat() for x in _load_cache(path))
+
     cache_existe = AGEND_ANO_CACHE.exists()
-    virada = cache_existe and _cache_antes_do_mes(AGEND_ANO_CACHE)
+    virada = cache_existe and (_cache_antes_do_mes(AGEND_ANO_CACHE)
+                               or _sem_historico(AGEND_ANO_CACHE, "dataHoraInicio"))
     semanal = cache_existe and _semanal_pendente(AGEND_ANO_CACHE)
     if semanal or not cache_existe or virada:
         motivo = ("domingo · refresh semanal" if semanal
-                  else "virada do mês · cache anterior ao dia 1" if virada else "cache miss")
+                  else "virada do mês ou histórico faltando" if virada else "cache miss")
         print(f"[fetch] agendamentos ANO ({motivo})...")
-        agend_ano = list(t.paginate("/v1/agendamentos", {"dataInicio": ini_ano.isoformat(), "dataFim": fim_ano.isoformat()}))
-        AGEND_ANO_CACHE.write_text(json.dumps({
-            "gerado_em": datetime.now(BRT).isoformat(timespec="seconds"),
-            "payload": agend_ano,
-        }, ensure_ascii=False), encoding="utf-8")
+        agend_ano = _reler_ano(AGEND_ANO_CACHE, "dataHoraInicio", lambda ini, fim: t.paginate(
+            "/v1/agendamentos", {"dataInicio": ini.isoformat(), "dataFim": fim.isoformat()}))
         print(f"  {len(agend_ano)} agendamentos · cache atualizado")
     else:
         cache_data = json.loads(AGEND_ANO_CACHE.read_text(encoding="utf-8"))
@@ -1689,17 +1722,15 @@ def main():
     # === TRANSAÇÕES · mesma estratégia dos agendamentos ===
     TRANSAC_ANO_CACHE = DATA_UNIT / "transacoes_ano_cache.json"
     cache_tx_existe = TRANSAC_ANO_CACHE.exists()
-    virada_tx = cache_tx_existe and _cache_antes_do_mes(TRANSAC_ANO_CACHE)
+    virada_tx = cache_tx_existe and (_cache_antes_do_mes(TRANSAC_ANO_CACHE)
+                                     or _sem_historico(TRANSAC_ANO_CACHE, "dataHora"))
     semanal_tx = cache_tx_existe and _semanal_pendente(TRANSAC_ANO_CACHE)
     if semanal_tx or not cache_tx_existe or virada_tx:
         motivo = ("domingo · refresh semanal" if semanal_tx
-                  else "virada do mês · cache anterior ao dia 1" if virada_tx else "cache miss")
+                  else "virada do mês ou histórico faltando" if virada_tx else "cache miss")
         print(f"[fetch] transacoes ANO ({motivo})...")
-        transac_ano = _transacoes(t, ini_ano, fim_ano)
-        TRANSAC_ANO_CACHE.write_text(json.dumps({
-            "gerado_em": datetime.now(BRT).isoformat(timespec="seconds"),
-            "payload": transac_ano,
-        }, ensure_ascii=False), encoding="utf-8")
+        transac_ano = _reler_ano(TRANSAC_ANO_CACHE, "dataHora",
+                                 lambda ini, fim: _transacoes(t, ini, fim))
         print(f"  {len(transac_ano)} transações · cache atualizado")
     else:
         cache_tx = json.loads(TRANSAC_ANO_CACHE.read_text(encoding="utf-8"))
@@ -2102,10 +2133,10 @@ def main():
     # === HISTÓRICO NAVEGÁVEL: semanas e dias ===
     # Permite que o dashboard permita navegar ◀ ▶ entre períodos passados.
     historico_semanas = {}
-    d = ini_ano - timedelta(days=ini_ano.weekday())  # segunda da semana de ini_ano
+    d = ini_hist - timedelta(days=ini_hist.weekday())  # segunda da semana de ini_hist
     while d <= hoje:
         d_dom = d + timedelta(days=6)
-        ini_sem = max(d, ini_ano)
+        ini_sem = max(d, ini_hist)
         fim_sem = min(d_dom, hoje)
         a = analisar(agend, transac, ini_sem, fim_sem)
         if a["kpis"]["atend_fin"] > 0 or a["kpis"]["atend_total"] > 0:
@@ -2128,7 +2159,7 @@ def main():
     historico_dias = {}
     for i in range(60):
         dd = hoje - timedelta(days=i)
-        if dd < ini_ano: break
+        if dd < ini_hist: break
         a = analisar(agend, transac, dd, dd)
         if (a["kpis"]["atend_fin"] > 0 or a["kpis"]["atend_total"] > 0
                 or (a["kpis"].get("caixa") or 0) > 0):
@@ -2143,13 +2174,13 @@ def main():
     for _tx in transac:
         if _tx.get("dataReferencia") or _tx.get("dataHora"):
             _d = data_da_venda(_tx).date()
-            if ini_ano <= _d <= hoje:
+            if ini_hist <= _d <= hoje:
                 caixa_dia[_d.isoformat()] += float(_tx.get("totalPagar") or 0)
-    # transac so traz o ano corrente: os anos fechados vem do painel anterior.
+    # Dia anterior ao historico em cache: aproveita o do painel anterior.
     try:
         _ant = json.loads(OUT_JSON.read_text(encoding="utf-8")) if OUT_JSON.exists() else {}
         for _k, _v in ((_ant.get("historico") or {}).get("caixa_dia") or {}).items():
-            if _k < ini_ano.isoformat():
+            if _k < ini_hist.isoformat():
                 caixa_dia[_k] = _v
     except Exception as e:
         print(f"  [warn] caixa_dia: anos anteriores nao lidos, recordes ficam desligados: {e}")
@@ -2171,10 +2202,19 @@ def main():
     # Para o ano usamos 'visitas_no_periodo': novo = 1 atend, recorrente = 2+
     # (a lógica 'cadastro_vs_periodo' zera os recorrentes quando a loja abriu
     # dentro do período — todos os clientes ficam classificados como novos)
-    nvr_ano = novos_vs_recorr(fin_ano, cad_map, ini_ano, criterio="visitas_no_periodo",
+    # Do 2o ano em diante o cadastro separa de verdade: cliente de 2026 que
+    # voltou uma vez em 2027 nao e "novo".
+    nvr_ano = novos_vs_recorr(fin_ano, cad_map, ini_ano,
+                              criterio="visitas_no_periodo" if ini_hist == ini_ano else "cadastro_vs_periodo",
                               transac_periodo=transac, ini_periodo=ini_ano, fim_periodo=fim_ano)
 
-    ltv_ano = top_ltv(agend, transac, ini_ano, fim_ano, tel_map=tel_map, aniv_map=aniv_map)
+    # Mesma base do top_ltv (desde a abertura), para a revisao semanal da agencia.
+    nvr_abertura = novos_vs_recorr(
+        [a for a in agend if (a.get("status") or {}).get("nome") == "Finalizado" and a.get("dataHoraInicio")],
+        cad_map, ini_hist, criterio="visitas_no_periodo",
+        transac_periodo=transac, ini_periodo=ini_hist, fim_periodo=fim_ano)
+
+    ltv_ano = top_ltv(agend, transac, ini_hist, fim_ano, tel_map=tel_map, aniv_map=aniv_map)
 
     # === Semana anterior — MESMA JANELA (apples-to-apples) ===
     # Se hoje é quarta (3 dias na semana atual: seg-ter-qua), comparar com
@@ -2304,7 +2344,7 @@ def main():
     cli_nome = {}
     # B4 · cli_valor agora usa CAIXA (totalPagar) por cliente, não só receita_serv.
     # Isso corrige LTV subestimado, Pareto 20, ranking top clientes, cross-sell, aniv.
-    cli_valor = _cli_totalpagar_no_periodo(transac, ini_ano, fim_ano)
+    cli_valor = _cli_totalpagar_no_periodo(transac, ini_hist, fim_ano)
     for a in agend:
         if (a.get("status") or {}).get("nome") != "Finalizado": continue
         cid = (a.get("cliente") or {}).get("id")
@@ -2609,7 +2649,8 @@ def main():
         "top": cross_sell[:50],
     }
 
-    # meses do ano
+    # meses desde a abertura (o nome abas.anual.meses ficou; em janeiro o placar
+    # e a comparacao com o mes anterior precisam de dezembro)
     #
     # ALINHAMENTO AGENCIA (28/10/2026) · a agencia pede sempre o MESMO conjunto:
     # meta, faturamento, ticket medio, clientes novos, clientes totais,
@@ -2636,12 +2677,12 @@ def main():
         return META_MENSAL_BASE, "meta_mensal"
 
     meses = {}
-    for m in range(1, 13):
-        mi = date(hoje.year, m, 1)
-        mf = date(hoje.year, m, monthrange(hoje.year, m)[1])
+    for ano_m, m in ((a, x) for a in range(ini_hist.year, hoje.year + 1) for x in range(1, 13)):
+        mi = date(ano_m, m, 1)
+        mf = date(ano_m, m, monthrange(ano_m, m)[1])
         am = analisar(agend, transac, mi, mf)
         if am["kpis"]["atend_fin"] > 0 or am["kpis"]["n_trans"] > 0:
-            ym = f"{hoje.year}-{m:02d}"
+            ym = f"{ano_m}-{m:02d}"
             meta_m, meta_origem_m = _meta_do_mes(ym)
             # novos vs recorrentes do mes, mesmo criterio do card do mes corrente
             fin_m = [a for a in agend
@@ -2778,7 +2819,7 @@ def main():
     dow_hist_v = {i: 0.0 for i in range(7)}
     dow_hist_n = {i: 0 for i in range(7)}
     tr_ano = [x for x in transac if x.get("dataHora")
-              and ini_ano <= parse_trinks_dt(x["dataHora"]).date() <= fim_ano]
+              and ini_hist <= parse_trinks_dt(x["dataHora"]).date() <= fim_ano]
     # ATENÇÃO: usar variável _tx (não `t`) — `t` é o cliente Trinks lá em cima e
     # o loop `for t in tr_ano` estava sombrando, quebrando `t.consumo()` no final.
     for _tx in tr_ano:
@@ -3016,7 +3057,7 @@ def main():
         if not tr.get("dataHora"): continue
         try:
             dt = parse_trinks_dt(tr["dataHora"])
-            if not (ini_ano <= dt.date() <= fim_ano): continue
+            if not (ini_hist <= dt.date() <= fim_ano): continue
             v = sum(float(fp.get("valor") or 0) for fp in (tr.get("formasPagamentos") or []))
             hora_v_hist[dt.hour] += v
         except Exception: pass
@@ -3196,7 +3237,7 @@ def main():
         return META_MENSAL
     meta_ano_valor = round(sum(_meta_mes_do_ano(hoje.year, m) for m in range(1, 13)), 2)
 
-    # dias operacionais reais desde abertura da loja (23/07/26) até 31/12/26
+    # dias operacionais do ano corrente (no ano de abertura, desde 23/07/26) até 31/12
     # · exclui domingos antes de DATA_INICIO_DOM; inclui a partir daí
     def _dias_op(ini_d: date, fim_d: date) -> int:
         n, d = 0, ini_d
@@ -3206,13 +3247,13 @@ def main():
         return n
 
     data_abertura = date(2026, 7, 23)
-    fim_ano_dt = date(2026, 12, 31)
-    dias_op_total = _dias_op(data_abertura, fim_ano_dt)
+    fim_ano_dt = fim_ano
+    ini_anual_eff = max(data_abertura, ini_ano)
+    dias_op_total = _dias_op(ini_anual_eff, fim_ano_dt)
     # hoje so conta como corrido depois da primeira venda, igual ao mes
     dias_op_realizados = dias_op_total - _dias_rest(fim_ano_dt)
     # Anual: pesa desde abertura (ou inicio do ano, o mais tarde) ate ontem,
     # vs hoje ate fim do ano.
-    ini_anual_eff = max(data_abertura, date(hoje.year, 1, 1))
     p_real_ano = _peso_dias(ini_anual_eff, min(ontem, fim_ano_dt)) if ontem >= ini_anual_eff else 0.0
     p_rest_ano = _peso_dias(max(hoje, ini_anual_eff), fim_ano_dt)
 
@@ -3232,6 +3273,13 @@ def main():
         + meta_mes_corrida, 2)
     _ratio_mes = ((a_mensal["kpis"]["caixa"] / meta_mes_corrida)
                   if meta_mes_corrida > 0 else None)
+    _rotulo_ano = "ritmo_do_mes_corrente"
+    # 1a semana de janeiro: um dia de venda esticado por 365 dava projecao de
+    # milhoes. Ate o dia 7 vale o ritmo de dezembro (caixa / meta do mes).
+    _dez = meses.get(f"{hoje.year - 1}-12") or {}
+    if hoje.month == 1 and hoje.day <= 7 and _dez.get("caixa") and _dez.get("meta"):
+        _ratio_mes = _dez["caixa"] / _dez["meta"]
+        _rotulo_ano = "ritmo_do_mes_anterior"
     _proj_ano = (a_anual["kpis"]["caixa"]
                  + max(meta_ano_valor - meta_ano_corrida, 0) * _ratio_mes
                  ) if _ratio_mes else None
@@ -3244,7 +3292,7 @@ def main():
                           meta_corrida=meta_ano_corrida,
                           projecao_forcada=(brl_round(_proj_ano)
                                             if _proj_ano is not None else None),
-                          metodo_rotulo="ritmo_do_mes_corrente",
+                          metodo_rotulo=_rotulo_ano,
                           baixa_confianca_extra=_nova)
                 if meta_ano_valor > 0 else {})
 
@@ -3770,6 +3818,7 @@ def main():
                 "kpis": a_anual["kpis"], "meta": meta_ano, "categorias": a_anual["categorias"],
                 "meses": meses, "top_ltv": ltv_ano,
                 "novos_vs_recorr": nvr_ano,
+                "novos_vs_recorr_abertura": nvr_abertura,
                 "rentabilidade_hora": a_anual["rentabilidade_hora"],
                 "hora_media": hora_media(a_anual["hora_abs"], a_anual["kpis"]["dias_op"]),
                 "ranking_prof": a_anual["ranking_prof"],

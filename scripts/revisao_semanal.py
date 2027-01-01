@@ -81,7 +81,7 @@ def retencao_agregada(caminho=None):
     caminho = caminho or REPO / "data" / "dashboard_data.json"
     try:
         anual = json.loads(caminho.read_text(encoding="utf-8"))["abas"]["anual"]
-        t, nvr = anual["top_ltv"], anual["novos_vs_recorr"]
+        t, nvr = anual["top_ltv"], anual["novos_vs_recorr_abertura"]
         total, uma_vez = t["total_clientes"], t["uma_vez"]
         voltaram = t["duas_mais"]
         rec, novos = nvr["recorrentes"], nvr["novos"]
