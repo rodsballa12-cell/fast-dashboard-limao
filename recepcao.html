@@ -1694,7 +1694,7 @@ function renderMetaProgress(container_id, titulo, meta, subtitle, pace_intraday,
   const projMetodoTxt = ({
     'meta_por_data': '(meta do dia)',
     'ritmo_do_mes_corrente': '(ritmo do mês)',
-    'ritmo_do_mes_anterior': '(ritmo de dezembro)',
+    'ritmo_do_mes_anterior': '(ritmo do mês passado)',
     'ponderado': '(por dia da semana)',
   })[meta.projecao_metodo] || '(linear)';
   // "Projeção %" e "% do ritmo" sao a MESMA divisao quando a projecao e so o
@@ -6885,7 +6885,7 @@ function pisoRoyalty(rec){
 function resultadoProjetado(m, rec){
   return rec - variavelEm(rec, 'projecao', m.var_pct_lojas, (m.var_real || 0) / Math.max(m.receita_bruta || 0, 1)) - pisoRoyalty(rec) - (m.fixo_real || 0);
 }
-const projMetodoTxt = m => ({meta_por_data:'pela meta de cada dia', ritmo_do_mes_corrente:'ritmo do mês', ritmo_do_mes_anterior:'ritmo de dezembro', ponderado:'dia da semana', misto:'soma das duas lojas'})[m] || 'linear';
+const projMetodoTxt = m => ({meta_por_data:'pela meta de cada dia', ritmo_do_mes_corrente:'ritmo do mês', ritmo_do_mes_anterior:'ritmo do mês passado', ponderado:'dia da semana', misto:'soma das duas lojas'})[m] || 'linear';
 function finPct(v){ return ((v||0)*100).toFixed(1).replace('.',',')+'%'; }
 
 // DRE DO MÊS EM CURSO — exatamente o que está no Excel (Rodrigo 02/12/2026).
@@ -7373,10 +7373,12 @@ function renderFinanceiro(){
   const _mesesFutFin = _mesesAno.filter(([k]) => k >= mesAtualISO);  // inclui o corrente
   const resRealPassados = _mesesPassFin.reduce((s, [, m]) => s + (m.res_real||0), 0);
   const _recExcelMes = (mesCorrente?.receita_bruta || 0);
-  // 1a semana de janeiro: a projecao do ano vem no ritmo de dezembro (github_refresh);
-  // aqui a mesma regra, senao um dia de venda vira 12 meses de lucro.
-  const ratioProjVsMetaMes = (tAnoM.projecao_metodo === 'ritmo_do_mes_anterior' && receitaBrutaExcelAno > 0)
-    ? anoProj / receitaBrutaExcelAno
+  // Mesma projecao do ano que o painel mostra (github_refresh): o que falta dela,
+  // dividido pelo que o Excel preve do mes corrente a dezembro.
+  const _recPass = _mesesPassFin.reduce((s, [, m]) => s + (m.receita_bruta||0), 0);
+  const _recFut = _mesesFutFin.reduce((s, [, m]) => s + (m.receita_bruta||0), 0);
+  const ratioProjVsMetaMes = (tAnoM.projecao && _recFut > 0)
+    ? Math.max(anoProj - _recPass, 0) / _recFut
     : (_recExcelMes > 0 ? (proj_final / _recExcelMes) : 1);
   // CENARIO META (Excel digitado como esta): soma crua
   const anoResMetaFranquia = resRealExcelAno;
@@ -7559,8 +7561,8 @@ function renderFinanceiro(){
           realizado: anoRec,
           realizadoNota: `faturado até agora · ${anoRec > 0 ? (anoRec/anoProj*100).toFixed(0)+'% da projeção painel' : '—'}`,
           projetado: anoProj,
-          projetadoNota: `fim do ano · ${tAnoM.projecao_metodo === 'ritmo_do_mes_anterior' ? 'no ritmo de dezembro' : tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'no ritmo do mês corrente' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'no ritmo contra a meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'ritmo painel (DOW)' : 'ritmo painel (linear)'))}`,
-          metodo: tAnoM.projecao_metodo === 'ritmo_do_mes_anterior' ? 'ritmo de dezembro' : tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'ritmo do mês' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'dia da semana' : 'linear')),
+          projetadoNota: `fim do ano · ${tAnoM.projecao_metodo === 'ritmo_do_mes_anterior' ? 'no ritmo do mês passado' : tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'no ritmo do mês corrente' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'no ritmo contra a meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'ritmo painel (DOW)' : 'ritmo painel (linear)'))}`,
+          metodo: tAnoM.projecao_metodo === 'ritmo_do_mes_anterior' ? 'ritmo do mês passado' : tAnoM.projecao_metodo === 'ritmo_do_mes_corrente' ? 'ritmo do mês' : (tAnoM.projecao_metodo === 'meta_por_data' ? 'meta do dia' : (tAnoM.projecao_metodo === 'ponderado' ? 'dia da semana' : 'linear')),
           baixa_conf: !!tAnoM.baixa_confianca,
           res: anoResProj,
           margem: anoMargemProj,
