@@ -1660,7 +1660,9 @@ def main():
         if ini_hist < ini and not guardados:
             print(f"  [historico] cache sem os anos anteriores: buscando desde {ini_hist}")
             ini = ini_hist
-        novos = list(buscar(ini, fim_ano))
+        # Um ano por consulta: o Trinks recusa (400) intervalo maior que um ano.
+        novos = [x for ano in range(ini.year, fim_ano.year + 1)
+                 for x in buscar(max(ini, date(ano, 1, 1)), date(ano, 12, 31))]
         trocados = len(antigos) - len(guardados)
         if len(novos) < 0.8 * trocados:
             # Resposta vazia ou pela metade onde ja havia registro e falha da API.

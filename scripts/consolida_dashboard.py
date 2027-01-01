@@ -70,9 +70,11 @@ def _ocupacao(esc_kpis, spa_kpis, cadeiras_esc, cadeiras_spa):
             ocup += cad * horas * pct / 100
     if cap:
         return round(ocup / cap * 100, 1)
-    # Periodo sem hora aberta ainda (1o dia do mes/ano): as lojas dizem 0, nao "sumiu".
-    lidos = [(k or {}).get("utilizacao_agregada_pct") for k in (esc_kpis, spa_kpis)]
-    return 0.0 if any(p is not None for p in lidos) else None
+    # Periodo sem hora aberta ainda (1o dia do mes/ano, antes de abrir): pesa so pelas cadeiras.
+    lidos = [(cad, k["utilizacao_agregada_pct"]) for k, cad in ((esc_kpis, cadeiras_esc), (spa_kpis, cadeiras_spa))
+             if k and k.get("utilizacao_agregada_pct") is not None]
+    n = sum(cad for cad, _ in lidos)
+    return round(sum(cad * p for cad, p in lidos) / n, 1) if n else None
 
 
 def _n_cadeiras(d):
