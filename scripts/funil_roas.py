@@ -128,12 +128,16 @@ def apurar(unidade, dash, mid):
         hoje_d = date.fromisoformat(str(hoje_dado)[:10])
     except Exception:
         return None, "payload sem campo `hoje` legível — nao chuto a data"
-    dias_loja = None
-    if inaug:
-        try:
-            dias_loja = (hoje_d - date.fromisoformat(inaug)).days
-        except Exception:
-            dias_loja = None
+    # A receita "anual" recomeça em 1º/jan; a verba conta desde a abertura. Dividir
+    # uma pela outra daria um ROAS minúsculo e falso: melhor manter o número anterior.
+    # Vale o ano inteiro, não só a virada: sai quando o payload trouxer a receita desde a abertura.
+    try:
+        abertura = date.fromisoformat(str(inaug)[:10])
+    except ValueError:
+        return None, "data_inauguracao ausente ou ilegível no payload"
+    if abertura.year < hoje_d.year:
+        return None, "ROAS parado desde a virada: falta a receita desde a abertura (a anual é só deste ano)"
+    dias_loja = (hoje_d - abertura).days
     janela_casa = bool(tot.get("gasto")) or (dias_loja is not None and dias_loja <= 90)
 
     def roas(rec):
