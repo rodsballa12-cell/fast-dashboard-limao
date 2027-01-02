@@ -330,3 +330,5 @@ Use estes skills do pacote ECC como método. Regra da casa por cima: nada public
 ## Grid do Instagram: regra permanente (Rodrigo, 31/12/2026)
 
 Antes de qualquer peça de feed ou reel entrar na fila, vale o bloco "GRID DO INSTAGRAM" do fim de `REGRAS_FIXAS_ler_antes_de_produzir.md`: Spa com uma cor por coluna, Escova amarelo alternado, reel só com capa na cor da vaga, simulação do grid aprovada pela Vera.
+
+**CORAÇÃO PROIBIDO NO SPA (Rodrigo, 01/01/2027):** nenhuma peça do Spa usa formato de coração (feed, story, capa de reel, anúncio). Vale acima do "coração no máximo 1 a cada 6".
