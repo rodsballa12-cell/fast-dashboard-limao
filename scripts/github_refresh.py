@@ -2502,6 +2502,17 @@ def main():
         }
 
     seg_canal = _agrupa_seg(canal_map, ativos_ids, ativos_receita)
+
+    # O mesmo canal, mas desde a abertura: a verba de mídia não recomeça em 1º/jan (funil_roas.py).
+    receita_abert = defaultdict(float)
+    for a in agend:
+        cid = (a.get("cliente") or {}).get("id")
+        if (cid and (a.get("status") or {}).get("nome") == "Finalizado" and a.get("dataHoraInicio")
+                and ini_hist <= parse_trinks_dt(a["dataHoraInicio"]).date() <= fim_ano):
+            receita_abert[cid] += float(a.get("valor") or 0)
+    kpis_abert = analisar(agend, transac, ini_hist, fim_ano)["kpis"]
+    desde_abertura = {"receita_serv": kpis_abert["receita_serv"], "dias_op": kpis_abert["dias_op"],
+                      "seg_canal": _agrupa_seg(canal_map, set(receita_abert), receita_abert)}
     seg_genero = _agrupa_seg(genero_map, ativos_ids, ativos_receita)
     seg_bairro = _agrupa_seg(bairro_map, ativos_ids, ativos_receita)
 
@@ -3853,6 +3864,7 @@ def main():
                 "cross_sell": cross_sell_data,
                 "aniversariantes": aniversariantes,
                 "seg_canal": seg_canal,
+                "desde_abertura": desde_abertura,
                 "seg_genero": seg_genero,
                 "seg_bairro": seg_bairro,
                 "seg_etiquetas": [{"nome": k, "n": v} for k, v in etiquetas_ctr.most_common()],

@@ -29,14 +29,14 @@ BRT = timezone(timedelta(hours=-3))
 def montar_mensagem(cliente: dict, cfg: dict) -> str:
     nome_curto = (cliente.get("cliente") or "").split()[0].title()
     presente = cfg.get("presente_nome", "Escova grátis")
-    validade = cfg.get("validade_dias", 15)
+    validade = cfg.get("validade_dias")  # None = sem prazo confirmado: não citar
+    prazo = f", válido pelos próximos {validade} dias" if validade else ""
     loja = cfg.get("loja_nome", "FAST Escova")
     end = cfg.get("loja_endereco_curto", "")
     ass = cfg.get("assinatura", "Equipe")
     return (
         f"Feliz aniversário, {nome_curto}! 🎂✨\n\n"
-        f"A {loja} preparou um presente pra você: {presente}, "
-        f"válido pelos próximos {validade} dias.\n\n"
+        f"A {loja} preparou um presente pra você: {presente}{prazo}.\n\n"
         f"É só aparecer aqui na loja pra comemorar com a gente 💛\n"
         f"{end}\n\n"
         f"— {ass}"
@@ -72,7 +72,7 @@ def main():
             "template_params": [
                 (cli.get("cliente") or "").split()[0].title(),
                 cfg.get("presente_nome", "Escova grátis"),
-                str(cfg.get("validade_dias", 15)),
+                str(cfg.get("validade_dias") or ""),
             ],
         })
 
@@ -115,7 +115,7 @@ def _issue_body(fila: list[dict], hoje: date, cfg: dict) -> str:
         f"**{len(fila)} aniversariante{'s' if len(fila) > 1 else ''} hoje ({hoje.strftime('%d/%m/%Y')})**",
         "",
         "Presente configurado: **" + cfg.get("presente_nome", "—")
-        + f"** (válido {cfg.get('validade_dias', 15)} dias · custo est. R$ {cfg.get('presente_valor_est', 0)}/pessoa)",
+        + f"** (validade: {cfg.get('validade_dias') or 'não confirmada'} · custo est. R$ {cfg.get('presente_valor_est', 0)}/pessoa)",
         "",
         "---",
         "",

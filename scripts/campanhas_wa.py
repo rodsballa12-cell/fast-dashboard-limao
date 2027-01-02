@@ -125,10 +125,10 @@ def dias_desde(hist: dict, k: str, campanha: str | None, hoje: date) -> int | No
 
 def msg_aniversario(nome: str, cfg: dict) -> tuple[str, list[str]]:
     p = cfg.get("presente_nome", "Escova grátis")
-    v = str(cfg.get("validade_dias", 15))
+    v = str(cfg.get("validade_dias") or "")  # vazio = sem prazo confirmado
+    prazo = f", válido pelos próximos {v} dias" if v else ""
     texto = (f"Feliz aniversário, {nome}! 🎂✨\n\n"
-             f"A {cfg.get('loja_nome','FAST Limão')} preparou um presente pra você: {p}, "
-             f"válido pelos próximos {v} dias.\n\n"
+             f"A {cfg.get('loja_nome','FAST Limão')} preparou um presente pra você: {p}{prazo}.\n\n"
              f"É só aparecer aqui na loja pra comemorar com a gente 💛\n"
              f"{cfg.get('loja_endereco_curto','')}\n\n— {cfg.get('assinatura','Equipe')}")
     return texto, [nome, p, v]

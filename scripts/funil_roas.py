@@ -76,9 +76,11 @@ def apurar(unidade, dash, mid):
     seguinte lá. O PROTOCOLO.md manda derivar a data do dado.
     """
     anual = ((dash or {}).get("abas") or {}).get("anual") or {}
-    sc = anual.get("seg_canal") or {}
+    # Desde a abertura quando o payload traz; senão a "anual", que só serve no ano de abertura.
+    desde = anual.get("desde_abertura") or {}
+    sc = desde.get("seg_canal") or anual.get("seg_canal") or {}
     top = sc.get("top") or []
-    kp = anual.get("kpis") or {}
+    kp = desde or anual.get("kpis") or {}
     receita = kp.get("receita_serv")
     if not top or not receita:
         return None, "sem seg_canal ou sem receita de servico no payload anual"
@@ -130,12 +132,11 @@ def apurar(unidade, dash, mid):
         return None, "payload sem campo `hoje` legível — nao chuto a data"
     # A receita "anual" recomeça em 1º/jan; a verba conta desde a abertura. Dividir
     # uma pela outra daria um ROAS minúsculo e falso: melhor manter o número anterior.
-    # Vale o ano inteiro, não só a virada: sai quando o payload trouxer a receita desde a abertura.
     try:
         abertura = date.fromisoformat(str(inaug)[:10])
     except ValueError:
         return None, "data_inauguracao ausente ou ilegível no payload"
-    if abertura.year < hoje_d.year:
+    if not desde and abertura.year < hoje_d.year:
         return None, "ROAS parado desde a virada: falta a receita desde a abertura (a anual é só deste ano)"
     dias_loja = (hoje_d - abertura).days
     janela_casa = bool(tot.get("gasto")) or (dias_loja is not None and dias_loja <= 90)
@@ -176,6 +177,7 @@ def apurar(unidade, dash, mid):
                    "Instagram/Facebook em \"como nos conheceu\", dividido pela verba "
                    "de mídia. Não é ROAS da Meta: a Meta não tem evento de valor "
                    "nesta conta."),
+        "_mix": mix,  # sai daqui para o aplicar() montar atribuicao_medida
         "investimento": round(float(gasto), 2),
         "receita_servico_total": round(float(receita), 2),
         "atribuicao": {
@@ -306,13 +308,6 @@ def main() -> int:
         if not ap:
             print(f"❔ {u}: {motivo}")
             continue
-
-        # O mix vai separado para o aplicar() poder montar atribuicao_medida.
-        anual = dash["abas"]["anual"]["seg_canal"]
-        resp = sum(int(x.get("n_clientes") or 0) for x in anual["top"])
-        ap["_mix"] = [{"canal": x.get("nome"), "n": int(x.get("n_clientes") or 0),
-                       "share_pct": round(int(x.get("n_clientes") or 0) / resp * 100, 1)}
-                      for x in anual["top"]]
 
         j90 = ((mid.get("meta_ads") or {}).get("por_periodo") or {}).get("90d") or {}
         nvr = (dash["abas"]["anual"].get("novos_vs_recorr") or {}).get("novos") or {}
